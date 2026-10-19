@@ -1,0 +1,120 @@
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+import { draftToDocx } from "./docx";
+import { agencyWording, parseDraft, shapeResume } from "./resumeLayout";
+
+// The way a model tends to write it: Lantern three times, two short freelance gigs, an agency contract
+// written the agency's way, and a branding job inside the Northbank years.
+const messy = `# Sam Rivera
+QA Engineering Lead
+New York, NY • sam@example.com
+
+## Summary
+Builds design systems that ship.
+
+## Experience
+### Vice President, Northbank | New York, NY | 01/2025 – Present
+- Leads QA engineering.
+### Freelance Brand Designer, Studio Nine | New York, NY | 03/2024 – 09/2024
+- Branding for a studio.
+### QA Engineering Lead, Talentbridge (client: Northbank) | New York, NY | 06/2021 – 12/2024
+- Built the design system.
+### Senior Developer, Lantern | New York, NY | 01/2019 – 05/2021
+- Led the web team.
+### Developer, Lantern | New York, NY | 01/2017 – 12/2018
+- Shipped sites.
+### Junior Developer, Lantern | New York, NY | 06/2016 – 12/2016
+- Learned the stack.
+### Freelance Web Developer, Harbor Company | 01/2015 – 06/2015
+- Weather pages.
+### Freelance Developer, Tin Robot | 07/2015 – 05/2016
+- Game prototypes.
+
+## Education
+BFA, State College`;
+
+/** Paragraph text and the color of its first run, in order, from the .docx a recruiter opens. */
+async function rendered(md: string, accent?: string) {
+  const zip = await JSZip.loadAsync(await draftToDocx(md, "Resume", { template: "cool", accent }));
+  const xml = await zip.file("word/document.xml")!.async("string");
+  return [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map(([p]) => ({
+    text: [...p.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? "\t").join(""),
+    color: p.match(/<w:color w:val="([0-9A-F]{6})"/)?.[1],
+  }));
+}
+
+describe("Experience shape in code (#137)", () => {
+  const r = shapeResume(messy);
+
+  it("puts each employer's titles under one heading, newest first", () => {
+    const b = parseDraft(r.md);
+    expect(b.filter((x) => x.t === "role" && /Lantern/.test(x.text))).toEqual([{ t: "role", text: "Lantern | New York, NY", right: "06/2016 – 05/2021" }]);
+    const i = b.findIndex((x) => x.t === "role" && x.text.startsWith("Lantern"));
+    expect(b.slice(i + 1).filter((x) => x.t === "subrole").slice(0, 3).map((x) => x.text)).toEqual(["Senior Developer", "Developer", "Junior Developer"]);
+  });
+
+  it("writes agency contracts the recruiter way and keeps them with the brand", () => {
+    expect(agencyWording("QA Engineering Lead, Talentbridge (client: Northbank)")).toBe("QA Engineering Lead (contract via Talentbridge), Northbank");
+    expect(agencyWording("QA Engineering Lead, Northbank (via Talentbridge)")).toBe("QA Engineering Lead (contract via Talentbridge), Northbank");
+    expect(agencyWording("QA Engineering Lead (contract via Talentbridge), Northbank")).toBe("QA Engineering Lead (contract via Talentbridge), Northbank");
+    const b = parseDraft(r.md);
+    expect(b.filter((x) => x.t === "role" && /Northbank/.test(x.text))).toEqual([{ t: "role", text: "Northbank | New York, NY", right: "06/2021 – Present" }]);
+    expect(b.filter((x) => x.t === "subrole").slice(0, 2).map((x) => x.text)).toEqual(["Vice President", "QA Engineering Lead (contract via Talentbridge)"]);
+  });
+
+  it("shows freelance once, as an umbrella with the clients named", () => {
+    const b = parseDraft(r.md);
+    const all = b.map((x) => x.t === "section" && x.text);
+    const roles = b.slice(all.indexOf("Experience"), all.indexOf("Selected Projects")).filter((x) => x.t === "role");
+    expect(roles.filter((x) => /freelance/i.test(x.text))).toEqual([{ t: "role", text: "Freelance", right: "01/2015 – 05/2016" }]);
+    const i = b.findIndex((x) => x.t === "role" && x.text === "Freelance");
+    expect(b.slice(i + 1).filter((x) => x.t === "subrole").map((x) => x.text)).toEqual(["Developer, Tin Robot", "Web Developer, Harbor Company"]);
+  });
+
+  it("moves side work that overlaps a job to Selected Projects", () => {
+    const b = parseDraft(r.md);
+    const sections = b.flatMap((x, i) => (x.t === "section" ? [[x.text, i] as const] : []));
+    expect(sections.map((s) => s[0])).toEqual(["Summary", "Experience", "Selected Projects", "Education"]);
+    const proj = sections.find((s) => s[0] === "Selected Projects")![1];
+    expect(b[proj + 1]).toEqual({ t: "role", text: "Freelance Brand Designer, Studio Nine | New York, NY", right: "03/2024 – 09/2024" });
+    expect(r.fixed.join(" ")).toContain("Selected Projects");
+  });
+
+  it("keeps every bullet", () => {
+    for (const l of messy.split("\n").filter((l) => l.startsWith("- "))) expect(r.md).toContain(l);
+  });
+
+  it("leaves a resume that already follows the rules untouched", () => {
+    expect(shapeResume(r.md)).toEqual({ md: r.md, fixed: [] });
+  });
+
+  it("doesn't group or move jobs that don't overlap and have different employers", () => {
+    const plain = "# A\n\n## Experience\n### Lead, Acme | 2020 – Present\n- x\n### Dev, Beta | 2015 – 2019\n- y";
+    expect(shapeResume(plain).fixed).toEqual([]);
+  });
+
+  it("reads right in the rendered file, not just the data", async () => {
+    const p = await rendered(r.md, "4338CA");
+    const text = p.map((x) => x.text);
+    expect(text.filter((t) => /^Lantern\b/.test(t))).toEqual(["Lantern | New York, NY\t06/2016 – 05/2021"]);
+    expect(text.filter((t) => /Lantern/.test(t))).toHaveLength(1);
+    const experience = text.slice(text.indexOf("Experience"), text.indexOf("Selected Projects"));
+    expect(experience.filter((t) => /^Freelance\b/.test(t))).toEqual(["Freelance\t01/2015 – 05/2016"]);
+    const at = (t: string) => text.indexOf(t);
+    expect(at("Senior Developer\t01/2019 – 05/2021")).toBeGreaterThan(at("Lantern | New York, NY\t06/2016 – 05/2021"));
+    expect(at("Developer\t01/2017 – 12/2018")).toBeGreaterThan(at("Senior Developer\t01/2019 – 05/2021"));
+    expect(at("Junior Developer\t06/2016 – 12/2016")).toBeGreaterThan(at("Developer\t01/2017 – 12/2018"));
+    expect(text).toContain("QA Engineering Lead (contract via Talentbridge)\t06/2021 – 12/2024");
+    expect(at("Freelance Brand Designer, Studio Nine | New York, NY\t03/2024 – 09/2024")).toBeGreaterThan(at("Selected Projects"));
+    expect(at("Selected Projects")).toBeGreaterThan(at("Experience"));
+    expect(at("Freelance Brand Designer, Studio Nine | New York, NY\t03/2024 – 09/2024")).toBeGreaterThan(at("Junior Developer\t06/2016 – 12/2016"));
+    // Titles under an employer carry the chosen highlight; the employer heading stays plain ink.
+    expect(p.find((x) => x.text.startsWith("Vice President"))?.color).toBe("4338CA");
+    expect(p.find((x) => x.text.startsWith("Northbank |"))?.color).toBe("161616");
+  });
+
+  it("uses the Cool default when no highlight was picked", async () => {
+    const p = await rendered(r.md);
+    expect(p.find((x) => x.text.startsWith("Vice President"))?.color).toBe("C2410C");
+  });
+});
