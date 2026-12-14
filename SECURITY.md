@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please don't open a public issue. Email privacy@lookout.ericdevlin.co with:
+Please don't open a public issue. Go to the [Security tab](https://github.com/ericseandevlin/refd/security) of this repo and click **Report a vulnerability**. Only the maintainer can read it. Include:
 
 - what you found and where (URL, file, or endpoint)
 - the steps to reproduce it
