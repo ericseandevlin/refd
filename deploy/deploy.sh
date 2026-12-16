@@ -5,7 +5,7 @@
 # Flow: local dev (npm run dev, feature branches) -> main -> staging -> reviewed at the weekly release meeting ->
 # fast-forward `prod` to the approved commit -> production. Each deploy builds exactly a pushed, clean commit.
 set -euo pipefail
-SSH="${LOOKOUT_SSH:-ssh -i $HOME/.ssh/deploy_key root@203.0.113.11}"
+SSH="${LOOKOUT_SSH:-ssh -i $HOME/.ssh/deploy_key root@your-server.example.com}"
 cd "$(dirname "$0")/.."
 if [ "${1:-production}" = "staging" ]; then
   dir=/opt/lookout-staging; tag=lookout:staging; port=3201
