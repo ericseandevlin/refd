@@ -6,6 +6,30 @@ Every production release of Lookout, newest first. The format follows [Keep a Ch
 
 Work merged to `main` (staging) and waiting for the weekly release.
 
+## [0.7.3] - 2026-12-20
+
+About 200 changes since 0.7.2. Password sign-in, help pages, and a week of walkthrough fixes. Database changes: migrations 0039 (passwords) and 0040 (assistant tokens).
+
+### Added
+- Sign in with a password beside the emailed link (#2341).
+- Help pages at `/docs`: 17 pages with a menu, search and an Updated date, open to search engines (#1330).
+- MCP server and assistant plugin, so AI assistants can work the board. Off until approved: set `FEATURE_MCP=on` to turn it on (#2351).
+
+### Changed
+- Search picks single postings in the person's field, best fits first, not only exact fits, so a first search outside tech finds jobs (#2349).
+- Search drops more list pages for postings: job board search and category pages in many countries, government and school job boards, and local news roundups (#2349).
+- Keywords count when a draft says the same thing another way: plurals, acronyms and spelled-out names, other names for the same tool, British spellings and slash pairs in either order.
+- Auto-apply form filling picks more answer styles: city and country spellings, numbered skill scales, job types, citizenship wordings, accents and '&', notice periods and fractions of years.
+- Pay reading handles thousands asks in many currencies, bonus wordings, fortnightly and day rates, and salary questions in German, French and Spanish.
+
+### Fixed
+- Daily walkthrough fixes to the interview, search report, resume drafts, cover letters and Add a link: a closed posting says it is gone, a page that didn't load says so, skipped topics stay skipped, and resume bullets no longer end in keyword labels (#2349).
+- Link checks read many more closed-job notices as gone, in several languages, and fewer open jobs as closed.
+- Duplicate jobs match across more city, country, company and title spellings.
+- EEO questions: gender identity questions go to the person; more option lists fill from the EEO profile.
+- Resume layout and drafts keep current jobs and more date styles in place.
+
+
 ## [0.7.2] - 2026-12-13
 
 About 84 fixes since 0.7.1, most of them to auto-apply form filling and to reading pay. No database changes.

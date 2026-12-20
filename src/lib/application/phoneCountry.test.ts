@@ -40,6 +40,17 @@ describe("phoneCountry (#1794)", () => {
     expect(countryOption("United Kingdom").test(" United Kingdom (+44)")).toBe(true);
     expect(countryOption("United Kingdom").test("United States")).toBe(false);
   });
+
+  it("an option may lead with a flag or the dial code (#2741)", () => {
+    const us = countryOption("United States");
+    expect(us.test("🇺🇸 United States +1")).toBe(true);
+    expect(us.test("🇺🇸 United States (+1)")).toBe(true);
+    expect(us.test("+1 United States")).toBe(true);
+    expect(us.test("🇺🇸 +1 United States")).toBe(true);
+    expect(us.test("(+1) United States")).toBe(true);
+    expect(us.test("🇺🇲 United States Minor Outlying Islands")).toBe(false);
+    expect(us.test("🇨🇦 Canada +1")).toBe(false);
+  });
 });
 
 describe("more dial codes (#1876)", () => {
@@ -92,5 +103,33 @@ describe("Greenhouse's names and the rest of the codes (#2256)", () => {
     expect(countryOption("Congo - Kinshasa").test("Congo - Brazzaville")).toBe(false);
     expect(countryOption("Myanmar").test("Myanmar (Burma)")).toBe(true);
     expect(countryOption("Samoa").test("American Samoa")).toBe(false);
+  });
+});
+
+describe("a label with a slash or a bracketed word (#2400)", () => {
+  it.each([
+    ["Mobile (UK) +44 7700 900123", "United Kingdom"],
+    ["Mobile/WhatsApp: +44 7700 900123", "United Kingdom"],
+    ["Cell (Germany): +49 151 23456789", "Germany"],
+    ["Tel/Fax 0033 1 23 45 67 89", "France"],
+  ])("%s dials from %s", (phone, country) => {
+    expect(phoneCountry(phone)).toBe(country);
+  });
+
+  it.each(["(415) 555-0100", "Mobile (415) 555-0100", "Tel/Fax: (415) 555-0100", "Mobile (US) 415 555 0100"])("%s stays United States", (phone) => {
+    expect(phoneCountry(phone)).toBe("United States");
+  });
+});
+
+describe("a label with a dash, '#', ',', '|' or a symbol (#2504)", () => {
+  it.each(["Mobile – +44 7911 123456", "Mobile — +44 7911 123456", "Cell #: +44 7911 123456", "📱 +44 7911 123456", "☎️ +44 7911 123456", "Mobile, +44 7911 123456", "Mobile | +44 7911 123456"])(
+    "%s dials from United Kingdom",
+    (phone) => {
+      expect(phoneCountry(phone)).toBe("United Kingdom");
+    },
+  );
+
+  it.each(["Cell #: (415) 555-0100", "📱 415 555 0100", "Mobile – 415-555-0100"])("%s stays United States", (phone) => {
+    expect(phoneCountry(phone)).toBe("United States");
   });
 });

@@ -86,7 +86,7 @@ npm run dev
 
 With `EMAIL_DEV_LOG=1` and no `SMTP_URL`, sign-in links print to the dev server log. Or mint one: `node scripts/login-link.mjs you@example.com` (with `.env.local` loaded).
 
-To see a full board without an AI key, `npm run seed:demo` creates the made-up account from the screenshots (Maya Ortiz, demo@example.com, eight finds). Re-running it rebuilds the account. Then `npm run login-link demo@example.com` to sign in as her.
+To see a full board without an AI key, `npm run seed:demo` creates the made-up account from the screenshots (Maya Ortiz, maya.ortiz@example.com, eight finds). Re-running it rebuilds the account. Then `npm run login-link maya.ortiz@example.com` to sign in as her, and set a password in Settings to skip the link next time. `demo@example.com` is a different copy: the read-only public `/demo` board, which is disabled on purpose and can't sign in.
 
 ```bash
 npm run typecheck
@@ -130,6 +130,7 @@ AI and search settings can live in env or be set in Admin > AI settings (the dat
 | `FEATURE_DEMO` | `on` serves `/demo`: the made-up Maya Ortiz board, read only, no sign-in. The server rebuilds that account at startup. Staging only |
 | `FEATURE_WAITLIST` | `on` serves `/jobs` and `/what-it-finds`, links them from `/`, adds "What would you want it to look for?" to the waitlist form, and sends a confirm email (double opt-in) for each new request. Admin > People can download every request as CSV either way (#9). Off in prod until the waitlist opens |
 | `FEATURE_INTERVIEW` | `on` serves `/interview` (one question at a time, from what your top finds ask for), `/profile/knows` (What Lookout knows: every fact, Shareable or Private) and the interview card on Finds. Shareable interview facts then count in drafts; private ones never do (#1449). Staging only until approved |
+| `FEATURE_MCP` | `on` serves the MCP server at `/api/mcp` and adds AI assistants to Settings, where each person makes a token for Claude Code, Codex, Cursor or another assistant. See [docs/mcp.md](docs/mcp.md) (#2351). Off until approved |
 | `FEATURE_SEARCHES` | `on` allows more than one search per account and shows the kind picker at sign-up (staging only until released) |
 | `CHROMIUM_PATH` | Chromium used by auto-apply (default `/usr/bin/chromium-browser`, set in the Docker image) |
 | `MIGRATIONS_DIR` | Database migrations folder (default `./drizzle`, set in the Docker image) |

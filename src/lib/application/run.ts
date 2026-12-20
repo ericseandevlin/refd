@@ -1,7 +1,7 @@
 import { stripHtml } from "@/lib/ai/entities";
 import "server-only";
 import { and, desc, eq, inArray, lt, max, sql } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fetch } from "undici";
 import { db, schema } from "@/lib/db";
 import type { ApplicationReport, ApplicationStatus } from "@/lib/db/schema";
@@ -31,10 +31,11 @@ import {
   AnswersDraft,
   RESUME_SYSTEM,
   ResumeDraft,
+  dropKeywordTags,
   answersPrompt,
   askedAs,
   checkAnswer,
-  fillField, PREFERRED_NAME,
+  fillField, middleNameAsk, PREFERRED_NAME,
   linkedinUrl,
   withLinkedin,
   keywordReport,
@@ -350,7 +351,8 @@ const untailored = (inp: DraftInputs): Drafted => ({
 
 /** The ATS resume and its keyword report, from the person's master resume, the cleaned posting and their approved keywords. */
 async function draftResume(inp: DraftInputs, usage: Usage, rows: KeywordRow[]) {
-  const d = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: RESUME_SYSTEM, user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
+  const raw = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: RESUME_SYSTEM, user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
+  const d = { ...raw, resume: dropKeywordTags(raw.resume, finalTerms(rows)) };
   // The report covers exactly the approved list; the model's own keyword picks don't count here.
   const keywords = keywordReport(inp.resume, d.resume, { ...d, keywords: [] }, undefined, { include: finalTerms(rows), exclude: [] });
   const stray = unapprovedIn(d.resume, inp.resume, rows);
@@ -481,6 +483,7 @@ export async function fillLetters(appId: string) {
   const [opp] = await db.select().from(schema.opportunities).where(eq(schema.opportunities.id, a.opportunityId));
   if (!opp) return;
   const fallback = a.report.letterStrategy ?? (await pageSuggestion(a.userId, opp, a.report));
+  const basis = await letterBasis(a.userId);
   const claimed: { item: (typeof items)[number]; gen: string; have: LetterStrategy[] }[] = [];
   await db.transaction(async (tx) => {
     const latest = new Map(await Promise.all(items.map(async (it) => [it.id, await latestVersion(tx, it.id)] as const)));
@@ -495,7 +498,7 @@ export async function fillLetters(appId: string) {
           const current = set?.current ?? fallback;
           const drafts = set ? keepShown(set, v, it.question) : { [current]: { content: v.content, note: v.note, sources: v.sources, question: it.question, author: v.author } };
           const gen = randomUUID();
-          letters[it.id] = { current, gen, drafts, writing: new Date().toISOString() };
+          letters[it.id] = { current, gen, drafts, writing: new Date().toISOString(), basis };
           claimed.push({ item: it, gen, have: LETTER_STRATEGIES.filter((s) => drafts[s]) });
         }
         return claimed.length ? { ...r, letters } : r;
@@ -526,6 +529,27 @@ async function latestVersion(tx: Tx, itemId: string) {
 function keepShown(set: LetterSet, latest: typeof schema.itemVersions.$inferSelect | undefined, question: string | null): LetterSet["drafts"] {
   if (!latest?.content) return set.drafts;
   return { ...set.drafts, [set.current]: { content: latest.content, note: latest.note, sources: latest.sources, question, author: latest.author } };
+}
+
+/**
+ * A short fingerprint of what letters use beyond the resume and posting: experience notes and shareable facts.
+ * A stored letter written from other facts is stale: an interview answer since, or a fact made Private (#2349).
+ */
+const basisOf = (notes: string | undefined) => createHash("sha256").update(notes ?? "").digest("hex").slice(0, 16);
+
+async function letterBasis(userId: string) {
+  const [p] = await db.select({ notes: schema.profiles.skillNotes }).from(schema.profiles).where(eq(schema.profiles.userId, userId));
+  return basisOf(notesBlock(p?.notes ?? []) + (await draftFactsBlock(userId)));
+}
+
+/** Drop a letter's stored strategies except the one on screen, so the next fill writes them from today's facts (#2349). */
+async function dropStaleLetters(appId: string, itemId: string) {
+  await patchReport(appId, (r) => {
+    const set = r.letters?.[itemId];
+    if (!set) return r;
+    const shown = set.drafts[set.current];
+    return { ...r, letters: { ...r.letters, [itemId]: { current: set.current, gen: randomUUID(), drafts: shown ? { [set.current]: shown } : {} } } };
+  });
 }
 
 /** Show a stored strategy's letter as a new version, with no model call (#1484). */
@@ -564,7 +588,10 @@ export async function redraftLetter(appId: string, strategy?: LetterStrategy, it
   const set = a.report.letters?.[item.id];
   if (strategy) {
     if (set?.current === strategy) return;
-    if (set?.drafts[strategy]) return switchLetter(appId, item.id, strategy);
+    if (set?.drafts[strategy]) {
+      if (set.basis === (await letterBasis(a.userId))) return switchLetter(appId, item.id, strategy);
+      await dropStaleLetters(appId, item.id);
+    }
     await fillLetters(appId);
     throw new HttpError(409, `${BRAND.name} is still writing that letter. Try again in a moment.`);
   }
@@ -610,7 +637,7 @@ export async function redraftLetter(appId: string, strategy?: LetterStrategy, it
     await tx.update(schema.applicationItems).set({ approvedVersionId: null, question: d.question }).where(eq(schema.applicationItems.id, item.id));
     await patchReport(
       appId,
-      (r) => ({ ...addUsd(usage.usd)(r), letterStrategy: using, letters: { ...r.letters, [item.id]: { current: using, gen: randomUUID(), drafts } } }),
+      (r) => ({ ...addUsd(usage.usd)(r), letterStrategy: using, letters: { ...r.letters, [item.id]: { current: using, gen: randomUUID(), drafts, basis: basisOf(inp.notes) } } }),
       { status: reviewAgain(now), updatedAt: new Date() },
       tx,
     );
@@ -673,7 +700,9 @@ async function draftAll(id: string, userId: string, opp: typeof schema.opportuni
     const saved = savedHit ? { content: savedHit, note: "From your saved answers. Edit them on your profile.", sources: ["saved answer"], question: null } : null;
     // A preferred name they typed once ("Bob") beats the account's first name ("Robert") (#1048).
     const fact = saved && PREFERRED_NAME.test(it.prompt) ? saved : ((it.kind === "field" ? fillField(it.prompt, inp) : null) ?? saved);
-    if (fact) out.set(it.id, fact);
+    // A middle name or initial with no saved answer goes to the person, never a model guess (#2472).
+    const filled = fact ?? (it.kind === "field" ? middleNameAsk(it.prompt) : null);
+    if (filled) out.set(it.id, filled);
     else rest.push({ id: it.id, index, kind: it.kind, prompt: it.prompt, required: it.required, options: it.options, multi: it.fieldType === "multiselect", follows: follows[index] });
   }
   // All three letter strategies are written in the draft, so a pick on the review page only swaps stored text (#1484).
@@ -762,7 +791,7 @@ async function draftAll(id: string, userId: string, opp: typeof schema.opportuni
       if (g.status === "fulfilled") drafts[others[i]] = g.value;
       else console.error("[apply] letter strategy", others[i], g.reason);
     });
-    if (Object.keys(drafts).length) letters[itemId] = { current: strategy, gen: randomUUID(), drafts };
+    if (Object.keys(drafts).length) letters[itemId] = { current: strategy, gen: randomUUID(), drafts, basis: basisOf(inp.notes) };
   }
   return { keywordPlan, keywords: undefined, keywordsApproved: undefined, postingText: inp.posting.text, traps: inp.traps ?? [], letterStrategy: items.some((i) => i.kind === "cover_letter") ? inp.letterStrategy : undefined, letters: Object.keys(letters).length ? letters : undefined };
 }
