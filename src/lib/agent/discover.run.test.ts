@@ -563,6 +563,12 @@ describe("addByUrl (#379)", () => {
     expect(completeJSON).not.toHaveBeenCalledWith(expect.objectContaining({ name: "score" }));
   });
 
+  it("says the page didn't load when it opened empty, and doesn't score it (walkthrough 12-20)", async () => {
+    pages.set(URL_A, "<html><head><title>Just a moment</title></head><body></body></html>");
+    await expect(addByUrl(searchId, URL_A)).rejects.toThrow("That page didn't load for Lookout. Try another link to the same posting.");
+    expect(completeJSON).not.toHaveBeenCalledWith(expect.objectContaining({ name: "score" }));
+  });
+
   it("records an error when the page isn't a posting", async () => {
     pages.set(URL_A, posting());
     replies.score = () => ({ finds: [] });

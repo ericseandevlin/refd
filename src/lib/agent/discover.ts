@@ -9,7 +9,7 @@ import { findPay, foreignPayOnly, type Pay } from "@/lib/ai/pay";
 import { APPLICATION_STATUSES, type RunReport, type RunTally, type SearchProfile } from "@/lib/db/schema";
 import { ensureSearchProfile, loadRawInputs, renderSearchProfile } from "./searchProfile";
 import { buildTips, emptyTally } from "./report";
-import { doneStep, GONE_LINK } from "./runOutcome";
+import { doneStep, EMPTY_LINK, GONE_LINK } from "./runOutcome";
 import { autoQueue } from "@/lib/apply";
 import { completeJSON, emptyUsage, type Usage } from "@/lib/ai/llm";
 import { traceAs } from "@/lib/ai/trace";
@@ -930,6 +930,7 @@ export async function addByUrl(searchId: string, url: string) {
       page = { url: finalUrl, text: pageText(html, 12000), pay: findPay(html) };
       // A closed Greenhouse or Workable job lands on the company's job list, which is not "not a job posting" (walkthrough 12-19).
       if (boardSaysClosed(finalUrl, redirects)) throw new FetchError(GONE_LINK);
+      if (page.text.replace(/^[\s\S]*?\nTEXT:\n/, "").trim().length < 100) throw new FetchError(EMPTY_LINK);
     } catch (e) {
       throw new Error(e instanceof FetchError ? e.message : "Couldn't load that page");
     }

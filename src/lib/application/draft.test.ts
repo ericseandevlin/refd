@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs } from "./draft";
+import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags } from "./draft";
 
 const inp: DraftInputs = {
   name: "Maya Ortiz Reyes",
@@ -559,5 +559,19 @@ describe("ANSWERS_SYSTEM cover letter (#1662)", () => {
     // Seen on staging: an on-site posting in another state gave an empty letter with only a relocation question,
     // and switching strategy asked again after the person had answered in the revise box.
     expect(ANSWERS_SYSTEM).toContain("never leave the letter empty to ask about them");
+  });
+});
+
+describe("dropKeywordTags (walkthrough 12-20)", () => {
+  const terms = ["Adaptability", "Time Management", "Classroom Management", "Communication Skills", "Ohio Teaching Certification", "Endorsements in Relevant Subjects"];
+  it("takes off a bracket that only lists keywords", () => {
+    const md = ["- Moved the lab to microscale, two points above the prior year (Adaptability, Time Management).", "- Passed every district inspection (Classroom Management and Communication Skills)", "Ohio Professional Teaching License, grades 7-12 (Ohio Teaching Certification, Endorsements in Relevant Subjects)"].join("\n");
+    expect(dropKeywordTags(md, terms)).toBe(["- Moved the lab to microscale, two points above the prior year.", "- Passed every district inspection", "Ohio Professional Teaching License, grades 7-12"].join("\n"));
+  });
+  it("keeps a bracket that says something else", () => {
+    for (const line of ["- Raised the AP pass rate (3 or higher) from 52% to 78%", "### QA Engineering Lead (contract via Talentbridge)", "- Ran the training (Adaptability, 11 teachers)."]) expect(dropKeywordTags(line, terms)).toBe(line);
+  });
+  it("does nothing with no keywords", () => {
+    expect(dropKeywordTags("- Did it (Adaptability).", [])).toBe("- Did it (Adaptability).");
   });
 });
