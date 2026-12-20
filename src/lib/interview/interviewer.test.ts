@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
-import { asksToStop, isBareNo, isBareYes, isQuestionBack } from "./rules";
+import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
   it.each([
@@ -52,6 +52,21 @@ describe("shortWhy (#1449)", () => {
 });
 
 describe("old Doesn't apply rows (#1449)", () => {
+  it("asks only about gaps the posting asks for, not gaps about the posting (walkthrough 12-20)", () => {
+    expect(INTERVIEW_SYSTEM).toContain("gaps are why it scored lower, not a list of what it asks for");
+    expect(INTERVIEW_SYSTEM).toContain('"No mention of department leadership duties" does not ask for department leadership');
+  });
+
+  it("closes a skipped topic under a longer or shorter name, whole words only (walkthrough 12-20)", () => {
+    const closed = closedTopics([{ topic: "AP Chemistry department leadership", outcome: "skipped" }]);
+    expect(isClosedTopic(closed, topicKey("department leadership"))).toBe(true);
+    expect(isClosedTopic(closed, topicKey("AP Chemistry department leadership"))).toBe(true);
+    expect(isClosedTopic(closedTopics([{ topic: "leadership", outcome: "not_applicable" }]), topicKey("science department leadership"))).toBe(true);
+    expect(isClosedTopic(closed, topicKey("lab safety training"))).toBe(false);
+    expect(isClosedTopic(closedTopics([{ topic: "lab", outcome: "skipped" }]), topicKey("lab safety"))).toBe(false);
+    expect(isClosedTopic(closedTopics([{ topic: "leadership", outcome: "skipped" }]), topicKey("leaderships program"))).toBe(false);
+  });
+
   it("still close a topic after Skip and Doesn't apply were merged", () => {
     const past = [
       { topic: "Event CRM", outcome: "not_applicable" },

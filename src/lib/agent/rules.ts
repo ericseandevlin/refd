@@ -791,6 +791,10 @@ const AGGREGATOR =
 
 // ZipRecruiter's one posting, /jobs/<company>-<8 hex>/<title>-<8 hex> (#2676). Its lists, /jobs-search?, /Jobs/<Title> and
 // /Jobs/<Title>/-in-<City>, stay lists.
+// A local news site whose "<City> <Field> Jobs with Multiple Openings" pages are written roundups, never one posting.
+// They took all 8 picks in a teacher's first search, and 4 fields in a row added nothing (walkthrough 12-20, #2349).
+const ROUNDUP_HOST = /(?:^|\.)newsbreak\.com$/i;
+
 const ZIP_POSTING = /^https?:\/\/(?:[a-z]+\.)?ziprecruiter\.[a-z]{2,3}(?:\.[a-z]{2})?\/jobs\/[^/?#]+-[0-9a-f]{8}\/(?!-)[^/?#]+\/?(?:[?#]|$)/i;
 
 // Other boards' list pages (#1614): Built In's /jobs/<category> on any city site, Dice's /jobs search, YC's /jobs and
@@ -950,6 +954,7 @@ export function listPage(u: string): boolean {
   try {
     const url = new URL(u);
     host = url.hostname;
+    if (ROUNDUP_HOST.test(host)) return true;
     const page = host.replace(/^www\./i, "") + url.pathname + url.search;
     if (BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
     if (slugList(url)) return true;

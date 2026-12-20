@@ -92,11 +92,13 @@ export function addedCopy(added: number, byLink: boolean): { eyebrow: string; ti
  * A link that could not be read says why in words, not "The page answered 403" (walkthrough 12-17). Other errors pass through.
  */
 export const GONE_LINK = "That page is gone. The posting may have closed.";
+/** A page that opened with nothing on it (a bot check answering 202 with an empty body) never loaded (walkthrough 12-20). */
+export const EMPTY_LINK = `That page didn't load for ${BRAND.name}. Try another link to the same posting.`;
 
 export function linkFailure(error: string | null | undefined): string {
   const status = Number(error?.match(/answered (\d{3})\b/)?.[1]);
   if (status === 404 || status === 410) return GONE_LINK;
-  if (status === 401 || status === 403 || status === 429) return `That site doesn't let ${BRAND.name} read its pages. Try the posting on the company's own careers site.`;
+  if (status === 401 || status === 403 || status === 429) return `That site doesn't let ${BRAND.name} read its pages. Try another link to the same posting.`;
   if (status >= 500) return "That site didn't answer. Try again later.";
   return error || "Something went wrong.";
 }

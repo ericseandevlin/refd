@@ -146,6 +146,8 @@ describe("linkFailure (walkthrough 12-17)", () => {
   ])("says %s in words", (error, want) => {
     expect(linkFailure(error)).toMatch(want);
     expect(linkFailure(error)).not.toMatch(/\d{3}/);
+    // An employer's own site can block too, so the advice is never "the company's own careers site" (walkthrough 12-20).
+    expect(linkFailure(error)).not.toMatch(/careers site/);
   });
 
   it("passes other errors through", () => {

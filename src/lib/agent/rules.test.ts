@@ -877,6 +877,16 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       expect(listPage(u), u).toBe(false);
   });
 
+  it("drops a news site's job roundups: none is one posting (walkthrough 12-20)", () => {
+    for (const u of [
+      "https://www.newsbreak.com/indianapolis-in-daily-brief-373192405/5070507904351-indianapolis-supply-chain-logistics-jobs-with-multiple-opening",
+      "https://www.newsbreak.com/n/1I8PUN7j",
+      "https://newsbreak.com/columbus-oh/5079095897587-columbus-teaching-jobs",
+    ])
+      expect(listPage(u), u).toBe(true);
+    expect(listPage("https://www.notnewsbreak.com/jobs/123-teacher"), "a different host").toBe(false);
+  });
+
   it("drops job board search pages, on any country site", () => {
     for (const u of [
       "https://www.glassdoor.com/Job/new-york-ny-ux-director-jobs-SRCH_IL.0,11_IC1132348_KO12,23.htm",

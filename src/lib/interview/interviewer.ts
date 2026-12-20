@@ -40,6 +40,7 @@ ${FACT_RULES}
 The next question:
 - If there are priority keywords, ask about them first, in their order, before any gap from the finds. One story can cover several related keywords. For a priority question, topic is the keyword or keywords it covers, copied exactly and joined with ", ".
 - Questions come from gaps: things the person's top finds ask for that their resume and known facts don't show yet. Read the resume and the known facts first. Never ask for something they already state: if the resume says "Led a team of 3 designers", don't ask how big the team was.
+- Each find's gaps are why it scored lower, not a list of what it asks for. Ask only about a gap that names work the posting asks for: a skill, tool, duty or kind of experience. A gap about the posting itself (its pay, place or schedule, that it is a hiring pool or a general listing) or about something the posting never mentions is never a question. "Posting is a district-wide hiring pool" does not ask the person to hire anyone, and "No mention of department leadership duties" does not ask for department leadership (walkthrough 12-20).
 - closest: the resume line or known fact closest to your question, copied exactly. Empty if none. If it already answers your question, pick another question.
 - If there are no finds yet, gaps come from the next role they want and their resume. Then why cites that, and never mentions finds.
 - question: no evidence and no preamble, no "your finds". The evidence goes in why, which the person sees only if they ask.
@@ -257,6 +258,20 @@ export function namesTopic(question: string, topic: string) {
 
 /** Topics never to ask again: skipped or doesn't apply. */
 export const closedTopics = (past: PastTurn[]) => new Set(past.filter((p) => p.outcome === "skipped" || p.outcome === "not_applicable").map((p) => topicKey(p.topic)));
+
+/**
+ * A topic is closed when a skipped or not-applicable topic names it, longer or shorter: after a Skip on "AP Chemistry
+ * department leadership" the next question was "department leadership" (walkthrough 12-20, #2349). Whole words only.
+ */
+export function isClosedTopic(closed: Set<string>, key: string) {
+  if (!key) return false;
+  return [...closed].some((c) => {
+    if (!c) return false;
+    if (c === key) return true;
+    const [short, long] = c.length < key.length ? [c, key] : [key, c];
+    return short.length >= 4 && ` ${long} `.includes(` ${short} `);
+  });
+}
 
 export function interviewPrompt(inp: InterviewInput) {
   const finds = inp.finds.length
