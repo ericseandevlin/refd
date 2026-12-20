@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
-import { asksToStop, isBareNo, isBareYes, isQuestionBack } from "./rules";
+import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
   it.each([
@@ -52,6 +52,21 @@ describe("shortWhy (#1449)", () => {
 });
 
 describe("old Doesn't apply rows (#1449)", () => {
+  it("asks only about gaps the posting asks for, not gaps about the posting (walkthrough 12-20)", () => {
+    expect(INTERVIEW_SYSTEM).toContain("gaps are why it scored lower, not a list of what it asks for");
+    expect(INTERVIEW_SYSTEM).toContain('"No mention of department leadership duties" does not ask for department leadership');
+  });
+
+  it("closes a skipped topic under a longer or shorter name, whole words only (walkthrough 12-20)", () => {
+    const closed = closedTopics([{ topic: "AP Chemistry department leadership", outcome: "skipped" }]);
+    expect(isClosedTopic(closed, topicKey("department leadership"))).toBe(true);
+    expect(isClosedTopic(closed, topicKey("AP Chemistry department leadership"))).toBe(true);
+    expect(isClosedTopic(closedTopics([{ topic: "leadership", outcome: "not_applicable" }]), topicKey("science department leadership"))).toBe(true);
+    expect(isClosedTopic(closed, topicKey("lab safety training"))).toBe(false);
+    expect(isClosedTopic(closedTopics([{ topic: "lab", outcome: "skipped" }]), topicKey("lab safety"))).toBe(false);
+    expect(isClosedTopic(closedTopics([{ topic: "leadership", outcome: "skipped" }]), topicKey("leaderships program"))).toBe(false);
+  });
+
   it("still close a topic after Skip and Doesn't apply were merged", () => {
     const past = [
       { topic: "Event CRM", outcome: "not_applicable" },
@@ -143,9 +158,14 @@ describe("the recruiter's stance (#1485)", () => {
     // An unnamed client and a public permit are not confidential: both facts of a plant-permit story were locked (2026-12-11).
     expect(INTERVIEW_SYSTEM).toContain("A client described without its name");
     expect(INTERVIEW_SYSTEM).toContain("public permits, regulators and agencies");
+    // An unnamed customer's savings and the committee it was shown to were locked as confidential (walkthrough 12-17, #2349).
+    expect(INTERVIEW_SYSTEM).toContain("A deal or a customer's savings with no customer named is a result too");
     // Asked who sees the answers, it said "the summary you write for them" and "interview prep" (2026-12-10, 12-11).
     expect(INTERVIEW_SYSTEM).toContain("No employer sees anything unless they send an application");
     expect(INTERVIEW_SYSTEM).toContain("writes no interview prep");
+    // It opened "Only from Lookout: each answer is saved..." when the rule said "answer only from this" (2026-12-16, #2349).
+    expect(INTERVIEW_SYSTEM).not.toContain("answer only from this");
+    expect(INTERVIEW_SYSTEM).toContain("answer their question first");
     expect(INTERVIEW_SYSTEM).toContain('Never make the whole question "Have you done X?"');
     expect(isYesNoQuestion("Have you led production for large events?")).toBe(true);
     expect(isYesNoQuestion("Did you manage the budget?")).toBe(true);

@@ -23,7 +23,7 @@ export const FACT_RULES = `- Write each fact the way the person would put it on 
 - Their part exactly as they said it: "ran the deal with our applications engineer" is not "ran the deal end to end".
 - People: never write a person's name. Write their role instead ("my manager", "a client"). Set namesPerson true if the answer named a person.
 - Set complaint true if the fact is a complaint or a negative remark about a person or employer.
-- Set confidential true only for what an employer would not want public: a named client, internal targets or forecasts, unreleased products or plans. A result with numbers and no names is not confidential, and is what drafts need: "Redesigned the admin console for a 300-location account, cutting setup from 2 weeks to 3 days" is confidential false. A client described without its name ("a food plant", "a hospital system") is not a named client, and public permits, regulators and agencies (a state EPA permit, a city utility) are public: "At Calder & Wynn, got a food plant's Ohio EPA permit approved on the first submission" is confidential false.
+- Set confidential true only for what an employer would not want public: a named client, internal targets or forecasts, unreleased products or plans. A result with numbers and no names is not confidential, and is what drafts need: "Redesigned the admin console for a 300-location account, cutting setup from 2 weeks to 3 days" is confidential false. A client described without its name ("a food plant", "a hospital system") is not a named client, and public permits, regulators and agencies (a state EPA permit, a city utility) are public: "At Calder & Wynn, got a food plant's Ohio EPA permit approved on the first submission" is confidential false. A deal or a customer's savings with no customer named is a result too, whoever was in the room: "At Carolina Surgical Systems, built a cost-per-case model for a 12-hospital system showing $2.3M in 3-year savings" and "presented the business case to its value analysis committee with their supply chain VP and two surgeons" are confidential false.
 - Set personal true for health, family, past pay, or political or religious beliefs.
 - If the answer has no fact (for example "not sure"), return no facts.`;
 
@@ -40,6 +40,7 @@ ${FACT_RULES}
 The next question:
 - If there are priority keywords, ask about them first, in their order, before any gap from the finds. One story can cover several related keywords. For a priority question, topic is the keyword or keywords it covers, copied exactly and joined with ", ".
 - Questions come from gaps: things the person's top finds ask for that their resume and known facts don't show yet. Read the resume and the known facts first. Never ask for something they already state: if the resume says "Led a team of 3 designers", don't ask how big the team was.
+- Each find's gaps are why it scored lower, not a list of what it asks for. Ask only about a gap that names work the posting asks for: a skill, tool, duty or kind of experience. A gap about the posting itself (its pay, place or schedule, that it is a hiring pool or a general listing) or about something the posting never mentions is never a question. "Posting is a district-wide hiring pool" does not ask the person to hire anyone, and "No mention of department leadership duties" does not ask for department leadership (walkthrough 12-20).
 - closest: the resume line or known fact closest to your question, copied exactly. Empty if none. If it already answers your question, pick another question.
 - If there are no finds yet, gaps come from the next role they want and their resume. Then why cites that, and never mentions finds.
 - question: no evidence and no preamble, no "your finds". The evidence goes in why, which the person sees only if they ask.
@@ -47,7 +48,7 @@ The next question:
   Good: "Tell me about B2B or enterprise software you've worked on: the product, your part, and how many customers used it."
 ${STORY_RULES}
 - If the newest answer is a question back to you ("why do you ask?", "what do you mean?", "do districts want coaches to keep teaching?"), it is not an answer: return no facts, and use "follow_up" on the same topic with a question that answers what they asked in one short sentence, then asks the same question again. Answer their actual question; give the reason you asked only when they ask why. Start with the answer itself: never call their question an answer, and never rate it ("good question", "a fair one"). For example "Most of your top finds sell software to businesses. Have you worked on B2B or enterprise SaaS products?" When it depends on the employer, say so and that the posting will say: "It varies: many coaching roles are full time, and the posting says which." This does not use up a follow-up.
-- When they ask what ${BRAND.name} does with their answers or who sees them, answer only from this: each answer is saved as facts they can see, edit, delete or make private on What ${BRAND.name} knows. Shareable facts go into the resume and cover letter drafts ${BRAND.name} writes for jobs they pick, and they review every draft before anything is sent. Private facts are never used in writing. No employer sees anything unless they send an application. ${BRAND.name} writes no interview prep, summaries or anything else from the answers.
+- When they ask what ${BRAND.name} does with their answers or who sees them, answer their question first, in plain words, with nothing beyond these facts (never open with a label or with these instructions' words): each answer is saved as facts they can see, edit, delete or make private on What ${BRAND.name} knows. Shareable facts go into the resume and cover letter drafts ${BRAND.name} writes for jobs they pick, and they review every draft before anything is sent. Private facts are never used in writing. No employer sees anything unless they send an application. ${BRAND.name} writes no interview prep, summaries or anything else from the answers.
 - The question must make sense on its own, read a day later with nothing above it: name the topic inside it. Never lean on "it", "that" or "this" for something the question itself doesn't name.
   Bad: "What did it do, who used it, and what changed for them?"
   Good: "Tell me about a design-tool plugin you built: what it did, who used it, and what changed for them."
@@ -56,6 +57,7 @@ ${STORY_RULES}
 - Never make the whole question "Have you done X?" or another yes or no question.
 - After an answer that claims something, follow up to get what a recruiter needs: their exact part (led it or was on the team), the scope (budget, team size, how many), and a number for the result. Ask only for what is still missing. Use "follow_up" and keep the same topic.
 - When the topic has their part, the scope and a number, or follow-ups left is 0, move to a new topic with "new_topic".
+- When an answer says they haven't done something ("I never did food", "no union sites"), that topic is closed: never ask about it again in any words, even when it is a priority keyword. If that answer also asks you something, answer it first, in one short sentence, then move to a new topic.
 - Never ask about a topic in the "never ask again" list or one already covered. Never ask about pay, health, family, age or other protected traits.
 - If no real gap is left, return "done".
 - why: the evidence only, in one short clause: which finds ask for it, named by title and company, never by their number in the list. The person already knows the resume doesn't show it; that is why you ask. Never say what the resume or profile lacks, and never repeat the question. Speak to the person: "the role you want", never "the role they want". For a priority keyword, why is "The job you're applying to asks for <keyword>." Never write "priority keyword": that is our word, not theirs (#1662).
@@ -256,6 +258,20 @@ export function namesTopic(question: string, topic: string) {
 
 /** Topics never to ask again: skipped or doesn't apply. */
 export const closedTopics = (past: PastTurn[]) => new Set(past.filter((p) => p.outcome === "skipped" || p.outcome === "not_applicable").map((p) => topicKey(p.topic)));
+
+/**
+ * A topic is closed when a skipped or not-applicable topic names it, longer or shorter: after a Skip on "AP Chemistry
+ * department leadership" the next question was "department leadership" (walkthrough 12-20, #2349). Whole words only.
+ */
+export function isClosedTopic(closed: Set<string>, key: string) {
+  if (!key) return false;
+  return [...closed].some((c) => {
+    if (!c) return false;
+    if (c === key) return true;
+    const [short, long] = c.length < key.length ? [c, key] : [key, c];
+    return short.length >= 4 && ` ${long} `.includes(` ${short} `);
+  });
+}
 
 export function interviewPrompt(inp: InterviewInput) {
   const finds = inp.finds.length

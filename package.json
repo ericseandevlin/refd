@@ -1,6 +1,6 @@
 {
   "name": "lookout",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@node-rs/argon2": "^2.2.2",
     "docx": "^9.16.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.84.0",
