@@ -13,6 +13,7 @@ import { useConfirm } from "./Confirm";
 import { useFocusTrap } from "./useFocusTrap";
 import { color, font } from "@/lib/tokens";
 import { BRAND } from "@/lib/brand";
+import { AssistantsSection } from "./Assistants";
 
 const ORDER = Object.keys(DAYS);
 
@@ -130,10 +131,13 @@ export function Settings() {
           <span style={{ fontSize: font.base, color: color.t2 }}>{st.digest ? `On · sent to ${state.user.email}` : "Off"}</span>
         </div>
       </Row>
+      <Row title="Password" help="Sign in with your email and this password. Forgot it? Sign in with an email link and set a new one here.">
+        <PasswordSet email={state.user.email} />
+      </Row>
       <Row title="Signed-in devices" help="You stay signed in for 30 days after your last visit on each device. Sign out anywhere you don't recognize.">
         <Devices onSignOutHere={signOut} />
       </Row>
-      <Row title="Sign out" help="Sign out on this device. You'll need a new sign-in link to come back.">
+      <Row title="Sign out" help="Sign out on this device. You'll need your password or a new sign-in link to come back.">
         <button onClick={signOut} style={btn("outline")}>Sign out</button>
       </Row>
 
@@ -143,7 +147,7 @@ export function Settings() {
       </Row>
 
       <Section id="discovery">Search</Section>
-      <Row title="How often to search" help={`${BRAND.name} checks job boards and company sites on this schedule.`}>
+      <Row title="How often to search" help={<>{BRAND.name} checks job boards and company sites on this schedule. <Link href="/docs/search-schedule" style={{ color: color.brick, fontWeight: 600 }}>How this works</Link></>}>
         <Seg opts={[["Weekly", "Weekly"], ["Twice a week", "Twice a week"], ["Daily", "Daily"]]} cur={st.freq} pick={(v) => put({ freq: v })} />
       </Row>
       {st.freq !== "Daily" && (
@@ -175,6 +179,8 @@ export function Settings() {
       <Row title="Mark as new for" help="How long an untouched find keeps its green dot.">
         <Seg opts={[["3 days", 3], ["7 days", 7], ["14 days", 14]]} cur={st.newDays} pick={(v) => put({ newDays: v })} />
       </Row>
+
+      {state.user.mcp && <AssistantsSection />}
 
       {state.user.isAdmin && (
         <>
@@ -308,6 +314,53 @@ function EmailChange({ current }: { current: string }) {
         </div>
       )}
       {msg && <span style={{ fontSize: font.base, color: msg.ok ? color.greenText : color.brick, lineHeight: 1.45 }}>{msg.text}</span>}
+    </div>
+  );
+}
+
+/** Settings > Password (#2341): set or change it. The page never sees the hash, only whether one is set. */
+function PasswordSet({ email }: { email: string }) {
+  const [set, setSet] = useState<boolean | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api<{ set: boolean }>("/api/account/password").then((r) => setSet(r.set)).catch(() => setSet(false));
+  }, []);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api("/api/account/password", { method: "PUT", json: { password } });
+      setMsg({ text: set ? "Password changed." : "Password set. You can sign in with it now.", ok: true });
+      setSet(true);
+      setEditing(false);
+      setPassword("");
+    } catch (e) {
+      setMsg({ text: e instanceof Error ? e.message : "Couldn't save the password", ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {editing ? (
+        <form onSubmit={save} style={{ display: "flex", gap: 6, maxWidth: 460, flexWrap: "wrap" }}>
+          {/* For password managers: which account this password belongs to. */}
+          <input type="email" autoComplete="username" value={email} readOnly hidden />
+          <input autoFocus type="password" autoComplete="new-password" minLength={10} required value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} placeholder="At least 10 characters" aria-label="New password" className="f-brick" style={{ ...inputStyle, flex: 1, minWidth: 200 }} />
+          <button type="button" onClick={() => setEditing(false)} style={{ ...btn("outline"), border: `1.5px solid ${color.border}`, color: color.t2 }}>Cancel</button>
+          <button type="submit" disabled={busy || !password} style={btn("solid")}>{busy ? "Saving…" : "Save"}</button>
+        </form>
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 460 }}>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", height: 42, border: `1.5px solid ${color.border}`, background: color.surface, borderRadius: 10, padding: "0 13px", fontSize: font.base, color: color.t2 }}>{set === null ? "…" : set ? "Set" : "Not set"}</div>
+          <button onClick={() => { setEditing(true); setMsg(null); }} disabled={set === null} style={btn("outline")}>{set ? "Change" : "Set password"}</button>
+        </div>
+      )}
+      {msg && <span role={msg.ok ? "status" : "alert"} style={{ fontSize: font.base, color: msg.ok ? color.greenText : color.brick, lineHeight: 1.45 }}>{msg.text}</span>}
     </div>
   );
 }

@@ -4,24 +4,25 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { parseMoney } from "@/lib/kinds";
 import { fetchPage, FetchError, pageToText } from "@/lib/ai/fetchPage";
+import { stripHidden } from "@/lib/application/posting";
 import { findPay, foreignPayOnly, type Pay } from "@/lib/ai/pay";
 import { APPLICATION_STATUSES, type RunReport, type RunTally, type SearchProfile } from "@/lib/db/schema";
 import { ensureSearchProfile, loadRawInputs, renderSearchProfile } from "./searchProfile";
 import { buildTips, emptyTally } from "./report";
-import { doneStep } from "./runOutcome";
+import { doneStep, EMPTY_LINK, GONE_LINK } from "./runOutcome";
 import { autoQueue } from "@/lib/apply";
 import { completeJSON, emptyUsage, type Usage } from "@/lib/ai/llm";
 import { traceAs } from "@/lib/ai/trace";
 import { startBudgetedRun, finishRun, progress, startRun } from "@/lib/ai/runs";
 import { webSearch, type SearchHit } from "@/lib/ai/search";
 import { getAiConfig } from "@/lib/config";
-import { applyRules, fingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { applyRules, bracketFingerprint, codedPlaceFingerprint, jobSiteQuery, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, modeBeforeFingerprint, onePlaceFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { closeGonePostings } from "./linkCheck";
 import { findEventsIfDue } from "./networking";
 import { featureOn } from "@/lib/features";
 import { discoverRfp } from "./rfp";
 import { jobKey } from "@/lib/extension/match";
-import { CLOSED_NOTE_SQL, repostedNote } from "./linkState";
+import { boardSaysClosed, CLOSED_NOTE_SQL, repostedNote } from "./linkState";
 import { dayKey } from "@/lib/spend";
 import { env } from "@/lib/env";
 import { BRAND } from "@/lib/brand";
@@ -129,7 +130,7 @@ const Queries = z.object({ queries: z.array(z.string()).describe("4 to 6 web sea
 const distinct = (list: string[]) => {
   const seen = new Set<string>();
   return list
-    .map((q) => q.trim())
+    .map((q) => jobSiteQuery(q.trim()))
     .filter((q) => {
       const k = q.toLowerCase().replace(/\s+/g, " ");
       return q && !seen.has(k) && !!seen.add(k);
@@ -209,6 +210,9 @@ async function gatherHits(ctx: Context, queries: string[], usage: Usage, report:
 
 const Picks = z.object({ picks: z.array(z.number().int()).describe("Indexes of the most promising single job postings") });
 
+// Single postings in the field, not only the ones that fit: asked for fits, the model picked too few of 54 results for a
+// nurse, and the top-up filled the rest from unpicked sites (agencies, articles) that would not open or were no job
+// (2026-12-16 walkthrough, #2349). The scorer judges fit once it reads the page.
 async function pickHits(ctx: Context, hits: SearchHit[], usage: Usage) {
   if (hits.length <= MAX_PICKS) return hits;
   const list = hits.map((h, i) => `[${i}] ${h.title}\n${h.url}\n${h.snippet.slice(0, 200)}`).join("\n\n");
@@ -219,7 +223,7 @@ async function pickHits(ctx: Context, hits: SearchHit[], usage: Usage) {
     usage,
     maxTokens: 800,
     system: "You triage search results for a recruiter.",
-    user: `${profileBlock(ctx)}\n\n<results>\n${list}\n</results>\n\nPick up to ${MAX_PICKS} results that are most likely a single, currently open job posting that fits this candidate. Skip list pages, articles, salary guides and expired posts. Return their indexes.`,
+    user: `${profileBlock(ctx)}\n\n<results>\n${list}\n</results>\n\nPick up to ${MAX_PICKS} results that are most likely a single, currently open job posting in this candidate's field, the best fits first. A near fit counts: the scorer judges fit after reading the page. Skip list pages (a careers home, or a category, area or city page such as "Nursing careers" or "Jobs in Columbus"), articles, salary guides, people's profiles, social posts, staffing agency pitches and expired posts. Return their indexes.`,
   }).catch((e) => {
     console.warn("[discover] picks failed, using top results", e instanceof Error ? e.message : e);
     return { picks: [] as number[] };
@@ -247,6 +251,17 @@ export function topUpPicks<T extends { url: string }>(hits: T[], chosen: T[]): T
 // --- 4. fetch ------------------------------------------------------------------
 
 type Page = { url: string; text: string; pay: Pay | null };
+
+/**
+ * A page's text as a reader sees it, for the scorer. A career site template can ship a hidden "this job has been filled"
+ * banner on every posting and show it only once the job closes (Phenom, used by many health systems); read anyway, the
+ * scorer called live jobs filled and a nurse's first search added nothing (2026-12-16 walkthrough, #2349). The link
+ * check already reads the visible page (#1733). A page whose whole body is hidden until a script runs keeps its text.
+ */
+export function pageText(html: string, maxChars: number): string {
+  const visible = pageToText(stripHidden(html).html, maxChars);
+  return visible.replace(/^[\s\S]*?\nTEXT:\n/, "").trim().length > 300 ? visible : pageToText(html, maxChars);
+}
 
 const host = (u: string) => {
   try {
@@ -280,7 +295,7 @@ async function fetchAll(urls: string[], report?: Report, failed?: string[]): Pro
       done++;
       try {
         const { url, html } = await fetchPage(u);
-        const text = pageToText(html, 7000);
+        const text = pageText(html, 7000);
         if (text.length > 300) out.push({ url, text, pay: findPay(html) });
         // Usually a page that needs JavaScript. Logged so a host the reader can't read shows up (#724).
         else {
@@ -334,6 +349,11 @@ Read the resume before you write a reason it may not fit. Never claim a gap the 
  * One failed batch is skipped, but when every batch fails the run fails, so an outage isn't reported as "no matching
  * roles" and counted as today's search (#920).
  */
+/** The progress line for one scoring batch. "of 12" keeps "postings 1 to 4" from reading as a 1-to-4 score (#2349). */
+// "Pages", not "postings": a page is only a posting once the scorer says so, and the report says how many were (walkthrough 12-19).
+export const scoringStep = (start: number, size: number, total: number) =>
+  `Scoring ${total === 1 ? "the page" : size === 1 ? `page ${start + 1} of ${total}` : `pages ${start + 1} to ${start + size} of ${total}`} against your profile`;
+
 export async function scorePages(ctx: Context, pages: Page[], usage: Usage, report?: Report, strict = false): Promise<ScoredT[]> {
   const out: ScoredT[] = [];
   const batches = Math.ceil(pages.length / BATCH);
@@ -341,7 +361,7 @@ export async function scorePages(ctx: Context, pages: Page[], usage: Usage, repo
   for (let i = 0; i < pages.length; i += BATCH) {
     const batch = pages.slice(i, i + BATCH);
     const n = i / BATCH + 1;
-    await report?.(75 + (20 * (n - 1)) / Math.max(1, batches), `Scoring ${batch.length === 1 ? "the posting" : `postings ${i + 1} to ${i + batch.length}`} against your profile`);
+    await report?.(75 + (20 * (n - 1)) / Math.max(1, batches), scoringStep(i, batch.length, pages.length));
     const body = batch.map((p, j) => `[${j}] URL: ${p.url}\n${p.text}`).join("\n\n=====\n\n");
     try {
       const res = await completeJSON({
@@ -439,7 +459,19 @@ const reposted = sql`(${goneSql} and excluded.source_url is distinct from ${sche
 const noPay = sql`(${schema.opportunities.compMin} is null and ${schema.opportunities.compMax} is null)`;
 
 /**
- * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #2302
+ * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #2714
+ * ("Designer (New York, NY)" keyed as "designer new york"), then the one from before #2705
+ * ("Product Designer - JR12345" keyed with its requisition number), then the one from before #2703
+ * ("UI/UX Designer" keyed apart from "UX/UI Designer"), then the one from before #2618
+ * ("Designer - Contract" keyed with its type), then the one from before #2616
+ * ("User Experience Designer" keyed as written), then the one from before #2615
+ * ("Acme ApS" keyed with its legal form), then the one from before #2534
+ * ("Bangalore" keyed apart from "Bengaluru"), then the one from before #2533 ("Fully Remote" keyed with its "fully"), then the one from before #2527
+ * ("Austin TX" keyed with its state code in the city), then the one from before #2414
+ * ("Designer - US" in "Remote, US" keyed with its country), then the one from before #2415
+ * ("United States-Texas-Dallas" keyed as written), then the one from before #2396
+ * ("US-NY-New York" keyed as written), then the one from before #2384
+ * ("New York; San Francisco" keyed with both places), then the one from before #2302
  * ("Hybrid - New York, NY" keyed with its mode), then the one from before #2298
  * ("Greater Boston" keyed as written), then the one from before #2056
  * ("Designer, Growth - Remote" keyed as "Designer"), then the one from before #1915
@@ -455,6 +487,19 @@ async function baseKey(f: { company: string; title: string; location: string }) 
   const keys = [
     ...new Set([
       fp,
+      bracketFingerprint(f.company, f.title, f.location),
+      reqFingerprint(f.company, f.title, f.location),
+      pairFingerprint(f.company, f.title, f.location),
+      typeFingerprint(f.company, f.title, f.location),
+      uxFingerprint(f.company, f.title, f.location),
+      formFingerprint(f.company, f.title, f.location),
+      remoteFingerprint(f.company, f.title, f.location),
+      spacedStateFingerprint(f.company, f.title, f.location),
+      commaStateFingerprint(f.company, f.title, f.location),
+      ownRegionTitleFingerprint(f.company, f.title, f.location),
+      codedPlaceFingerprint(f.company, f.title, f.location),
+      onePlaceFingerprint(f.company, f.title, f.location),
+      modeBeforeFingerprint(f.company, f.title, f.location),
       leadingModeFingerprint(f.company, f.title, f.location),
       metroAreaFingerprint(f.company, f.title, f.location),
       looseModeFingerprint(f.company, f.title, f.location),
@@ -470,10 +515,12 @@ async function baseKey(f: { company: string; title: string; location: string }) 
   ];
   if (keys.length === 1) return fp;
   const rows = await db
-    .select({ fp: schema.opportunities.fingerprint })
+    .select({ fp: schema.opportunities.fingerprint, company: schema.opportunities.company, title: schema.opportunities.title, location: schema.opportunities.location })
     .from(schema.opportunities)
     .where(inArray(schema.opportunities.fingerprint, keys));
-  return keys.find((k) => rows.some((r) => r.fp === k)) ?? fp;
+  // An older key counts only for a row saved under it: a row whose own key today is that key is another job. "Designer,
+  // Growth - Remote" had the old key "designer", which is a "Designer" row's key now, and the new job was saved onto it (#2505).
+  return keys.find((k) => rows.some((r) => r.fp === k && (k === fp || fingerprint(r.company, r.title, r.location) !== k))) ?? fp;
 }
 
 /**
@@ -824,7 +871,7 @@ export async function discover(searchId: string, trigger: "scheduled" | "manual"
     if (more.length) opened.push(...(await fetchAll(more, report)));
     const landed = uniquePages(opened, ctx.knownUrls);
     const pages = landed.pages;
-    await report(75, `Read ${pages.length} ${pages.length === 1 ? "posting" : "postings"}`);
+    await report(75, `Read ${pages.length} ${pages.length === 1 ? "page" : "pages"}`);
     const scored = await scorePages(ctx, pages, usage, report);
     await report(97, "Saving new finds");
     const { newFinds, ...tally } = await save(ctx, scored, "agent");
@@ -882,8 +929,11 @@ export async function addByUrl(searchId: string, url: string) {
     const ctx = await loadContext(searchId);
     let page: Page;
     try {
-      const { url: finalUrl, html } = await fetchPage(url);
-      page = { url: finalUrl, text: pageToText(html, 12000), pay: findPay(html) };
+      const { url: finalUrl, html, redirects } = await fetchPage(url);
+      page = { url: finalUrl, text: pageText(html, 12000), pay: findPay(html) };
+      // A closed Greenhouse or Workable job lands on the company's job list, which is not "not a job posting" (walkthrough 12-19).
+      if (boardSaysClosed(finalUrl, redirects)) throw new FetchError(GONE_LINK);
+      if (page.text.replace(/^[\s\S]*?\nTEXT:\n/, "").trim().length < 100) throw new FetchError(EMPTY_LINK);
     } catch (e) {
       throw new Error(e instanceof FetchError ? e.message : "Couldn't load that page");
     }
