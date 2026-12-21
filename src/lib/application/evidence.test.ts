@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationReport } from "@/lib/db/schema";
-import { KEYWORD_PLAN_SYSTEM, acronymNumber, namesKeyword, otherNumber, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
+import { KEYWORD_PLAN_SYSTEM, acronymNumber, namesKeyword, otherNumber, partsSupport, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
 import { upsertNote } from "./skills";
 
 const posting = `Role: Design Engineer
@@ -449,5 +449,20 @@ describe("a British spelling backs the American keyword and the reverse (#2609)"
     ["Analyses of churn by cohort", "analysis"],
   ])("%j does not back %j", (line, term) => {
     expect(namesKeyword(line, term)).toBe(false);
+  });
+});
+
+describe("a keyword the posting spells out in brackets (2026-12-21 walkthrough)", () => {
+  const posting = "Advanced proficiency in Figma and the Adobe Creative Suite (Photoshop, Illustrator, InDesign).";
+  it("is backed when the resume backs every part", () => {
+    const resume = "## Skills\nBrand identity, Figma, Adobe Illustrator, InDesign, Photoshop";
+    expect(partsSupport("Adobe Creative Suite", posting, resume, [])?.line).toContain("Photoshop");
+  });
+  it("is not backed by some of the parts", () => {
+    const resume = "## Skills\nFigma, Photoshop";
+    expect(partsSupport("Adobe Creative Suite", posting, resume, [])).toBeNull();
+  });
+  it("needs the brackets in the posting", () => {
+    expect(partsSupport("Adobe Creative Suite", "Use the Adobe Creative Suite daily.", "## Skills\nPhotoshop, Illustrator, InDesign", [])).toBeNull();
   });
 });

@@ -80,7 +80,28 @@ export function parseDraft(md: string): Block[] {
     else out.push({ t: "text", text: strip(line) });
   }
   if (!seenSection) out.push(...orderHeader(header));
-  return out;
+  return datesOnce(out);
+}
+
+const sameSpan = (a?: string, b?: string) => !!a && !!b && a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * An employer heading with one title under it and the same dates shows the dates once, on the employer line. The
+ * master resume keeps that shape as the person wrote it, so the preview and the .docx printed the span twice
+ * (2026-12-21 walkthrough). A title with its own, shorter dates keeps them.
+ */
+function datesOnce(blocks: Block[]): Block[] {
+  return blocks.map((b, i) => {
+    if (b.t !== "subrole") return b;
+    let j = i - 1;
+    while (j >= 0 && blocks[j].t !== "role" && blocks[j].t !== "subrole" && blocks[j].t !== "section") j--;
+    const boss = blocks[j];
+    if (boss?.t !== "role") return b;
+    let k = i + 1;
+    while (k < blocks.length && blocks[k].t !== "role" && blocks[k].t !== "subrole" && blocks[k].t !== "section") k++;
+    if (blocks[k]?.t === "subrole") return b;
+    return sameSpan(boss.right, b.right) ? { t: "subrole", text: b.text } : b;
+  });
 }
 
 /**

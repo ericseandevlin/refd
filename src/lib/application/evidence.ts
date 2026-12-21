@@ -254,13 +254,27 @@ export type KeywordRow = {
 /** Older drafts have no plan; their keyword report stands in for one. */
 export const planOf = (r: ApplicationReport): PlanEntry[] => r.keywordPlan ?? (r.keywords ?? []).map((k) => ({ term: k.term }));
 
+/**
+ * A keyword the posting spells out in brackets, "the Adobe Creative Suite (Photoshop, Illustrator, InDesign)", is backed
+ * when every part is: a resume listing all three stayed Missing on "Adobe Creative Suite" (2026-12-21 walkthrough).
+ * Two parts at least, and all of them, so one tool never backs a whole suite.
+ */
+export function partsSupport(term: string, posting: string, resume: string, notes: SkillNote[], facts: string[] = []): Support | null {
+  const m = new RegExp(`\\b${escape(term.trim())}\\s*\\(([^()]{3,160})\\)`, "i").exec(posting);
+  if (!m) return null;
+  const parts = m[1].split(/\s*(?:,|;|\/|\band\b|\bor\b|&)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 2);
+  if (parts.length < 2 || parts.some((x) => x.split(/\s+/).length > 4)) return null;
+  const backs = parts.map((x) => supportFor(x, undefined, resume, notes, facts));
+  return backs.every(Boolean) ? backs[0] : null;
+}
+
 export function keywordRows(r: ApplicationReport, posting: string, resume: string, notes: SkillNote[], facts: string[] = []): KeywordRow[] {
   const c = r.keywordChoices ?? { include: [], exclude: [] };
   const has = (xs: string[], t: string) => xs.some((x) => x.toLowerCase() === t.toLowerCase());
   const plan = planOf(r);
   const mine = c.include.filter((t) => !plan.some((p) => p.term.toLowerCase() === t.toLowerCase())).map((term) => ({ term }));
   return [...plan.map((p) => ({ ...p, mine: false })), ...mine.map((p) => ({ ...p, cite: undefined, mine: true }))].map((p) => {
-    const support = supportFor(p.term, p.cite, resume, notes, facts);
+    const support = supportFor(p.term, p.cite, resume, notes, facts) ?? partsSupport(p.term, posting, resume, notes, facts);
     const removed = has(c.exclude, p.term);
     return { term: p.term, snippet: postingSnippet(posting, p.term), support, mine: p.mine, removed, used: !removed && !!support };
   });

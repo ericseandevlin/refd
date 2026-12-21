@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
 import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
@@ -256,5 +256,16 @@ describe("dropApplyingClaim (#1662)", () => {
       "Senior Project Engineer at ms consultants lists water treatment design.",
     );
     expect(dropApplyingClaim("Senior Engineer at Acme asks for Revit.")).toBe("Senior Engineer at Acme asks for Revit.");
+  });
+});
+
+describe("readsGapAsAsk (walkthrough 12-21)", () => {
+  it("catches a reason that reads a gap as an ask", () => {
+    expect(readsGapAsAsk("Senior Brand Designer at Act asks for no team ownership or managing designers, and the role you want owns a team.")).toBe(true);
+    expect(readsGapAsAsk("The posting asks for not managing anyone.")).toBe(true);
+  });
+  it("lets a real ask through", () => {
+    expect(readsGapAsAsk("Top finds ask for consumer brand and retail work.")).toBe(false);
+    expect(readsGapAsAsk("Act asks for notable packaging work.")).toBe(false);
   });
 });

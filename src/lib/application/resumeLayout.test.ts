@@ -141,6 +141,17 @@ describe("grouped roles", () => {
       ["subrole", "01/2018 – 11/2018"],
     ]);
   });
+
+  it("shows one title's dates once when they match its employer's (2026-12-21 walkthrough)", () => {
+    const b = parseDraft("## Experience\n### Summit Outdoor Co. | Denver, CO | Apr 2022 - Present\n#### Senior Brand Designer | Apr 2022 - Present\n- Led the refresh.\n### Fieldnote | Boulder, CO | Jun 2017 - Mar 2022\n#### Senior Designer | Jun 2017 - Mar 2022\n#### Designer | Jun 2017 - Mar 2022");
+    expect(b.filter((x) => x.t === "role" || x.t === "subrole").map((x) => [x.t, "right" in x ? x.right : undefined])).toEqual([
+      ["role", "Apr 2022 - Present"],
+      ["subrole", undefined],
+      ["role", "Jun 2017 - Mar 2022"],
+      ["subrole", "Jun 2017 - Mar 2022"],
+      ["subrole", "Jun 2017 - Mar 2022"],
+    ]);
+  });
 });
 
 describe("highlight color", () => {

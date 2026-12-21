@@ -9,7 +9,7 @@ import { masterForDrafts } from "@/lib/application/masterCheck";
 import { kindOf } from "@/lib/kinds";
 import { getActiveSearch } from "@/lib/searches";
 import type { FactKind, TurnOutcome } from "@/lib/db/schema";
-import { closedTopics, isClosedTopic, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
+import { closedTopics, isClosedTopic, readsGapAsAsk, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
 import { backKeywords, declineKeywords, keywordQuestion, keywordsBacked, missingKeywords, storyQuestion, termsOf } from "./keywords";
 import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, topicKey, withPlace } from "./rules";
 import { isAnswered, readSetupAnswer, setupFact, setupQuestionText, SETUP_WHY } from "./setup";
@@ -204,6 +204,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     const k = topicKey(n.topic);
     if (isClosedTopic(closed, k)) return "";
     if (asksWhatIsKnown(n.question, n.closest ?? "", known)) return `they already told you: "${n.closest.trim()}"`;
+    if (readsGapAsAsk(n.why)) return "a find's gap says why it scored lower, not what the posting asks for; ask about something a posting asks for";
     // A follow-up stays on its topic; a new topic must be new, and must name itself.
     if (n.type === "follow_up") return followUpsLeft > 0 && !!answered ? null : "";
     if (askedBack) return "they asked you a question; answer it and ask again";

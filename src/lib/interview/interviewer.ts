@@ -126,6 +126,13 @@ export const noDashes = (s: string) => s.replace(/\s*[\u2014\u2013]\s*/g, ", ").
  * when the resume says "Led a team of 3 designers". The model names the closest line; code checks that line is
  * really there and holds a number.
  */
+/**
+ * The reason reads a find's gap as an ask: "Senior Brand Designer at Act asks for no team ownership or managing
+ * designers" (walkthrough 12-21). A gap says why a find scored lower; a posting never asks for "no" something. The
+ * prompt rule from 12-20 did not hold, so the code refuses it.
+ */
+export const readsGapAsAsk = (why: string) => /\basks? for (?:no|not|none)\b|\basks? for (?:a |an )?lack of\b/i.test(why);
+
 export function asksWhatIsKnown(question: string, closest: string, known: string) {
   const c = closest.trim();
   if (c.length < 8 || !/\d/.test(c) || !/\b(how (many|much|big|large|long)|what (size|number|budget|percent))\b/i.test(question)) return false;

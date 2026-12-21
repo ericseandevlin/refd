@@ -452,7 +452,37 @@ export async function fetchPage(rawUrl: string): Promise<Fetched> {
     const posting = await ghJidPosting(rawUrl, ghJid, page.html);
     return posting ? { ...page, html: posting } : page;
   }
-  return fetchRaw(rawUrl);
+  const page = await fetchRaw(rawUrl);
+  return (await ghForwarded(rawUrl, page)) ?? page;
+}
+
+/** The board and job id of a link on Greenhouse's own job pages ("job-boards.greenhouse.io/acme/jobs/123"), or null. */
+export function greenhouseJobOf(rawUrl: string): { board: string; id: string } | null {
+  try {
+    const u = new URL(rawUrl);
+    if (!/^(job-boards|boards)(\.eu)?\.greenhouse\.io$/i.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/([\w-]+)\/jobs\/(\d+)\/?$/);
+    return m && m[1] !== "embed" ? { board: m[1], id: m[2] } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A Greenhouse job link that the board sends on to the company's own careers page (Squarespace's goes to
+ * squarespace.com/about/careers?gh_jid=..., which builds the job in the browser): the job from the board's API, so it
+ * is read as a posting, not refused (2026-12-21 walkthrough). A closed job's ?error=true hop is left as it is (#1925).
+ */
+async function ghForwarded(rawUrl: string, page: Fetched): Promise<Fetched | null> {
+  const gh = greenhouseJobOf(rawUrl);
+  if (!gh || /(^|\.)greenhouse\.io$/i.test(new URL(page.url).hostname) || page.redirects?.some((r) => /[?&]error=true\b/.test(r))) return null;
+  const api = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(gh.board)}/jobs/${gh.id}`;
+  try {
+    const posting = greenhouseToHtml((await fetchRaw(`${api}?questions=true&pay_transparency=true`)).html);
+    return posting ? { ...page, html: `<link rel="alternate" href="${api}">\n${posting}` } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchRaw(rawUrl: string): Promise<Fetched> {
