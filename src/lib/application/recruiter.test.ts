@@ -550,3 +550,21 @@ describe("recruiterChecks: a name and contact header above the greeting (#2287)"
     expect(whats(`${long}\nHi there, team.\n\nBest,\nJane`)).toContain("The opening line is the stock one.");
   });
 });
+
+describe("recruiterChecks: 'Warm wishes', 'All best', 'Yours', 'Warmest' and 'Take care' are sign-offs (#2804)", () => {
+  const body = Array.from({ length: 215 }, (_, i) => (i % 2 ? "design" : "shipped")).join(" ") + ".";
+  const letter = (so: string) => `Dear Hiring Manager,\n\n${body}\n\n${so}\nJane Doe\njane.doe@example.com | (555) 123-4567 | linkedin.com/in/janedoe`;
+
+  it.each(["Warm wishes,", "Kind wishes,", "With best wishes,", "With warm wishes,", "All best,", "Yours,", "Warmest,", "Warm,", "Take care,"])(
+    "leaves the contact block after %j out of the word count",
+    (so) => {
+      expect(recruiterChecks("cover_letter", letter(so)).map((f) => f.what)).toEqual([]);
+    },
+  );
+
+  it("still counts a closing paragraph that only starts like a sign-off", () => {
+    const long = Array.from({ length: 210 }, () => "shipped").join(" ") + ".";
+    const text = `Dear Hiring Manager,\n\n${long}\n\nTake care of the details and the product follows, which is how I work every day.\n\nBest,\nJane Doe`;
+    expect(recruiterChecks("cover_letter", text).map((f) => f.what)).toContain("About 226 words.");
+  });
+});

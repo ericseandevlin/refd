@@ -224,8 +224,9 @@ const GREETING =
   /^(?:(?:dear|hi|hey|hello|greetings|good (?:morning|afternoon|day)|to whom)\b[^,:!?\n]{0,60}|to the\b[^,:!?\n]{0,40}\b(?:team|manager|committee|recruiter|department|panel)s?)([,:!]\s*|$)/i;
 // A sign-off on its own line ("Best regards,", "Thanks,"), with the name and contact lines under it.
 // "Yours sincerely,", "Respectfully,", "Many thanks,", "With gratitude," and "Thank you for your consideration," too (#1846).
+// "Warm wishes,", "With best wishes,", "All best,", "Yours,", "Warmest," and "Take care," too (#2804).
 const SIGN_OFF =
-  /^(yours (sincerely|truly|faithfully|respectfully)|(sincerely|truly|faithfully|respectfully)( yours)?|best|thanks|many thanks|thank you( for your (time and consideration|consideration|time))?|regards|(with )?(kind(est)?|warm(est)?|best) regards|warmly|cheers|all the best|with (gratitude|appreciation|thanks)|gratefully)\b[\w ]{0,15},?$/i;
+  /^(yours (sincerely|truly|faithfully|respectfully)|(sincerely|truly|faithfully|respectfully)( yours)?|yours|best|thanks|many thanks|thank you( for your (time and consideration|consideration|time))?|regards|(with )?(kind(est)?|warm(est)?|best) (regards|wishes)|warm(est)?|warmly|cheers|all (the )?best|take care|with (gratitude|appreciation|thanks)|gratefully)\b[\w ]{0,15},?$/i;
 
 /**
  * The letter's paragraphs without the greeting and sign-off. Only those lines go, not the paragraph they sit in:
