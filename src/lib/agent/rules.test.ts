@@ -1214,6 +1214,25 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       expect(listPage(u), u).toBe(false);
   });
 
+  it("drops a job site's home with a search query, not a job pair there (#2788)", () => {
+    for (const u of [
+      "https://startup.jobs/?q=designer",
+      "https://hiring.cafe/?searchState=%7B%22searchQuery%22%3A%22designer%22%7D",
+      "https://boardexample.com/?query=designer&location=NYC",
+      "https://boardexample.com/en/?keywords=designer",
+      "https://boardexample.com/en-us?search=product+designer",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://acme.com/?gh_jid=4001234005",
+      "https://acme.com/?p=123",
+      "https://acme.com/?q=designer&jobId=12345",
+      "https://acme.com/blog/?q=designer",
+      "https://acme.com/",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops a /jobs/results search page, not a posting under it (#2664)", () => {
     for (const u of [
       "https://www.google.com/about/careers/applications/jobs/results?q=designer",

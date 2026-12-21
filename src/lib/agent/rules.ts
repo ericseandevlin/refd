@@ -908,6 +908,17 @@ const jobsSearch = (url: URL) =>
     .some((p) => JOB_PARAM.test(pairName(p)));
 
 /**
+ * A job site's home with a search query: "startup.jobs/?q=designer", "hiring.cafe/?searchState=..." (#2788). The root or a
+ * locale root only, and no job pair, so "acme.com/?gh_jid=4001234005" (Greenhouse's embed) and "acme.com/?p=123" stay postings.
+ */
+const SEARCH_PARAM = /^(?:q|query|keywords?|search|searchstate|term)$/i;
+const rootSearch = (url: URL) => {
+  if (!LOCALE_ROOT.test(url.pathname) || url.hash.includes("/")) return false;
+  const names = url.search.slice(1).split("&").filter(Boolean).map(pairName);
+  return names.some((n) => SEARCH_PARAM.test(n)) && !names.some((n) => JOB_PARAM.test(n));
+};
+
+/**
  * A career site's category, area or place page: "/career-areas/nursing", "/careers/whats-your-passion/nursing-careers",
  * "/jobs/location/OH/Columbus/", a staffing agency's ".../state/ohio/city/columbus/". Health
  * systems' careers sites return these for "ICU nurse Columbus", they took every pick, and a nurse's first search read
@@ -964,7 +975,7 @@ export function listPage(u: string): boolean {
   if (!jobKey(u)?.startsWith("url:")) return false;
   if (ATS_HOST.test(host)) return true;
   const url = new URL(u);
-  if (jobsSearch(url) || areaPage(url)) return true;
+  if (jobsSearch(url) || areaPage(url) || rootSearch(url)) return true;
   const { pathname, search } = url;
   if (PAYLOCITY_BOARD.test(host + pathname)) return true;
   const ats = ATS_POSTING.find(([h]) => h.test(host));
