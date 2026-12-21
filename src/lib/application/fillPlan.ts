@@ -62,10 +62,14 @@ const PLACE_GROUPS = [
   "prince edward island|pe|pei", "quebec|qc|pq|québec", "saskatchewan|sk", "northwest territories|nt", "nunavut|nu", "yukon|yt|yukon territory",
   // Countries written in full, so "Toronto, Canada" and "Berlin, Germany" are a city and its country (#2761). Not Georgia or
   // Jordan, which are a state and a name.
-  "canada", "mexico", "brazil", "argentina", "chile", "colombia", "peru", "germany", "france", "spain", "italy", "portugal", "ireland",
+  "canada", "mexico", "argentina", "chile", "colombia", "peru", "germany", "france", "spain", "italy", "portugal", "ireland",
   "belgium", "switzerland", "austria", "sweden", "norway", "denmark", "finland", "iceland", "poland", "greece", "hungary", "romania",
   "ukraine", "estonia", "latvia", "lithuania", "israel", "egypt", "nigeria", "kenya", "south africa", "india", "pakistan", "china",
   "japan", "singapore", "malaysia", "indonesia", "philippines", "thailand", "australia", "new zealand|nz",
+  // Countries that ISO-style lists name another way, or that were renamed: "Syria" is "Syrian Arab Republic", "Burma" is
+  // "Myanmar" (#2782).
+  "brazil|brasil", "syria|syrian arab republic", "laos|lao pdr|lao people's democratic republic", "north macedonia|macedonia|republic of north macedonia",
+  "eswatini|swaziland", "myanmar|burma", "côte d'ivoire|cote d'ivoire|ivory coast", "cabo verde|cape verde", "timor-leste|timor leste|east timor",
 ];
 const PLACES = new Map(PLACE_GROUPS.flatMap((g) => g.split("|").map((n) => [n, g.split("|")[0]] as const)));
 
@@ -76,7 +80,7 @@ const PLACES = new Map(PLACE_GROUPS.flatMap((g) => g.split("|").map((n) => [n, g
 export const placeOf = (t: string): string | null => {
   // A flag and a dial code are not part of it: "🇺🇸 United States (+1)" and "+1 United States" are United States (#2741).
   const raw = t.replace(/[*✱\u{1F1E6}-\u{1F1FF}]/gu, "").trim().replace(/^\(?\+\d{1,4}\)?\s+|\s*\(?\+\d{1,4}\)?$/g, "");
-  const key = raw.toLowerCase().replace(/\./g, "").replace(/[,()]/g, " ").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
+  const key = raw.toLowerCase().replace(/[‘’]/g, "'").replace(/\./g, "").replace(/[,()]/g, " ").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
   if (key.length <= 3 && !raw.includes(".") && raw !== raw.toUpperCase()) return null;
   return PLACES.get(key) ?? null;
 };

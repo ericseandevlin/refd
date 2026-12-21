@@ -641,6 +641,28 @@ describe("a city with a country written in full (#2761)", () => {
   });
 });
 
+describe("a country under its official or older name (#2782)", () => {
+  it.each([
+    ["Syria", "Syrian Arab Republic"],
+    ["Laos", "Lao People's Democratic Republic"],
+    ["Lao PDR", "Laos"],
+    ["Macedonia", "North Macedonia"],
+    ["Swaziland", "Eswatini"],
+    ["Burma", "Myanmar"],
+    ["Ivory Coast", "Côte d’Ivoire"],
+    ["Cote d'Ivoire", "Côte d'Ivoire"],
+    ["Cape Verde", "Cabo Verde"],
+    ["East Timor", "Timor-Leste"],
+    ["Brasil", "Brazil"],
+  ])("picks %j for %j, and the reverse", (a, b) => {
+    expect(pickOne(a, ["Jordan", b, "Thailand"])).toBe(1);
+    expect(pickOne(b, ["Jordan", a, "Thailand"])).toBe(1);
+  });
+  it("reads them in a city's place too", () => {
+    expect(pickOne("Yangon, Burma", ["Yangon", "Mandalay"])).toBe(0);
+  });
+});
+
 describe("a Canadian province by its code or full name (#2612)", () => {
   const provinces = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan"];
   it("picks the province a code names", () => {
