@@ -563,7 +563,7 @@
     return hits.length === 1 ? hits[0] : -1;
   }
 
-  /** Same as cityKey in fillPlan.ts: the city part, "NYC" and "New York City" as "new york", "SF" as "san francisco" (#2733). */
+  /** Same as cityKey in fillPlan.ts: the city part, "NYC" and "New York City" as "new york", "SF" as "san francisco" (#2733), an option "LA" as "los angeles" (#2760). */
   function cityKey(t, strict) {
     // A bracket note goes. On the answer (strict), what follows a comma must be a state or country, so "Yes, but not now" is no city.
     const [head, ...tail] = t.replace(/\s*\([^()]*\)\s*$/, "").split(",");
@@ -573,6 +573,8 @@
     return m
       .replace(/^(?:nyc|new york city)$/, "new york")
       .replace(/^sf$/, "san francisco")
+      // "LA" as a city only on an option, so an answer of "LA" (maybe Louisiana) stays no city (#2760).
+      .replace(/^la$/, strict ? "la" : "los angeles")
       .replace(/^st (?=\S)/, "saint ")
       .replace(/^ft (?=\S)/, "fort ")
       .replace(/^mt (?=\S)/, "mount ");
@@ -582,7 +584,10 @@
   function cityOption(answer, labels) {
     const a = cityKey(answer, true);
     if (a.length < 3) return -1;
-    const hits = labels.flatMap((l, i) => (cityKey(l) === a ? [i] : []));
+    // A bare "LA" beside other state codes ("NY", "CA") is Louisiana, not Los Angeles (#2760).
+    const code = (l) => /^[A-Z]{2}$/.test(l.trim()) && !!placeOf(l);
+    const states = labels.filter(code).length > 1;
+    const hits = labels.flatMap((l, i) => (cityKey(l) === a && !(states && code(l)) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;
   }
 

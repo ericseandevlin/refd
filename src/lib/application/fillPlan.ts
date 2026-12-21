@@ -394,7 +394,7 @@ export function sameMeaning(answer: string, labels: string[]): number {
 
 /**
  * A city folded the way dedupe folds it (#1830, #2298): the part before a comma or bracket, "NYC" and "New York City" as
- * "new york", "SF" as "san francisco", "St."/"Ft."/"Mt." spelled out, and a leading "Greater" or trailing "Metro Area" or
+ * "new york", "SF" as "san francisco", an option "LA" as "los angeles" (#2760), "St."/"Ft."/"Mt." spelled out, and a leading "Greater" or trailing "Metro Area" or
  * "Bay Area" gone. fill.js carries the same.
  */
 export function cityKey(t: string, strict = false): string {
@@ -406,6 +406,8 @@ export function cityKey(t: string, strict = false): string {
   return m
     .replace(/^(?:nyc|new york city)$/, "new york")
     .replace(/^sf$/, "san francisco")
+    // "LA" as a city only on an option, so an answer of "LA" (maybe Louisiana) stays no city (#2760).
+    .replace(/^la$/, strict ? "la" : "los angeles")
     .replace(/^st (?=\S)/, "saint ")
     .replace(/^ft (?=\S)/, "fort ")
     .replace(/^mt (?=\S)/, "mount ");
@@ -418,7 +420,10 @@ export function cityKey(t: string, strict = false): string {
 export function cityOption(answer: string, labels: string[]): number {
   const a = cityKey(answer, true);
   if (a.length < 3) return -1;
-  const hits = labels.flatMap((l, i) => (cityKey(l) === a ? [i] : []));
+  // A bare "LA" beside other state codes ("NY", "CA") is Louisiana, not Los Angeles (#2760).
+  const code = (l: string) => /^[A-Z]{2}$/.test(l.trim()) && !!placeOf(l);
+  const states = labels.filter(code).length > 1;
+  const hits = labels.flatMap((l, i) => (cityKey(l) === a && !(states && code(l)) ? [i] : []));
   return hits.length === 1 ? hits[0] : -1;
 }
 

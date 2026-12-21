@@ -1313,6 +1313,20 @@ describe("pickOne: a city written another way (#2733)", () => {
   });
 });
 
+describe("pickOne: 'LA' is Los Angeles on an option (#2760)", () => {
+  it("picks LA for a Los Angeles answer", () => {
+    expect(pickOne("Los Angeles", ["SF", "LA", "NYC"])).toBe(1);
+    expect(pickOne("Los Angeles, CA", ["LA", "NYC"])).toBe(0);
+    expect(pickOne("Los Angeles", ["Greater LA Area", "SF Bay Area"])).toBe(0);
+    expect(pickOne("Los Angeles", ["LA Metro", "Remote"])).toBe(0);
+  });
+  it("leaves LA as Louisiana on a state list, and an answer of LA no city", () => {
+    expect(cityOption("Los Angeles, CA", ["NY", "LA", "TX"])).toBe(-1);
+    expect(cityOption("LA", ["Los Angeles", "Louisiana"])).toBe(-1);
+    expect(pickOne("Louisiana", ["LA", "TX"])).toBe(0);
+  });
+});
+
 describe("pickOne and pickOptions: accents don't count (#2737)", () => {
   it("picks the accented option for a plain answer, and the reverse", () => {
     expect(pickOne("Sao Paulo", ["Rio de Janeiro, Brazil", "São Paulo, Brazil"])).toBe(1);
