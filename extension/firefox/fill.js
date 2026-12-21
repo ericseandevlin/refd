@@ -345,6 +345,12 @@
       "district of columbia|dc|washington dc",
       "alberta|ab", "british columbia|bc", "manitoba|mb", "new brunswick|nb", "newfoundland and labrador|nl|newfoundland", "nova scotia|ns", "ontario|on",
       "prince edward island|pe|pei", "quebec|qc|pq|québec", "saskatchewan|sk", "northwest territories|nt", "nunavut|nu", "yukon|yt|yukon territory",
+      // Countries written in full, so "Toronto, Canada" and "Berlin, Germany" are a city and its country (#2761). Not Georgia or
+      // Jordan, which are a state and a name.
+      "canada", "mexico", "brazil", "argentina", "chile", "colombia", "peru", "germany", "france", "spain", "italy", "portugal", "ireland",
+      "belgium", "switzerland", "austria", "sweden", "norway", "denmark", "finland", "iceland", "poland", "greece", "hungary", "romania",
+      "ukraine", "estonia", "latvia", "lithuania", "israel", "egypt", "nigeria", "kenya", "south africa", "india", "pakistan", "china",
+      "japan", "singapore", "malaysia", "indonesia", "philippines", "thailand", "australia", "new zealand|nz",
     ];
     // A flag and a dial code are not part of it: "🇺🇸 United States (+1)" is United States (#2741).
     const raw = String(t || "").replace(/[*✱\u{1F1E6}-\u{1F1FF}]/gu, "").trim().replace(/^\(?\+\d{1,4}\)?\s+|\s*\(?\+\d{1,4}\)?$/g, "");

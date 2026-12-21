@@ -597,6 +597,24 @@ describe("country and state short forms (#2032)", () => {
   });
 });
 
+describe("a city with a country written in full (#2761)", () => {
+  it("picks the city however the option writes its region", () => {
+    expect(pickOne("Toronto, Canada", ["Toronto, ON", "Vancouver, BC"])).toBe(0);
+    expect(pickOne("Toronto, Canada", ["Vancouver, British Columbia", "Toronto, Ontario"])).toBe(1);
+    expect(pickOne("Berlin, Germany", ["Munich", "Berlin"])).toBe(1);
+    expect(pickOne("Sydney, Australia", ["Melbourne, VIC", "Sydney, NSW"])).toBe(1);
+    expect(pickOne("Auckland, NZ", ["Auckland", "Wellington"])).toBe(0);
+  });
+  it("still reads a comma that is not a place as no city", () => {
+    expect(cityOption("Toronto, maybe", ["Toronto, ON", "Vancouver, BC"])).toBe(-1);
+    expect(placeOf("nz")).toBeNull();
+  });
+  it("types the country as written", () => {
+    expect(placeName("india")).toBe("India");
+    expect(placeName("New Zealand")).toBe("New Zealand");
+  });
+});
+
 describe("a Canadian province by its code or full name (#2612)", () => {
   const provinces = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan"];
   it("picks the province a code names", () => {
