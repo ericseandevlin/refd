@@ -1438,6 +1438,18 @@ describe("classifyPage: hiring closed for this role, no longer being recruited, 
   });
 });
 
+describe("classifyPage: no longer accepting new, further or any applications (#2766)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["This job is no longer accepting new applications.", "This role is no longer accepting further applications.", "We're no longer accepting new applications for this role.", "This job is no longer accepting any applications.", "This posting is no longer accepting new candidates.", "No longer accepting additional applicants"])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["This job is no longer accepting new applications from recruiters.", "We are no longer accepting new applications by email; apply on this page.", "We're no longer accepting new applications through agencies.", "Once we are no longer accepting new applications, we will email you."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
 describe("boardSaysClosed", () => {
   it("reads the closed mark on any address along the way, and nothing else", () => {
     expect(boardSaysClosed("https://job-boards.greenhouse.io/acme?error=true")).toBe(true);

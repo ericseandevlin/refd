@@ -32,7 +32,8 @@ const limited = (re: RegExp) => new RegExp(re.source + WHO, re.flags);
 const CLOSED = [
   // Not "no longer open to candidates requiring sponsorship" (#903), "no longer accepting candidates from agencies" (#933),
   // or "no longer accepting applications via email; apply on this page" (#1027).
-  /no longer (accepting (applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
+  // "No longer accepting new applications", "further" or "any" too (#2766).
+  /no longer (accepting (?:(?:new|further|any|more|additional) )?(applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
   // "Live" too: "This job is no longer live" (#1451).
   // Not "no longer available to candidates outside the US" or "for applicants who need a visa": who may apply changed, the
   // job did not end (#1589). "No longer available to apply" still closes.
