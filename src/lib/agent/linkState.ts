@@ -193,6 +193,9 @@ const CLOSED = [
   // only as the end of the sentence and with the job as the subject, so "the position is filled on a rolling basis" and
   // "our contract for the role has ended" stay open (#1995). "Until the position is filled" is a condition, as above.
   /(?<!\b(?:for|of|to|on|with|in|about) )\b(this|the) (job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad| advert)? (?:has (now |already )?ended|is (now |already )?(?:filled|ended))\s*(?:[.!?\n]|$)/i,
+  // "This job is gone", "This job has disappeared", "this job seems to have vanished" (#2768). The job must be the subject
+  // and the phrase must end the sentence, so "the legacy app is gone, and you'll replace it" stays open.
+  /(?<!\b(?:for|of|to|on|with|in|about) )\b(this|the) (job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? (?:is (?:now |already )?gone|has (?:now |already )?(?:disappeared|vanished|gone away)|(?:seems|appears) to have (?:disappeared|vanished|gone away))\s*(?:[.!?\n]|$)/i,
   // "The application window has closed", "The application period for this job is over", "The window to apply has
   // closed" (#1887). "The application window closes Friday" is a deadline still ahead and stays open.
   /\b(?:application|applications|submission|hiring) (?:window|period)(?: for (?:this|the) (?:job|role|position|posting|vacancy|opening|opportunity))? (?:has |is )?(?:now |already )?(?:closed|ended|over|expired)\b(?! to\b)|\bwindow to apply(?: for (?:this|the) (?:job|role|position|posting|vacancy|opening|opportunity))? (?:has |is )?(?:now |already )?(?:closed|ended|over)\b(?! to\b)/i,

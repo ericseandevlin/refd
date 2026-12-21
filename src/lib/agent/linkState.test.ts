@@ -1462,6 +1462,18 @@ describe("classifyPage: no longer taking, receiving or reviewing applications (#
   });
 });
 
+describe("classifyPage: this job is gone or has disappeared (#2768)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["This job is gone.", "This position is gone", "This job has disappeared.", "Looks like this job has disappeared!", "Hmm, this job seems to have disappeared.", "Oops, this job is gone.", "The role has vanished."])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["The legacy app is gone, and you'll help build what replaces it.", "Paper forms have disappeared from our workflow.", "The old role is gone and this new one replaces it.", "The job is gone from our old site, so apply here.", "Once this role is gone, we will repost it."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
 describe("boardSaysClosed", () => {
   it("reads the closed mark on any address along the way, and nothing else", () => {
     expect(boardSaysClosed("https://job-boards.greenhouse.io/acme?error=true")).toBe(true);
