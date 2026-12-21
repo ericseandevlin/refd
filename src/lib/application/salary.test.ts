@@ -631,6 +631,27 @@ describe("rate wording is a salary ask (#953)", () => {
   });
 });
 
+describe("rate with the unit after it is a salary ask (#2797)", () => {
+  it.each([
+    ["Rate per hour (CAD)", "hour"],
+    ["Rate per hour", "hour"],
+    ["Rate per day", "day"],
+    ["Rate / day (EUR)", "day"],
+    ["Rate/hour", "hour"],
+    ["Your rate (per hour)", "hour"],
+  ])("%s is a pay ask per %s", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it("rate of pay is a pay ask", () => {
+    expect(isSalaryQuestion("Rate of pay")).toBe(true);
+  });
+  it.each(["What was your response rate per month?", "How many hours per week can you work?", "Success rate per quarter"])(
+    "%s is not",
+    (q) => expect(isSalaryQuestion(q)).toBe(false),
+  );
+});
+
 describe("a negated period is not the ask's period (#974)", () => {
   it.each(["Desired salary (this role is salaried, not hourly)", "Expected compensation (non-hourly)", "Salary expectations, not per hour", "Desired pay (non-monthly)"])("%s is a year", (q) => {
     expect(askPer(q)).toBeNull();
