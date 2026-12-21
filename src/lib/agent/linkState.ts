@@ -75,7 +75,9 @@ const CLOSED = [
   // "this" and ending the sentence, so a marketing duty like "after our TV advert was removed from air" stays open.
   /\bthis (?:job )?(?:advert|advertisement) (?:has (?:now |already )?been|was) (?:withdrawn|removed|closed|filled|deleted|archived|unpublished|cancell?ed|taken down)(?:\s+by (?:the |this )?(?:employer|company|recruiter|advertiser|hiring (?:team|company)))?\s*(?:[.!?\n]|$)/i,
   // "Has already been filled" and "has now been removed" too (#2461).
-  /(job|position|posting|role|page|requisition|opening|vacancy|listing|opportunity)( post| posting| ad| advert| listing)? you((['’]re| are| were) (looking for|(trying|attempting) to (apply (for|to)|access|view|reach|open))| (tried|attempted) to (apply (for|to)|access|view|reach|open)| requested) ((has|is|was|might have|may have) (?:already |now )?(been )?(filled|removed|closed|deleted|expired|taken down)|is no longer (available|active|open))\b/i,
+  // "The position you selected has been filled", "The job you applied for", and "is unavailable" ending the sentence, so "the
+  // role you applied for is unavailable to view until we reply" stays open (#2785).
+  /(job|position|posting|role|page|requisition|opening|vacancy|listing|opportunity)( post| posting| ad| advert| listing)? you((['’]re| are| were) (looking for|(trying|attempting) to (apply (for|to)|access|view|reach|open))| (tried|attempted) to (apply (for|to)|access|view|reach|open)| requested|(?:['’]ve| have)? selected| applied (for|to)) ((has|is|was|might have|may have) (?:already |now )?(been )?(filled|removed|closed|deleted|expired|taken down)|is no longer (available|active|open)|is (?:currently |now )?unavailable(?=\s*(?:[.!?\n]|$)))\b/i,
   // "Oops! This job isn't available anymore", "This role is not open any longer", but not "sponsorship for this role isn't
   // available anymore": the job must be the subject, as above (#1864).
   // "The job you're looking for isn't available anymore" too (#2150), and "any more" in two words (#2608).

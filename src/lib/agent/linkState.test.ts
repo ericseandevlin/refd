@@ -1494,3 +1494,15 @@ describe("classifyPage: you can no longer apply, no longer recruiting, hiring pr
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("classifyPage: the job you selected or applied for, and is unavailable (#2785)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["The job you were looking for is unavailable.", "The page you are looking for is unavailable.", "The position you selected has been filled.", "The job you have selected is no longer available.", "The position you applied for is unavailable.", "Sorry, the role you're looking for is currently unavailable"])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["The role you applied for is unavailable to view until we reply.", "If the job you selected is unavailable in your region, contact us.", "The position you selected will be reviewed by the hiring team."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
