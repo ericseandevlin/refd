@@ -6,13 +6,15 @@
 /**
  * A name safe on disk: letters, digits and marks in any script, spaces, dots, dashes, underscores, apostrophes and "&".
  * Everything else drops. "O'Brien" and "AT&T" reach the employer as written (#1698). "+" stays and a slash between two
- * words is a dash, so "Smith+Nephew" and "R/GA" are not "SmithNephew" and "RGA" (#1808).
+ * words is a dash, so "Smith+Nephew" and "R/GA" are not "SmithNephew" and "RGA" (#1808). An en or em dash, or any other
+ * dash, is "-", so "Smith – Jones" is not "Smith Jones" (#2799).
  */
 export const fileSafe = (s: string) =>
   s
     .normalize("NFC")
     .replace(/\s+/g, " ")
     .replace(/(?<=[\p{L}\p{N}])[/\\](?=[\p{L}\p{N}])/gu, "-")
+    .replace(/\p{Pd}/gu, "-")
     .replace(/[^\p{L}\p{N}\p{M} ._'’&+-]/gu, "")
     .replace(/ {2,}/g, " ")
     .trim();
