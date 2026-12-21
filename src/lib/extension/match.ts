@@ -100,6 +100,11 @@ export function jobKey(raw: string | null | undefined): string | null {
   // its form /talentcommunity/apply/<id>/. The host and the long number name the job. Built In's /job/<slug>/<id> keys the same way.
   const sfSite = u.pathname.match(/^\/(?:job\/[^/]+|talentcommunity\/apply)\/(\d{6,})\/?$/i)?.[1];
   if (sfSite) return `jobid:${host.replace(/^www\./, "")}:${sfSite}`;
+  // SuccessFactors on its own host (#2778): the job link is /sfcareer/jobreqcareer?jobId=<id>&company=<co> and the form
+  // /career?career_job_req_id=<id>&company=<co>. One host serves many employers, so the company joins the key.
+  const sfParam = (name: string) => [...u.searchParams].find(([k]) => k.toLowerCase().replace(/[_-]/g, "") === name)?.[1];
+  const sfId = /(^|\.)successfactors\.(com|eu)$/.test(host) && (sfParam("careerjobreqid") ?? sfParam("jobid"))?.match(/^\d+$/)?.[0];
+  if (sfId) return `successfactors:${host}:${(sfParam("company") ?? "").toLowerCase()}:${sfId}`;
   // Avature (#1880): <company>.avature.net/[<locale>/]careers/JobDetail/<Title-Slug>/<id>, or JobDetail?jobId=<id>, and the form
   // starts at /careers/ApplicationMethods?jobId=<id>. The host names the employer; the ID names the job.
   const avature =

@@ -166,6 +166,17 @@ describe("sameJob", () => {
     expect(sameJob([sf(101)], [sf(202)])).toBe(false);
     expect(sameJob([sf(101, "&navBarLevel=JOB_SEARCH")], [sf(101)])).toBe(true);
   });
+  it("matches a SuccessFactors job link (jobreqcareer?jobId=) to its form (career?career_job_req_id=) (#2778)", () => {
+    const link = (id: number, co = "acmeP", host = "career4.successfactors.com") => `https://${host}/sfcareer/jobreqcareer?jobId=${id}&company=${co}&username=`;
+    const form = (id: number, co = "acmeP") => `https://career4.successfactors.com/career?career_ns=job_application&company=${co}&navBarLevel=JOB_SEARCH&career_job_req_id=${id}`;
+    expect(sameJob([form(12345)], [link(12345)])).toBe(true);
+    expect(sameJob([form(12345, "ACMEP")], [link(12345)])).toBe(true);
+    expect(jobKey(link(12345, "acmeP", "career2.successfactors.eu"))).toBe("successfactors:career2.successfactors.eu:acmep:12345");
+    // Another job, another employer, or another data center is not it.
+    expect(sameJob([form(12346)], [link(12345)])).toBe(false);
+    expect(sameJob([form(12345, "globexP")], [link(12345)])).toBe(false);
+    expect(sameJob([form(12345)], [link(12345, "acmeP", "career2.successfactors.eu")])).toBe(false);
+  });
   it("tells two employers' jobs apart on a shared SuccessFactors or Brassring host (#895)", () => {
     const sf = (co: string) => `https://career4.successfactors.com/career?company=${co}&career_job_req_id=1234`;
     expect(sameJob([sf("globexP")], [sf("acmeP")])).toBe(false);
