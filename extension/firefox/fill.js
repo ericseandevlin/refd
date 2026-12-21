@@ -609,9 +609,13 @@
         .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
         .map((t) => t.replace(/\b(?:etc|and more|and others)\.?$/, "").replace(/\.+$/, "").trim())
         .filter(Boolean);
+    // Each side of a short "or" too: "Fluent" is "Native or fluent" (#2762).
     const sides = (l) => {
-      const parts = norm(l).replace(/\([^()]*\)/g, " ").split("/");
-      return parts.length > 1 ? parts.map((t) => t.replace(/\.+$/, "").trim()).filter(Boolean) : [];
+      const t = norm(l).replace(/\([^()]*\)/g, " ");
+      const slash = t.split("/");
+      const or = t.trim().split(/\s+or\s+/);
+      const parts = slash.length > 1 ? slash : or.length > 1 && or.every((s) => s.split(/\s+/).length <= 3) ? or : [];
+      return parts.map((s) => s.replace(/\.+$/, "").trim()).filter(Boolean);
     };
     const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;

@@ -448,9 +448,14 @@ export function listedIn(answer: string, labels: string[]): number {
       .map((t) => t.replace(/\b(?:etc|and more|and others)\.?$/, "").replace(/\.+$/, "").trim())
       .filter(Boolean);
   // "Green Card Holder / Permanent Resident": each side of a slash outside brackets is an item (#2638).
+  // "Native or fluent": each side of a short "or" too, so "Fluent" picks it (#2762). Only when every side is three words or
+  // fewer, so a sentence like "Authorized to work in the US or Canada" is never split.
   const sides = (l: string) => {
-    const parts = normChoice(l).replace(/\([^()]*\)/g, " ").split("/");
-    return parts.length > 1 ? parts.map((t) => t.replace(/\.+$/, "").trim()).filter(Boolean) : [];
+    const t = normChoice(l).replace(/\([^()]*\)/g, " ");
+    const slash = t.split("/");
+    const or = t.trim().split(/\s+or\s+/);
+    const parts = slash.length > 1 ? slash : or.length > 1 && or.every((s) => s.split(/\s+/).length <= 3) ? or : [];
+    return parts.map((s) => s.replace(/\.+$/, "").trim()).filter(Boolean);
   };
   const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) ? [i] : []));
   return hits.length === 1 ? hits[0] : -1;

@@ -1034,6 +1034,19 @@ describe("pickOne: an answer on one side of a slash in an option (#2638)", () =>
   });
 });
 
+describe("pickOne: an answer on one side of a short 'or' in an option (#2762)", () => {
+  it("picks the one option that names the answer beside 'or'", () => {
+    expect(pickOne("Fluent", ["Beginner", "Intermediate", "Advanced", "Native or fluent"])).toBe(3);
+    expect(pickOne("High school diploma", ["High school diploma or GED", "Some college"])).toBe(0);
+    expect(listedIn("Bilingual", ["Basic", "Native or bilingual"])).toBe(1);
+  });
+  it("leaves a sentence with 'or' alone, and a short or shared answer", () => {
+    expect(listedIn("Canada", ["I am authorized to work in the US or Canada", "I need a visa"])).toBe(-1);
+    expect(listedIn("Fluent", ["Native or fluent", "Fluent or advanced"])).toBe(-1);
+    expect(listedIn("No", ["Yes or no", "Maybe"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a US time zone in other words (#2640)", () => {
   it("picks the one option that names the same zone", () => {
     expect(pickOne("ET", ["Pacific Time (PT)", "Mountain Time (MT)", "Central Time (CT)", "Eastern Time (ET)"])).toBe(3);
