@@ -1113,6 +1113,24 @@ describe("pickOne: a decline answer in other words (#2644)", () => {
   });
 });
 
+describe("pickOne: a degree named by its years (#2776)", () => {
+  const workday = ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"];
+  it("reads a 4-year degree as a bachelor's and a 2-year degree as an associate's", () => {
+    expect(pickOne("Bachelor's degree", workday)).toBe(2);
+    expect(pickOne("BS", workday)).toBe(2);
+    expect(pickOne("Associate's degree", workday)).toBe(1);
+    expect(pickOne("Bachelor's degree", ["High school", "Some college", "4-year degree", "Graduate degree"])).toBe(2);
+    expect(pickOne("Bachelor's", ["Two-year college degree", "Four-year college degree", "Master's"])).toBe(1);
+    expect(degreeOf("4-yr university degree")).toBe("bachelor");
+    expect(degreeOf("Bachelor's or equivalent 4-year degree")).toBe("bachelor");
+  });
+  it("leaves years of experience alone", () => {
+    expect(degreeOf("4 years")).toBe(null);
+    expect(degreeOf("2 years of college")).toBe(null);
+    expect(degreeOption("Bachelor's degree", ["0-2 years", "2-4 years", "4 years or more"])).toBe(-1);
+  });
+});
+
 describe("pickOne: an associate or high school answer on options named by level (#2645)", () => {
   it("picks the one option at that level", () => {
     expect(pickOne("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe(1);

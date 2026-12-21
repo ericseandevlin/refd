@@ -493,7 +493,10 @@ export function degreeOf(t: string, named = false): string | null {
   const s = normChoice(t)
     .replace(/\./g, "")
     .replace(/\bpost ?(?: - )?secondary\b/g, "postsecondary")
-    .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool");
+    .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool")
+    // A 4-year degree is a bachelor's and a 2-year degree an associate's, as Workday lists them (#2776). Only before "degree",
+    // "college" or "university", so "4 years" of experience is no degree.
+    .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"));
   if (DEGREE_UNFINISHED.test(s)) return null;
   const known = named ? [...DEGREE_LEVELS, ...NAMED_DEGREES] : DEGREE_LEVELS;
   const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
