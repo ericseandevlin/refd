@@ -108,6 +108,13 @@ function hiddenByDeclarations(value: string) {
   const clip = d.get("clip")?.match(/^rect\(\s*(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?\s*\)$/);
   const clipped = !!clip && (Number(clip[2]) - Number(clip[4]) <= 1 || Number(clip[3]) - Number(clip[1]) <= 1);
   const ink = color ? parseColor(color) : null;
+  // A clip-path shape with no area: a zero radius before "at", or a polygon of under three points (#2805).
+  const noArea = (v?: string) => {
+    const shape = v?.match(/^(circle|ellipse|polygon)\(([^()]*)\)$/);
+    if (!shape) return false;
+    if (shape[1] === "polygon") return shape[2].split(",").length < 3;
+    return shape[2].split(/\s+at\s+/)[0].trim().split(/\s+/).some(zero);
+  };
   return (
     d.get("display") === "none" ||
     d.get("visibility") === "hidden" ||
@@ -131,7 +138,13 @@ function hiddenByDeclarations(value: string) {
     Number(d.get("clip-path")?.match(/^inset\(\s*(\d+(?:\.\d+)?)%/)?.[1] ?? 0) >= 50 ||
     offScreen ||
     clipped ||
-    ((zero(d.get("height")) || zero(d.get("max-height"))) && d.get("overflow") === "hidden") ||
+    // Zero width clips the text the same way as zero height (#2805).
+    ((zero(d.get("height")) || zero(d.get("max-height")) || zero(d.get("width")) || zero(d.get("max-width"))) && d.get("overflow") === "hidden") ||
+    // "filter: opacity(0)", the "scale: 0" property, and a clip-path with no area: "circle(0)", "ellipse(0 10px)", a polygon of
+    // under three points (#2805). "filter: opacity(0.5)", "scale: 1.2" and "circle(50%)" show.
+    [...(d.get("filter") ?? "").matchAll(/\bopacity\(\s*(\d*\.?\d+)(%)?\s*\)/g)].some((o) => Number(o[1]) / (o[2] ? 100 : 1) < 0.05) ||
+    (d.get("scale") ?? "").split(/\s+/).some(zero) ||
+    noArea(d.get("clip-path")) ||
     // The 1px box screen-reader text uses: no one sees it (#1720).
     (tiny(d.get("width")) && tiny(d.get("height")) && d.get("overflow") === "hidden")
   );

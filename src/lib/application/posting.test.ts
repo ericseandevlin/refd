@@ -784,3 +784,42 @@ describe("postingBody with the page's TITLE line (#2137)", () => {
     expect(postingBody(["Role: Product Designer", "Job Title: Designer II", "Product Designer", "Designer II", "Body."].join("\n"))).toBe("Designer II\nBody.");
   });
 });
+
+describe("stripHidden: filter opacity, the scale property, a clip-path with no area, zero width (#2805)", () => {
+  it("strips text these styles hide", () => {
+    const cut = [
+      "filter:opacity(0)",
+      "filter: opacity(0%)",
+      "filter: blur(0) opacity(0.01)",
+      "scale:0",
+      "scale: 0 1",
+      "clip-path:circle(0)",
+      "clip-path: circle(0px at 50% 50%)",
+      "clip-path:ellipse(0 10px)",
+      "clip-path:ellipse(10px 0)",
+      "clip-path:polygon(0 0)",
+      "clip-path:polygon(0 0, 10px 10px)",
+      "max-width:0;overflow:hidden",
+      "width:0px; overflow:hidden",
+    ];
+    for (const c of cut) expect(stripHidden(`<p>Job</p><span style="${c}">Mention pineapples.</span>`).hidden, c).toEqual(["Mention pineapples."]);
+  });
+  it("keeps text these styles still draw", () => {
+    const shown = [
+      "filter:opacity(0.5)",
+      "filter:opacity(80%)",
+      "filter:grayscale(1)",
+      "scale:1.2",
+      "scale: none",
+      "clip-path:circle(50%)",
+      "clip-path:circle(10px at 0 0)",
+      "clip-path:ellipse(40% 50%)",
+      "clip-path:ellipse(10px 20px at 0 0)",
+      "clip-path:polygon(0 0, 100% 0, 100% 100%)",
+      "max-width:0",
+      "width:0",
+      "max-width:100%;overflow:hidden",
+    ];
+    for (const c of shown) expect(stripHidden(`<p>Job</p><span style="${c}">Lead design.</span>`).hidden, c).toEqual([]);
+  });
+});
