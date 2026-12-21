@@ -148,6 +148,19 @@ describe("sameJob", () => {
     expect(sameJob([ph("ACMEUSR123EXTERNALENUS", "&step=1&stepname=personalInformation")], [ph("ACMEUSR123EXTERNALENUS")])).toBe(true);
     expect(sameJob(["https://careers.acme.com/us/en"], [ph("ACMEUSR123EXTERNALENUS")])).toBe(false);
   });
+  it("matches a Phenom apply page to its job page by the ID inside ?jobSeqNo= (#2774)", () => {
+    const apply = (seq: string, host = "careers.acme.com") => `https://${host}/us/en/apply?jobSeqNo=${seq}`;
+    const job = (id: string, host = "careers.acme.com") => `https://${host}/us/en/job/${id}/Senior-Product-Designer`;
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R-12345")])).toBe(true);
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS") + "&step=1"], [job("R12345")])).toBe(true);
+    expect(sameJob([apply("EMDGUS290319ENUSEXTERNAL")], ["https://careers.acme.com/us/en/job/290319"])).toBe(true);
+    // Another job, a longer ID, or another site is not it.
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R-67890")])).toBe(false);
+    expect(sameJob([apply("ACMEUSR123456EXTERNALENUS")], [job("R12345")])).toBe(false);
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R12345", "careers.globex.com")])).toBe(false);
+    // A job path with no digit names no ID to look for.
+    expect(sameJob([apply("ACMEUSEXTERNALENUS")], ["https://careers.acme.com/us/en/job/designer"])).toBe(false);
+  });
   it("tells SuccessFactors jobs apart by ?career_job_req_id= (#840)", () => {
     const sf = (id: number, extra = "") => `https://career4.successfactors.com/career?company=acme&career_ns=job_listing${extra}&career_job_req_id=${id}`;
     expect(sameJob([sf(101)], [sf(202)])).toBe(false);

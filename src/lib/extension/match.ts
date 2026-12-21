@@ -159,11 +159,33 @@ function idQuery(params: URLSearchParams, host = "") {
   return `?${[...ids, ...pick(/(^|\.)adp\.com$/.test(host) ? ADP_TENANT : TENANT_PARAM)].sort().join("&")}`;
 }
 
+/**
+ * A Phenom apply page, careers.acme.com/us/en/apply?jobSeqNo=ACMEUSR12345EXTERNALENUS, is the job at
+ * careers.acme.com/us/en/job/R-12345/<title> on the same host (#2774): the code holds the job ID whole, with a site prefix
+ * and a locale or EXTERNAL suffix around it. Letters and digits only, so "R-12345" is "R12345", and no digit may sit right
+ * before or after it, so "R12345" is never the code for "R123456".
+ */
+function phenomSame(page: string, app: string): boolean {
+  const parse = (raw: string) => {
+    try {
+      return new URL(raw);
+    } catch {
+      return null;
+    }
+  };
+  const p = parse(page), a = parse(app);
+  if (!p || !a || p.hostname.toLowerCase().replace(/^www\./, "") !== a.hostname.toLowerCase().replace(/^www\./, "")) return false;
+  const seq = [...p.searchParams].find(([k]) => k.toLowerCase() === "jobseqno")?.[1]?.toLowerCase();
+  const id = safeDecode(a.pathname.match(/\/job\/([^/]+)(?:\/|$)/i)?.[1] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!seq || !/^[a-z0-9]+$/.test(seq) || !/\d/.test(id)) return false;
+  return new RegExp(`(?<!\\d)${id}(?!\\d)`).test(seq);
+}
+
 /** True when any of the page's URLs (top page and frames) is the same job as any of the application's URLs. */
 export function sameJob(pageUrls: string[], appUrls: (string | null | undefined)[]): boolean {
   const want = new Set(appUrls.map(jobKey).filter((k): k is string => !!k));
   return pageUrls.some((p) => {
     const k = jobKey(p);
-    return !!k && want.has(k);
+    return (!!k && want.has(k)) || appUrls.some((a) => !!a && phenomSame(p, a));
   });
 }
