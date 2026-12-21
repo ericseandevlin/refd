@@ -1482,3 +1482,15 @@ describe("boardSaysClosed", () => {
     expect(boardSaysClosed("https://acme.com/jobs?error=trueish")).toBe(false);
   });
 });
+
+describe("classifyPage: you can no longer apply, no longer recruiting, hiring process ended (#2784)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["You can no longer apply for this job.", "You can no longer apply to this position.", "Sorry, you are no longer able to apply for this role.", "This role is no longer recruiting.", "This position is no longer hiring", "The hiring process for this role has ended.", "The recruitment process for this vacancy has closed."])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["You can no longer apply to this job by email; use the form below.", "You can no longer apply for this role through agencies.", "Our team is no longer hiring contractors.", "This role is no longer recruiting through LinkedIn, so apply here.", "The hiring process for this role has four steps."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});

@@ -173,10 +173,14 @@ const CLOSED = [
   // "We're no longer hiring for this role", "We are no longer recruiting for this position" (#1458). The job must follow,
   // so "no longer hiring for our old office" or "we're no longer recruiting through agencies" stays open.
   /\bno longer (hiring|recruiting) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
+  // "You can no longer apply for this job", "This role is no longer recruiting" (#2784). Only as the end of the sentence, so
+  // "You can no longer apply to this job by email; use the form below" stays open.
+  /\byou (?:can no longer|are no longer able to) apply (?:for|to) (?:this|the) (?:job|role|position|posting|opening|vacancy|requisition|opportunity)(?: (?:posting|listing|post|ad))?\s*(?:[.!?\n]|$)/i,
+  /\b(?:this|the) (?:job|role|position|posting|opening|vacancy|requisition)(?: (?:posting|listing|post|ad))? is no longer (?:recruiting|hiring)\s*(?:[.!?\n]|$)/i,
   // "Hiring for this role has paused", "Recruiting for this position has ended", "Recruitment for this vacancy has now
   // closed", "Hiring is on hold for this role" (#1864). The job must be named, so "hiring is paused for our Berlin office" or
-  // "we paused hiring last year" stays open.
-  /\b(hiring|recruiting|recruitment|the search) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (is |has )?(now |currently )?(been )?(paused|(?:put |placed )?on hold|suspended|ended|concluded|closed|complete|completed)\b(?! to\b)/i,
+  // "we paused hiring last year" stays open. "The hiring process for this role has ended" too (#2784).
+  /\b(hiring|recruiting|recruitment|the search)(?: process)? for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (is |has )?(now |currently )?(been )?(paused|(?:put |placed )?on hold|suspended|ended|concluded|closed|complete|completed)\b(?! to\b)/i,
   // "Hiring is closed for this role", "Recruiting is now closed for this position" too (#2743).
   /\b(hiring|recruiting|recruitment) (?:(is|has been) (now |currently )?(paused|(?:put |placed )?on hold|suspended|closed)|has (now )?(ended|closed|concluded)) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
   // "This position is no longer being recruited", "This role is no longer being advertised", ending the sentence, so "this
