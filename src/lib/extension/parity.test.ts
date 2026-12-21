@@ -364,6 +364,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same dropdown option beside a spaced dash or a colon (#2780)", () => {
+    const lists = [["CA - California", "NY - New York", "TX - Texas"], ["Job Board - Indeed", "Job Board - LinkedIn", "Referral"], ["Social Media: LinkedIn", "Social Media: Twitter"], ["Online – Glassdoor", "Online – Indeed"], ["Non-remote", "Hybrid"], ["Austin - Texas", "Dallas - Texas"]];
+    const answers = ["California", "New York", "Indeed", "LinkedIn", "Glassdoor", "Remote", "Texas", "Job Board", "No", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("reads the same place names (#2032)", () => {
     for (const t of ["USA", "U.S.A.", "Usa", "us", "The Netherlands", "Korea, Republic of", "NY", "ny", "Me", "ME", "Washington, D.C.", "District of Columbia", "Paris", "", "GB", "ON", "on", "QC", "Québec", "NL", "PEI", "Newfoundland and Labrador"]) {
       expect(ext.placeOf(t), t).toBe(placeOf(t));

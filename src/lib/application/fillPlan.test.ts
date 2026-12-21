@@ -1060,6 +1060,26 @@ describe("pickOne: an answer on one side of a slash in an option (#2638)", () =>
   });
 });
 
+describe("pickOne: an answer on one side of a spaced dash or a colon in an option (#2780)", () => {
+  it("picks the one option that names the answer after a code or a category", () => {
+    expect(pickOne("California", ["CA - California", "NY - New York", "TX - Texas"])).toBe(0);
+    expect(pickOne("Indeed", ["Job Board - Indeed", "Job Board - LinkedIn", "Referral"])).toBe(0);
+    expect(pickOne("LinkedIn", ["Social Media: LinkedIn", "Social Media: Twitter"])).toBe(0);
+    expect(pickOne("Glassdoor", ["Online – Glassdoor", "Online – Indeed"])).toBe(0);
+    expect(sameOption("California", ["CA - California", "NY - New York"])).toBe("CA - California");
+  });
+  it("never splits a hyphen inside a word, and picks nothing when two options name it or the answer is short", () => {
+    expect(listedIn("Remote", ["Non-remote", "Hybrid"])).toBe(-1);
+    expect(listedIn("Time", ["Full-time", "Part-time"])).toBe(-1);
+    expect(listedIn("Texas", ["Austin - Texas", "Dallas - Texas"])).toBe(-1);
+    expect(listedIn("No", ["Yes - I agree", "No - I do not agree"])).toBe(-1);
+    expect(listedIn("Job Board", ["Job Board - Indeed", "Referral"])).toBe(0);
+  });
+  it("leaves an exact option first", () => {
+    expect(pickOne("Indeed", ["Job Board - Indeed", "Indeed"])).toBe(1);
+  });
+});
+
 describe("pickOne: an answer on one side of a short 'or' in an option (#2762)", () => {
   it("picks the one option that names the answer beside 'or'", () => {
     expect(pickOne("Fluent", ["Beginner", "Intermediate", "Advanced", "Native or fluent"])).toBe(3);

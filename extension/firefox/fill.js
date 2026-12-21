@@ -620,7 +620,12 @@
       const parts = slash.length > 1 ? slash : or.length > 1 && or.every((s) => s.split(/\s+/).length <= 3) ? or : [];
       return parts.map((s) => s.replace(/\.+$/, "").trim()).filter(Boolean);
     };
-    const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) ? [i] : []));
+    // Each side of a spaced dash or a colon as written: "California" is "CA - California" (#2780).
+    const marked = (l) => {
+      const parts = (l || "").replace(/\([^()]*\)/g, " ").split(/\s[‐‑‒–—―-]\s|:\s/);
+      return parts.length > 1 ? parts.map((s) => norm(s).replace(/\.+$/, "").trim()).filter(Boolean) : [];
+    };
+    const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) || marked(l).includes(a) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;
   }
 

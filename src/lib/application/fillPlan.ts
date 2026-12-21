@@ -457,7 +457,13 @@ export function listedIn(answer: string, labels: string[]): number {
     const parts = slash.length > 1 ? slash : or.length > 1 && or.every((s) => s.split(/\s+/).length <= 3) ? or : [];
     return parts.map((s) => s.replace(/\.+$/, "").trim()).filter(Boolean);
   };
-  const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) ? [i] : []));
+  // "CA - California", "Job Board - Indeed", "Social Media: LinkedIn": each side of a spaced dash or a colon in the option as
+  // written (#2780). Only a dash with a space on each side, so "Non-remote" never splits.
+  const marked = (l: string) => {
+    const parts = l.replace(/\([^()]*\)/g, " ").split(/\s[‐‑‒–—―-]\s|:\s/);
+    return parts.length > 1 ? parts.map((s) => normChoice(s).replace(/\.+$/, "").trim()).filter(Boolean) : [];
+  };
+  const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) || marked(l).includes(a) ? [i] : []));
   return hits.length === 1 ? hits[0] : -1;
 }
 
