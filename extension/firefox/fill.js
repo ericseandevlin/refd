@@ -700,6 +700,17 @@
     return [];
   }
 
+  /** The options a select-all group's answer means: each line takes the option pickOne lands on. Same rule as pickChecks in fillPlan.ts (#2772). */
+  function pickChecks(content, options) {
+    if (!options || !options.length) return pickOptions(content, options);
+    const out = [];
+    for (const line of (content || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)) {
+      const i = pickOne(line, options);
+      if (i >= 0 && !out.includes(options[i])) out.push(options[i]);
+    }
+    return out;
+  }
+
   /** The answer's first number, same as the worker: "$165k" is 165000 (#1168), "$120-150k" is 120000 (#1254), "$120 K" is 120000 (#1585). */
   function numberAnswer(t) {
     // Dots grouped in threes are thousands: "€90.000" is 90000, same as the worker (#1747).
@@ -1110,7 +1121,7 @@
             // worker (#1209, #1369).
             const boxes = optionBoxesFor(step.prompt);
             if (!boxes.length) return { ok: false, how: "field not found" };
-            const picks = pickOptions(step.content, step.options);
+            const picks = pickChecks(step.content, step.options);
             if (!picks.length) return { ok: false, how: "answer matches no option" };
             for (const label of picks) {
               const box = boxes.find((b) => optionAfter(labelOf(b), step.prompt) === norm(label));
@@ -1129,7 +1140,7 @@
         }
         // Radios take one answer: the first line pickOne lands on, same as the worker (#2727).
         const boxes = boxesFor(group, step.prompt);
-        const picks = boxes.some((b) => b.type === "radio") ? pickRadio(step.content, step.options) : pickOptions(step.content, step.options);
+        const picks = boxes.some((b) => b.type === "radio") ? pickRadio(step.content, step.options) : pickChecks(step.content, step.options);
         if (!picks.length) return { ok: false, how: "answer matches no option" };
         for (const label of picks) {
           // Exact label first: the loose match alone puts "None of the above" on the "No" box (#632).

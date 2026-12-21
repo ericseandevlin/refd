@@ -597,6 +597,22 @@ export function pickRadio(content: string, options: string[] = []): string[] {
 }
 
 /**
+ * The options a "select all that apply" group's answer means: each line takes the option pickOne lands on (#2772).
+ * pickOptions alone skipped the other-words rules, so "United States" missed "USA" and "LinkedIn" missed "Job board
+ * (LinkedIn, Indeed, etc.)" on checkboxes while a dropdown or radio got them. With no options known, the lines as written.
+ * extension/firefox/fill.js carries the same.
+ */
+export function pickChecks(content: string, options: string[] = []): string[] {
+  if (!options.length) return pickOptions(content, options);
+  const out: string[] = [];
+  for (const line of content.split(/\n+/).map((t) => t.trim()).filter(Boolean)) {
+    const i = pickOne(line, options);
+    if (i >= 0 && !out.includes(options[i])) out.push(options[i]);
+  }
+  return out;
+}
+
+/**
  * The page text that means an application went through, after Submit (#692). Never a bare "thank you": forms often open
  * with "Thank you for your interest", so a submit that failed validation read as sent. A sentence that starts with once,
  * after, when, if, before, until or upon only says what happens later ("Once your application has been received, we will

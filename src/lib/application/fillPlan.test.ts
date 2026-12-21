@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
+import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
 
 const item = (o: Partial<Parameters<typeof planFill>[0][number]>) => ({ id: "i", kind: "answer" as const, prompt: "Q", required: true, fieldType: "text", options: null, approvedVersionId: null, ...o });
 
@@ -298,6 +298,32 @@ describe("pickRadio (#2727)", () => {
     expect(pickRadio("Something else", ["Yes", "No"])).toEqual([]);
     expect(pickRadio("Free text\nSecond", [])).toEqual(["Free text"]);
     expect(pickRadio("", ["Yes"])).toEqual([]);
+  });
+});
+
+describe("pickChecks (#2772)", () => {
+  it("ticks boxes in other words, as a dropdown picks", () => {
+    expect(pickChecks("United States\nUnited Kingdom", ["USA", "Canada", "UK"])).toEqual(["USA", "UK"]);
+    expect(pickChecks("United Arab Emirates", ["UAE", "Qatar"])).toEqual(["UAE"]);
+    expect(pickChecks("LinkedIn\nGoogle", ["Job board (LinkedIn, Indeed, etc.)", "Search engine (Google, Bing)", "Referral"])).toEqual([
+      "Job board (LinkedIn, Indeed, etc.)",
+      "Search engine (Google, Bing)",
+    ]);
+    expect(pickChecks("Remote\nOn-site", ["Fully remote", "Hybrid", "In office"])).toEqual(["Fully remote", "In office"]);
+    expect(pickChecks("PhD", ["Bachelor's", "Master's", "Doctorate (PhD)"])).toEqual(["Doctorate (PhD)"]);
+  });
+
+  it("keeps what pickOptions already ticked", () => {
+    const options = ["Figma", "Sketch", "Adobe Creative Suite", "None of the above"];
+    expect(pickChecks("Figma\nAdobe", options)).toEqual(["Figma", "Adobe Creative Suite"]);
+    expect(pickChecks("None", options)).toEqual(["None of the above"]);
+    expect(pickChecks("Figma\nfigma", options)).toEqual(["Figma"]);
+    expect(pickChecks("Nothing here", options)).toEqual([]);
+    expect(pickChecks("Free text\nSecond", [])).toEqual(["Free text", "Second"]);
+  });
+
+  it("ticks each box once when two lines mean it", () => {
+    expect(pickChecks("USA\nUnited States", ["USA", "Canada"])).toEqual(["USA"]);
   });
 });
 
