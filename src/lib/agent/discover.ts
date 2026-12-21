@@ -921,7 +921,8 @@ export async function addByUrl(searchId: string, url: string) {
     await progress(run.id, 0, "Queued. Waiting for the search agent to read the posting");
     return { added: 0, queued: true };
   }
-  const run = await startBudgetedRun(userId, "url", { searchId });
+  // The link rides the run so a failed add still names its site (#2790).
+  const run = await startBudgetedRun(userId, "url", { searchId, request: { type: "url", url } });
   traceAs("add-link", userId, run.id);
   const usage = emptyUsage();
   try {
