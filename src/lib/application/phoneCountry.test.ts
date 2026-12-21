@@ -133,3 +133,17 @@ describe("a label with a dash, '#', ',', '|' or a symbol (#2504)", () => {
     expect(phoneCountry(phone)).toBe("United States");
   });
 });
+
+describe("the US exit code 011 (#2798)", () => {
+  it.each([
+    ["011 44 20 7946 0958", "United Kingdom"],
+    ["011-49-30-1234567", "Germany"],
+    ["(011) 33 1 23 45 67 89", "France"],
+    ["Mobile: 011 44 7700 900123", "United Kingdom"],
+  ])("%s is %s", (phone, country) => {
+    expect(phoneCountry(phone)).toBe(country);
+  });
+  it.each(["0114 496 0000", "(415) 555-0100", "415 011 0100"])("%s stays United States", (phone) => {
+    expect(phoneCountry(phone)).toBe("United States");
+  });
+});
