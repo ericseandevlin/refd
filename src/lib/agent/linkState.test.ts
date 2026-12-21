@@ -1506,3 +1506,30 @@ describe("classifyPage: the job you selected or applied for, and is unavailable 
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("classifyPage: we've closed this role, hiring completed, not hiring anymore, this job ended (#2803)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "We've closed this role.",
+      "We have closed this position.",
+      "Hiring has been completed for this role.",
+      "Recruiting is complete for this position.",
+      "We are not hiring for this role anymore.",
+      "We're not hiring for this position any longer.",
+      "This job ended.",
+      "This posting ended.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "We've closed this role's first interview round; apply for the second.",
+      "Once we have closed the role, you will onboard in two weeks.",
+      "We're not hiring for this role in Berlin, only in Paris.",
+      "Hiring has been completed for our Berlin office, so this role is in Paris.",
+      "The contract for this job ended in 2023 and we now hire full time.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
