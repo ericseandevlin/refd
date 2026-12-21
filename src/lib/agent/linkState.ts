@@ -33,7 +33,8 @@ const CLOSED = [
   // Not "no longer open to candidates requiring sponsorship" (#903), "no longer accepting candidates from agencies" (#933),
   // or "no longer accepting applications via email; apply on this page" (#1027).
   // "No longer accepting new applications", "further" or "any" too (#2766).
-  /no longer (accepting (?:(?:new|further|any|more|additional) )?(applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
+  // "No longer taking applications", "receiving" or "reviewing" say the same (#2767).
+  /no longer ((?:accepting|taking|receiving|reviewing) (?:(?:new|further|any|more|additional) )?(applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
   // "Live" too: "This job is no longer live" (#1451).
   // Not "no longer available to candidates outside the US" or "for applicants who need a visa": who may apply changed, the
   // job did not end (#1589). "No longer available to apply" still closes.
@@ -110,7 +111,8 @@ const CLOSED = [
   // not to one group as in "closed to contractors" above, and not from agencies or by email (#1754).
   /\b(job|posting|position|role|vacancy|opportunity|listing|advert|opening|requisition)( posting| post| ad| advert| opening)? (is |has )?(now )?(been )?closed to (all )?(new|further|additional|any more|more) (applicants|applications|candidates|submissions)\b(?!,? (from|via|by|through)\b)/i,
   // Not "not accepting applications at this time from third-party recruiters" (#1083).
-  limited(/not accepting applications (for this (job|role|position)|at this time)/i),
+  // "Not taking applications for this role" too (#2767).
+  limited(/not (?:accepting|taking) applications (for this (job|role|position)|at this time)/i),
   // Only as the page's own message, ending the line, sentence or title: "Own our 404 page not found experience" and "Page
   // not found errors are something you'll debug" are duties (#1516).
   /(?:\bpage not found|\b404\b.{0,40}(not found|doesn.t exist))(?=\s*(?:[.!?,;:|)\n-]|$))/i,
@@ -146,10 +148,10 @@ const CLOSED = [
   // sentence, so a duty like "make sure the recruiter has closed the requisition in Workday" stays open.
   /\b(?:employer|recruiter|company|advertiser|hiring (?:company|team|manager)) has (?:now |already )?(?:closed|filled|removed|withdrawn|deleted|archived|taken down) this (?:job|position|posting|role|opening|listing|vacancy|requisition|advert|advertisement)(?: (?:listing|posting|post|ad|advert))?\s*(?:[.!?\n]|$)/i,
   // "This job is not accepting new applications", but not from agencies or by email, as above (#1800).
-  limited(/\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? is (currently |now )?not accepting (any )?(new |further |more )?(applications|applicants|candidates|submissions)\b/i),
+  limited(/\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? is (currently |now )?not (?:accepting|taking) (any )?(new |further |more )?(applications|applicants|candidates|submissions)\b/i),
   // A banner alone on its line: "Position filled", "Job filled", "Not accepting applications" (#1800), "Job Not Available" (#2373),
   // "Job unavailable" (#2398).
-  /(?:^|\n)\s*(?:(?:this )?(?:job|position|role|posting|vacancy) (?:has been )?filled|not (?:currently )?accepting (?:new )?applications|(?:job|position|role|posting|vacancy|listing) (?:not available|unavailable))\s*[.!]?\s*(?:\n|$)/i,
+  /(?:^|\n)\s*(?:(?:this )?(?:job|position|role|posting|vacancy) (?:has been )?filled|not (?:currently )?(?:accepting|taking) (?:new )?applications|(?:job|position|role|posting|vacancy|listing) (?:not available|unavailable))\s*[.!]?\s*(?:\n|$)/i,
   // A status label alone on its line, as school, government and small ATS boards mark a closed job: "Job Status: Closed",
   // "Status: Filled", "Posting Status: Expired", and a "Position cancelled" banner (#2493). The label starts the line, so
   // "Application status: Closed" or "Visa status: expired" stays open, and "Status: Open" is open.
