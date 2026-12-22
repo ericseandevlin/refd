@@ -591,6 +591,13 @@ describe("hourly and monthly salary questions (#949)", () => {
     const f = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "fortnight" });
     expect(f?.amount).toBe("$7,308");
     expect(f?.note).toContain("$190,000 a year divided by 26 fortnights: $7,308 per fortnight");
+    // #2830
+    const b = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "biweek" });
+    expect(b?.amount).toBe("$7,308");
+    expect(b?.note).toContain("$190,000 a year divided by 26 two-week pay periods: $7,308 per two weeks");
+    const h = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "semimonth" });
+    expect(h?.amount).toBe("$7,917");
+    expect(h?.note).toContain("$190,000 a year divided by 24 half-month pay periods: $7,917 per half month");
   });
 
   it("never rounds a rate under the floor or over their max (#2077)", () => {
@@ -683,8 +690,17 @@ describe("words about hours or contract length are not the pay period (#1002)", 
     ["Salary expectations for a 5 days a week, on-site role", null],
     ["What is your desired hourly rate? This contract is expected to last a year.", "hour"],
     ["Hourly rate for a contract lasting about a year", "hour"],
-    ["What is your expected semi-monthly salary?", null],
-    ["Expected semimonthly pay", null],
+    ["What is your expected semi-monthly salary?", "semimonth"],
+    ["Expected semimonthly pay", "semimonth"],
+    // #2830
+    ["Desired salary (bi-weekly)", "biweek"],
+    ["Expected biweekly pay", "biweek"],
+    ["Expected compensation per two weeks", "biweek"],
+    ["Desired pay ($/2 weeks)", "biweek"],
+    ["Desired salary? We pay bi-weekly.", null],
+    ["Salary expectations, paid every two weeks", null],
+    ["Desired salary? Paid semi-monthly.", null],
+    ["Desired hourly rate? We pay biweekly.", "hour"],
     // #2564
     ["Desired salary? We pay twice a month.", null],
     ["Desired salary? Paid twice-monthly.", null],

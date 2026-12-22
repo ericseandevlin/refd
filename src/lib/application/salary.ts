@@ -304,7 +304,7 @@ const foreignPeriods = (t: string) =>
     .replace(FOREIGN_MONTH, " per month ")
     .replace(SLASH_MONTH, " per month ");
 
-type Per = "hour" | "day" | "week" | "fortnight" | "month";
+type Per = "hour" | "day" | "week" | "fortnight" | "biweek" | "semimonth" | "month";
 
 function periodIn(prompt: string): "year" | Per | null {
   // Short forms from the UK, Europe and India (#1909): "p.m." and "pcm" are per month, "p.h." per hour, "p/d" and "p.d."
@@ -322,8 +322,9 @@ function periodIn(prompt: string): "year" | Per | null {
   // the pay period (#1002), nor is "2,080 hours per year" (#1156).
   prompt = prompt.replace(/\b(hours?|hrs?|days?)\s*(per|a|each|\/)\s*(week|wk|month|day|year|yr)\b/gi, " ");
   // A pay schedule is not the ask's period: "Desired salary? We pay fortnightly.", "paid every fortnight" (#2582).
-  prompt = prompt.replace(/\b(?:paid|pay|pays|payroll(?:\s+(?:is|runs))?)\s+(?:(?:every|each|once a)\s+fortnight|fortnightly|on a fortnightly basis)\b/gi, " ");
-  // Paid twice a month is semi-monthly, left yearly like below: "Desired salary? We pay twice a month." (#2564).
+  // "We pay bi-weekly", "paid every two weeks" and "paid semi-monthly" too (#2830).
+  prompt = prompt.replace(/\b(?:paid|pay|pays|payroll(?:\s+(?:is|runs))?)\s+(?:(?:every|each|once a)\s+(?:fortnight|two weeks|2 weeks|other week)|fortnightly|bi-?weekly|semi-?monthly|on a (?:fortnightly|bi-?weekly|semi-?monthly) basis)\b/gi, " ");
+  // Paid twice a month is a pay schedule, not the ask's period: "Desired salary? We pay twice a month." (#2564).
   prompt = prompt.replace(/\btwice[\s-]+(?:(?:a|per|each|every)\s+month|monthly)\b/gi, " ");
   // "May extend to a year" and "could run a year" are a contract's length too (#1248).
   prompt = prompt.replace(/\b(last(s|ing)?|for|within|after|over|least|to|run(s|ning)?|extend(s|ed|ing)?|renew(s|ed|able)?)\s+(about\s+|up to\s+|roughly\s+)?(a|one)\s+(year|month|week)\b/gi, " ");
@@ -339,10 +340,13 @@ function periodIn(prompt: string): "year" | Per | null {
   // "Day-rate" written with a hyphen too (#2571).
   if (/\bdaily\b|\b(per|a|each) day\b(?!-)|\/\s?day\b|\bday[\s-]rate\b/i.test(prompt)) return "day";
   // A fortnight is two weeks, 26 a year, as Australia and New Zealand pay (#2582). Not "a fortnight's notice" or "starts in
-  // a fortnight": "a fortnight" counts only right after an amount ("$3,000 a fortnight"). Bi-weekly stays yearly, below.
+  // a fortnight": "a fortnight" counts only right after an amount ("$3,000 a fortnight").
   if (/\bfortnightly\b|\b(?:per|each|every) fortnight\b|\/\s?fortnight\b|(?<=\d\s?k?\s)a fortnight\b/i.test(prompt)) return "fortnight";
+  // Bi-weekly pay is every two weeks, 26 a year, and semi-monthly is twice a month, 24 a year. Both were left yearly
+  // (#1002), and a yearly figure in those fields was never right (#2830).
+  if (/\bbi-?weekly\b|\b(?:per|each|every) (?:two|2) weeks\b|\/\s?(?:two|2)\s?(?:weeks|wks)\b/i.test(prompt)) return "biweek";
+  if (/\bsemi-?monthly\b/i.test(prompt)) return "semimonth";
   if (/\bweekly\b|\b(per|a|each) w(ee)?k\b|\/\s?w(ee)?k\b/i.test(prompt) && !/\bbi-?weekly\b/i.test(prompt)) return "week";
-  // Semi-monthly is paid twice a month: left yearly, like bi-weekly (#1002).
   // Short forms as with "per hr": "per mo", "per wk" (#1395).
   // "Per calendar month" is what "pcm" stands for (#2571).
   if (/\bmonthly\b|\b(per|a|each) (calendar )?(month|mo|mth)\b|\/\s?mo(nth)?\b/i.test(prompt) && !/\bsemi-?monthly\b/i.test(prompt)) return "month";
@@ -475,12 +479,14 @@ export function askCurrency(prompt: string): string | null {
 }
 
 // 260 working days a year, the same rule discovery uses to read a day rate on a posting (#1187).
-const PER: Record<Per, { n: number; how: string }> = {
-  hour: { n: 2080, how: "2,080 working hours" },
-  day: { n: 260, how: "260 working days" },
-  week: { n: 52, how: "52 weeks" },
-  fortnight: { n: 26, how: "26 fortnights" },
-  month: { n: 12, how: "12 months" },
+const PER: Record<Per, { n: number; how: string; per: string }> = {
+  hour: { n: 2080, how: "2,080 working hours", per: "hour" },
+  day: { n: 260, how: "260 working days", per: "day" },
+  week: { n: 52, how: "52 weeks", per: "week" },
+  fortnight: { n: 26, how: "26 fortnights", per: "fortnight" },
+  biweek: { n: 26, how: "26 two-week pay periods", per: "two weeks" },
+  semimonth: { n: 24, how: "24 half-month pay periods", per: "half month" },
+  month: { n: 12, how: "12 months", per: "month" },
 };
 
 /**
@@ -502,7 +508,7 @@ export function suggestSalary(i: Parameters<typeof yearlyAsk>[0] & { per?: Per |
   const p = PER[i.per];
   const { n: rate, why } = fitDivided(yearly, p.n, floor, top);
   const amount = usd(rate);
-  return { ...r, amount, ...(r.question ? { question: r.question.replace(r.amount, `${amount} per ${i.per}`) } : {}), note: `${r.note}\n• This question asks per ${i.per}, so the ask is ${r.amount} a year divided by ${p.how}: ${amount} per ${i.per}${why}.` };
+  return { ...r, amount, ...(r.question ? { question: r.question.replace(r.amount, `${amount} per ${p.per}`) } : {}), note: `${r.note}\n• This question asks per ${p.per}, so the ask is ${r.amount} a year divided by ${p.how}: ${amount} per ${p.per}${why}.` };
 }
 
 /**
