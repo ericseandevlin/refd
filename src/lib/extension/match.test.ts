@@ -24,6 +24,18 @@ describe("jobKey (#169)", () => {
     expect(jobKey("https://careers.example.com/job?ref=li&jobId=R-42")).toBe("url:careers.example.com/job?jobid=r-42");
     expect(jobKey("https://careers.example.com/job?job_id=R-42")).toBe(jobKey("https://careers.example.com/job?jobId=R-42&src=mail"));
   });
+  it.each(["jobCode", "jobNumber", "jobNo", "vacancyId", "vacancy", "jobOpeningId", "jobAdId", "requisition", "requisitionNumber", "reqNumber", "reqNo", "jobPostingId", "jobPositionId", "JobOrderID", "job_code"])(
+    "tells two jobs apart by ?%s= (#2847)",
+    (p) => {
+      const at = (id: string) => `https://careers.example.com/job-details?${p}=${id}&utm_source=linkedin`;
+      expect(jobKey(at("123"))).not.toBe(jobKey(at("456")));
+      expect(jobKey(at("123"))).toBe(jobKey(`https://careers.example.com/job-details/apply?${p}=123`));
+      expect(sameJob([at("123")], [at("456")])).toBe(false);
+    },
+  );
+  it("still drops ?ref= and ?code= as tracking (#2847)", () => {
+    expect(jobKey("https://careers.example.com/job?jobId=7&ref=li&code=abc")).toBe("url:careers.example.com/job?jobid=7");
+  });
   it("keys an Indeed or LinkedIn posting by its job ID, however the link is written (#1578)", () => {
     const jk = "indeed:0a1b2c3d4e5f6789";
     for (const u of [

@@ -155,7 +155,10 @@ export function hashRoute(u: URL) {
 
 // Query params that name the job itself (indeed.com/viewjob?jk=..., careers pages with ?jobId=, UltiPro ?opportunityId=,
 // SuccessFactors ?career_job_req_id= (#840), Phenom's apply page ?jobSeqNo= (#1584), ?jobRequisitionId= (#1605)). Tracking params stay out (#508).
-const ID_PARAM = /^(v?jk|id|jid|job|jobs?id|jobreqid|careerjobreqid|req|reqid|requisitionid|jobrequisitionid|postingid|openingid|opportunityid|positionid|currentjobid|pid|jobseqno)$/;
+// Careers sites also name the job ?jobCode=, ?jobNumber=, ?vacancyId=, ?jobOpeningId=, ?jobAdId=, ?requisition=, ?reqNumber=,
+// ?jobPostingId=, ?jobPositionId= or ?jobOrderId=; without them every job there was one key (#2847). Not "ref" or "code": tracking.
+const ID_PARAM =
+  /^(v?jk|id|jid|job|jobs?id|jobreqid|careerjobreqid|req|reqid|requisitionid|jobrequisitionid|postingid|openingid|opportunityid|positionid|currentjobid|pid|jobseqno|jobcode|jobnumber|jobno|vacancy|vacancyid|jobopeningid|jobadid|requisition|requisitionnumber|reqnumber|reqno|jobpostingid|jobpositionid|joborderid)$/;
 // Params that name the employer on a host many employers share: SuccessFactors ?company=, Brassring ?partnerid= (#895),
 // Paycom ?clientkey= (#2515). Req IDs there are small per-employer numbers, so they join the key whenever a job ID does.
 const TENANT_PARAM = /^(company|partnerid|clientkey)$/;
