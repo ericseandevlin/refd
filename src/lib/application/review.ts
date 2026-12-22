@@ -8,6 +8,7 @@ import { traceAs } from "@/lib/ai/trace";
 import { assertBudget } from "@/lib/ai/runs";
 import { HttpError } from "@/lib/api";
 import { checkAnswer, newNumbers } from "./draft";
+import { suggestHighlights } from "./highlights";
 import { stripHtml } from "@/lib/ai/entities";
 import { humanize, shapeResume } from "./resumeLayout";
 import { isCommon, upsert } from "./saved";
@@ -130,6 +131,12 @@ export async function getApplicationDetail(userId: string, id: string) {
   const eeo = items.some((i) => i.kind === "eeo") ? await loadEeo(userId) : null;
   // A repeated "If yes, please explain" shows the question it follows, or the copies read the same (#2084).
   const follows = followsOf(items);
+  const kw = await keywordDetail(userId, a.report, postingText, o?.title ?? "");
+  // Career Highlights advice (#1326): suggested only where it helps, from the master's roles and the posting's backed keywords.
+  const highlights =
+    items.some((i) => i.kind === "resume") && kw.keywordRows
+      ? suggestHighlights((await draftFacts(userId)).facts, o?.title ?? "", kw.keywordRows)
+      : null;
   return {
     ...(await getAutoApplySettings(userId).then((s) => ({ template: s.template ?? "modern", accent: s.accent ?? null }))),
     eeoConsent: !!eeo?.consent,
@@ -139,7 +146,8 @@ export async function getApplicationDetail(userId: string, id: string) {
     ats: a.ats,
     route: a.route,
     report: { ...a.report, postingText: undefined, letters: undefined },
-    ...(await keywordDetail(userId, a.report, postingText, o?.title ?? "")),
+    ...kw,
+    highlights,
     /** The keyword panel that uses the interview (#1485). */
     interviewKeywords: featureOn("INTERVIEW"),
     letter: items.some((i) => i.kind === "cover_letter") ? await letterDetail(userId, a.report, { title: o?.title ?? "", text: postingText }) : null,

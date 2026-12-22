@@ -29,7 +29,6 @@ import { getActiveSearch } from "@/lib/searches";
 import {
   ANSWERS_SYSTEM,
   AnswersDraft,
-  RESUME_SYSTEM,
   ResumeDraft,
   dropKeywordTags,
   answersPrompt,
@@ -37,6 +36,7 @@ import {
   checkAnswer,
   fillField, middleNameAsk, PREFERRED_NAME,
   linkedinUrl,
+  resumeSystem,
   withLinkedin,
   keywordReport,
   newNumbers,
@@ -45,6 +45,7 @@ import {
   type DraftInputs,
   type DraftItem,
   type Drafted,
+  type ResumeLayout,
 } from "./draft";
 import { inRange } from "./fillPlan";
 import { ASHBY_QUERY, PAGE_SYSTEM, PageItems, applyUrlFor, ashbyOrgFromHtml, boardFromHtml, boardGuesses, detectAts, followsOf, fromPage, parseAshby, parseGreenhouse, routeFor, withBasics, type ScanResult } from "./scan";
@@ -350,8 +351,8 @@ const untailored = (inp: DraftInputs): Drafted => ({
 });
 
 /** The ATS resume and its keyword report, from the person's master resume, the cleaned posting and their approved keywords. */
-async function draftResume(inp: DraftInputs, usage: Usage, rows: KeywordRow[]) {
-  const raw = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: RESUME_SYSTEM, user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
+async function draftResume(inp: DraftInputs, usage: Usage, rows: KeywordRow[], layout: ResumeLayout = "summary") {
+  const raw = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: resumeSystem(layout), user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
   const d = { ...raw, resume: dropKeywordTags(raw.resume, finalTerms(rows)) };
   // The report covers exactly the approved list; the model's own keyword picks don't count here.
   const keywords = keywordReport(inp.resume, d.resume, { ...d, keywords: [] }, undefined, { include: finalTerms(rows), exclude: [] });
@@ -644,7 +645,7 @@ export async function redraftLetter(appId: string, strategy?: LetterStrategy, it
   });
 }
 
-export async function redraftResume(appId: string, itemId?: string) {
+export async function redraftResume(appId: string, itemId?: string, layout: ResumeLayout = "summary") {
   const [a] = await db.select().from(schema.applications).where(eq(schema.applications.id, appId));
   const item = await itemToRedraft(appId, "resume", itemId);
   if (!a || !item) throw new Error("No resume on this application");
@@ -659,10 +660,10 @@ export async function redraftResume(appId: string, itemId?: string) {
   // changes between reads (LinkedIn does) would change the list and refuse their own go (#1662).
   const { rows } = await keywordState(a.userId, a, stripHtml(a.report.postingText ?? "") || inp.posting.text);
   if (!approvedFor(a.report, rows)) throw new HttpError(409, "Check the keywords first, then press \"Use these keywords\".");
-  const { draft, keywords } = await draftResume(inp, usage, rows);
+  const { draft, keywords } = await draftResume(inp, usage, rows, layout);
   await writeRedraft(appId, usage.usd, async (tx, now) => {
     const [{ n }] = await tx.select({ n: max(schema.itemVersions.version) }).from(schema.itemVersions).where(eq(schema.itemVersions.itemId, item.id));
-    await tx.insert(schema.itemVersions).values({ itemId: item.id, version: (n ?? 0) + 1, content: draft.content, note: `- Redrafted from the posting\n${draft.note}`, author: "ai", sources: draft.sources });
+    await tx.insert(schema.itemVersions).values({ itemId: item.id, version: (n ?? 0) + 1, content: draft.content, note: `- Redrafted from the posting${layout === "highlights" ? " with Career Highlights" : ""}\n${draft.note}`, author: "ai", sources: draft.sources });
     await tx.update(schema.applicationItems).set({ approvedVersionId: null, question: draft.question }).where(eq(schema.applicationItems.id, item.id));
     // Keep the posting text the keywords were approved against: a fresh read here would refuse the next redraft and
     // show the keywords as unapproved (#2066).

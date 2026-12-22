@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags } from "./draft";
+import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags } from "./draft";
 
 const inp: DraftInputs = {
   name: "Maya Ortiz Reyes",
@@ -573,5 +573,23 @@ describe("dropKeywordTags (walkthrough 12-20)", () => {
   });
   it("does nothing with no keywords", () => {
     expect(dropKeywordTags("- Did it (Adaptability).", [])).toBe("- Did it (Adaptability).");
+  });
+});
+
+describe("resume layouts (#1326)", () => {
+  it("keeps the one-sentence summary as the default prompt", () => {
+    expect(resumeSystem()).toBe(RESUME_SYSTEM);
+    expect(RESUME_SYSTEM).toContain("Summary is ONE sentence");
+    expect(RESUME_SYSTEM).not.toContain("Career Highlights");
+  });
+
+  it("swaps only the summary rule for the Highlights rules", () => {
+    const hi = resumeSystem("highlights");
+    expect(hi).not.toContain("Summary is ONE sentence");
+    expect(hi).toContain('Write "## Career Highlights"');
+    expect(hi).toContain("**<Skill>:**");
+    // Everything else is the same drafting discipline.
+    expect(hi).toContain("Keep the person's level of ownership exactly");
+    expect(hi.length).toBeGreaterThan(RESUME_SYSTEM.length);
   });
 });

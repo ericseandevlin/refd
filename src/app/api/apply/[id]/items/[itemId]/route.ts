@@ -13,7 +13,7 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("edit"), content: z.string().max(40_000), note: z.string().max(500).default("") }),
   z.object({ action: z.literal("revise"), instruction: z.string().trim().min(2).max(2000), versionId: z.string().uuid().optional() }),
   z.object({ action: z.literal("approve"), versionId: z.string().uuid().nullable() }),
-  z.object({ action: z.literal("redraft"), strategy: z.enum(LETTER_STRATEGIES).optional() }),
+  z.object({ action: z.literal("redraft"), strategy: z.enum(LETTER_STRATEGIES).optional(), layout: z.enum(["summary", "highlights"]).optional() }),
   z.object({ action: z.literal("analyze"), versionId: z.string().uuid() }),
 ]);
 
@@ -30,7 +30,7 @@ export const POST = authed<Ctx>(async (req, { user, params }) => {
     assertEditable(app.status);
     const [it] = await db.select({ kind: schema.applicationItems.kind }).from(schema.applicationItems).where(and(eq(schema.applicationItems.id, itemId), eq(schema.applicationItems.applicationId, app.id)));
     if (it?.kind === "cover_letter") await redraftLetter(app.id, a.strategy, itemId);
-    else if (it?.kind === "resume") await redraftResume(app.id, itemId);
+    else if (it?.kind === "resume") await redraftResume(app.id, itemId, a.layout ?? "summary");
     else throw new HttpError(400, "Only the resume and cover letter can be redrafted.");
     return json({ status: (await ownApplication(user.id, id)).status });
   }

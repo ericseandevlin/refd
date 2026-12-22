@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { Template } from "@/lib/application/resumeLayout";
+import { HIGHLIGHTS_IN_MD, type Template } from "@/lib/application/resumeLayout";
+import type { ResumeLayout } from "@/lib/application/draft";
 import { recruiterChecks } from "@/lib/application/recruiter";
 import { btn } from "../Settings";
 import { SendButton } from "../chat";
@@ -26,7 +27,7 @@ const STRATEGY_WHEN: Record<LetterStrategy, string> = {
   why: "When you have a real reason to care.",
 };
 
-export function ItemCard({ appId, item, locked, act, interview = false, template, accent, header, letter, onTemplate, onAccent, needsKeywords = false }: { appId: string; item: Item; locked: boolean; act: Act; needsKeywords?: boolean; /** The /interview page exists only with FEATURE_INTERVIEW on. */ interview?: boolean; template: Template; accent: string | null; header: { name: string; contact: string; headline?: string } | null; letter?: LetterPick | null; onTemplate: (t: Template) => void; onAccent: (hex: string) => void }) {
+export function ItemCard({ appId, item, locked, act, interview = false, template, accent, header, letter, highlights = null, onTemplate, onAccent, needsKeywords = false }: { appId: string; item: Item; locked: boolean; act: Act; needsKeywords?: boolean; /** The /interview page exists only with FEATURE_INTERVIEW on. */ interview?: boolean; template: Template; accent: string | null; header: { name: string; contact: string; headline?: string } | null; letter?: LetterPick | null; /** Career Highlights advice (#1326), resume only. */ highlights?: { suggested: boolean; why: string } | null; onTemplate: (t: Template) => void; onAccent: (hex: string) => void }) {
   const latest = item.versions[0];
   const [pick, setPick] = useState<string | null>(null);
   const shown = item.versions.find((v) => v.id === pick) ?? item.versions.find((v) => v.id === item.approvedVersionId) ?? latest;
@@ -119,6 +120,9 @@ export function ItemCard({ appId, item, locked, act, interview = false, template
         </div>
       )}
       {letter && !locked && !editing && <StrategyPicker letter={letter} busy={!!busy || dirty} onPick={(s) => run("revise", { action: "redraft", strategy: s }, `Showing the letter: ${STRATEGY[s].label.toLowerCase()}.`)} />}
+      {item.kind === "resume" && highlights && !locked && !editing && (
+        <LayoutPicker current={HIGHLIGHTS_IN_MD.test(shown?.content ?? "") ? "highlights" : "summary"} advice={highlights} busy={!!busy || dirty || blocked} onPick={(layout) => run("revise", { action: "redraft", layout }, layout === "highlights" ? "Rewrote your resume with Career Highlights." : "Rewrote your resume with the one-sentence summary.")} />
+      )}
 
       {doc && !editing ? (
         <>
@@ -258,6 +262,47 @@ export function ItemCard({ appId, item, locked, act, interview = false, template
 }
 
 type LetterPick = LetterInfo["items"][string] & { suggested: LetterStrategy; why: string };
+
+/** The resume's two layouts (#1326): the summary stays the default; Highlights is the person's pick, per application. */
+const LAYOUTS: { id: ResumeLayout; label: string; when: string }[] = [
+  { id: "summary", label: "Summary", when: "One sentence: the takeaway. Default." },
+  { id: "highlights", label: "Career Highlights", when: "3 or 4 bullets: a posting skill, then your proof for it." },
+];
+
+/**
+ * The layout choice on the resume card (#1326), shaped like the letter's strategy picker. The pill on is
+ * the layout the shown version uses, so an older version reads as what it is. Picking the other one
+ * redrafts from the posting; Highlights carries the suggestion and its one-line reason when Refd sees a
+ * case for it.
+ */
+function LayoutPicker({ current, advice, busy, onPick }: { current: ResumeLayout; advice: { suggested: boolean; why: string }; busy: boolean; onPick: (l: ResumeLayout) => void }) {
+  return (
+    <div role="group" aria-label="Resume layout" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <span style={{ fontSize: font.base, fontWeight: 600, marginRight: 4 }}>Layout</span>
+        {LAYOUTS.map((l) => {
+          const on = l.id === current;
+          return (
+            <div key={l.id} style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-start" }}>
+              <button
+                onClick={() => !on && onPick(l.id)}
+                disabled={busy || on}
+                aria-pressed={on}
+                data-tip={l.id === "highlights" && advice.suggested ? `${l.when} Suggested: ${advice.why}` : l.when}
+                style={{ height: 32, padding: "0 12px", borderRadius: 999, fontSize: font.base, fontWeight: 600, cursor: on ? "default" : busy ? "progress" : "pointer", border: `1.5px solid ${on ? color.ink : color.border}`, background: on ? color.ink : "#fff", color: on ? "#fff" : color.ink }}
+              >
+                {l.label}
+                {l.id === "highlights" && advice.suggested && <span style={{ fontWeight: 400, opacity: 0.8 }}> · suggested</span>}
+              </button>
+              <span style={{ fontSize: font.xs, color: color.t2, lineHeight: 1.3 }}>{l.when}</span>
+            </div>
+          );
+        })}
+      </div>
+      {advice.suggested && <div style={{ fontSize: font.sm, color: color.t2 }}>{advice.why}</div>}
+    </div>
+  );
+}
 
 /**
  * Three ways to write the letter (#738). All three are written once (#1484), so a pick shows the stored letter.

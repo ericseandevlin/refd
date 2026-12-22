@@ -11,7 +11,8 @@ export type Block =
   | { t: "role"; text: string; right?: string }
   /** A title under an employer heading: several titles at one company, or clients under a freelance umbrella (#137). */
   | { t: "subrole"; text: string; right?: string }
-  | { t: "bullet"; text: string }
+  /** `lead` is a bold label before the text, "Revenue Growth:" in Career Highlights (#1326). */
+  | { t: "bullet"; text: string; lead?: string }
   | { t: "text"; text: string };
 
 // A month, then a four-digit year or a short one with its apostrophe ("Jan '19", "Mar’21"); the open end is also "Today",
@@ -48,6 +49,14 @@ export function splitRole(line: string): { text: string; right?: string } {
   return { text: line };
 }
 
+/** A bullet that opens with a bold label ("**Revenue Growth:** grew...") keeps the label apart, so it stays bold (#1326). */
+function bulletOf(raw: string): Block {
+  const m = /^\*\*([^*]{2,60}?:?)\*\*:?\s+(.+)$/.exec(raw.trim());
+  if (!m) return { t: "bullet", text: strip(raw) };
+  const lead = strip(m[1]).replace(/:?$/, ":");
+  return { t: "bullet", lead, text: strip(m[2]) };
+}
+
 /**
  * A header line is contact info when it holds an email, handle, phone, URL or domain. Anything else is the headline.
  * "@" counts only in an email or a handle, and a domain only with a lowercase ending: "Senior ASP.NET Developer" and
@@ -76,7 +85,7 @@ export function parseDraft(md: string): Block[] {
     } else if (!seenSection && out[0]?.t === "name" && !h && !/^[-*•]\s+/.test(line)) header.push({ t: contactish(line) ? "contact" : "headline", text: strip(line) });
     else if (h && h[1].length === 4) out.push({ t: "subrole", ...splitRole(strip(h[2])) });
     else if (h) out.push({ t: "role", ...splitRole(strip(h[2])) });
-    else if (/^[-*•]\s+/.test(line)) out.push({ t: "bullet", text: strip(line.replace(/^[-*•]\s+/, "")) });
+    else if (/^[-*•]\s+/.test(line)) out.push(bulletOf(line.replace(/^[-*•]\s+/, "")));
     else out.push({ t: "text", text: strip(line) });
   }
   if (!seenSection) out.push(...orderHeader(header));
@@ -233,7 +242,7 @@ export const isTemplate = (t: unknown): t is Template => typeof t === "string" &
 /** Plain text for pasting into a form's text box: the same structure, no markup. */
 export function toPlain(md: string) {
   return parseDraft(md)
-    .map((b) => (b.t === "section" ? `\n${b.text.toUpperCase()}` : b.t === "bullet" ? `• ${b.text}` : b.t === "role" ? `\n${b.text}${b.right ? `    ${b.right}` : ""}` : b.t === "subrole" ? `${b.text}${b.right ? `    ${b.right}` : ""}` : b.text))
+    .map((b) => (b.t === "section" ? `\n${b.text.toUpperCase()}` : b.t === "bullet" ? `• ${b.lead ? `${b.lead} ` : ""}${b.text}` : b.t === "role" ? `\n${b.text}${b.right ? `    ${b.right}` : ""}` : b.t === "subrole" ? `${b.text}${b.right ? `    ${b.right}` : ""}` : b.text))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -252,6 +261,12 @@ export function letterHeaderFrom(resumeMd: string | undefined, fallbackName: str
 
 // "Executive Summary", "Career Profile", "Summary of Qualifications" too: a missed heading put Experience above the summary (#767).
 export const SUMMARY_HEADING = /^(?:(?:professional|executive|career|personal|qualifications)\s+)?(?:summary|profile)(?:\s+summary)?(?:\s+of\s+qualifications)?$|^about(?:\s+me)?$/i;
+/** Career Highlights takes the summary's place when the person picks that layout (#1326). */
+export const HIGHLIGHTS_HEADING = /^(?:career|key)?\s*highlights$/i;
+/** Career Highlights in the raw markdown, before parsing: the review page marks which layout a version uses. */
+export const HIGHLIGHTS_IN_MD = /^#{1,3}\s*(?:career|key)?\s*highlights\b/im;
+/** The most highlights one resume carries (#1326): more buries Experience. */
+export const MAX_HIGHLIGHTS = 4;
 const EXPERIENCE = /^(experience|work experience|professional experience|employment|work history)$/i;
 
 /**
@@ -266,8 +281,9 @@ export function sentences(text: string): string[] {
 }
 
 /**
- * Hold a resume draft to the 10-second rules: the summary is one sentence, and Experience comes right
- * after it, so the most recent role and its dates sit in the top third. Returns what it changed.
+ * Hold a resume draft to the 10-second rules: the summary is one sentence (or Career Highlights is at
+ * most four bullets), and Experience comes right after the top section, so the most recent role and
+ * its dates sit in the top third. Returns what it changed.
  */
 export function shapeResume(md: string): { md: string; fixed: string[] } {
   const lines = md.replace(/\r/g, "").split("\n");
@@ -277,8 +293,17 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
   const secs = starts.map((s, j) => ({ title: lines[s].trim().replace(/^##\s+/, "").replace(/\*/g, "").trim(), lines: lines.slice(s, starts[j + 1] ?? lines.length) }));
   const fixed: string[] = [];
 
-  const sum = secs.find((x) => SUMMARY_HEADING.test(x.title));
-  if (sum) {
+  const hi = secs.find((x) => HIGHLIGHTS_HEADING.test(x.title));
+  if (hi) {
+    // Career Highlights carries at most four bullets (#1326); the ones cut are named, so nothing is lost quietly.
+    const bullets = hi.lines.slice(1).filter((l) => /^\s*[-*•]\s+/.test(l));
+    if (bullets.length > MAX_HIGHLIGHTS) {
+      hi.lines = [hi.lines[0], ...bullets.slice(0, MAX_HIGHLIGHTS), ""];
+      fixed.push(`Kept the first ${MAX_HIGHLIGHTS} career highlights. Left out: ${bullets.slice(MAX_HIGHLIGHTS).map((l) => `"${l.replace(/^\s*[-*•]\s+/, "").replace(/\*\*/g, "")}"`).join(", ")}`);
+    }
+  }
+  const sum = hi ?? secs.find((x) => SUMMARY_HEADING.test(x.title));
+  if (sum && sum !== hi) {
     const body = sum.lines.slice(1).map((l) => l.trim()).filter(Boolean);
     const text = body.map((l) => l.replace(/^[-*•]\s+/, "")).join(" ");
     const all = sentences(text);
@@ -295,13 +320,13 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
     secs.splice(si, 1);
     secs.splice(ex, 0, sum);
     ex++;
-    fixed.push("Moved your summary above Experience, so it's the first thing a recruiter reads.");
+    fixed.push(`Moved your ${hi ? "career highlights" : "summary"} above Experience, so it's the first thing a recruiter reads.`);
   }
   const want = sum ? secs.indexOf(sum) + 1 : 0;
   if (ex > want) {
     const [e] = secs.splice(ex, 1);
     secs.splice(want, 0, e);
-    fixed.push(`Moved Experience up${sum ? " to right after the summary" : " to the top"}, so your latest role shows in the first 10 seconds.`);
+    fixed.push(`Moved Experience up${sum ? ` to right after the ${hi ? "career highlights" : "summary"}` : " to the top"}, so your latest role shows in the first 10 seconds.`);
   }
   fixed.push(...shapeExperience(secs));
   if (!fixed.length) return { md, fixed };
@@ -317,7 +342,7 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
 type Kid = { head: string; body: string[] };
 type Entry = { head: string; body: string[]; kids: Kid[] };
 /** Month counts for each end; sy/ey mark an end given as a bare year, so its month is a guess (#939). */
-type Span = { s: number; e: number; from: string; to: string; sy?: boolean; ey?: boolean };
+export type Span = { s: number; e: number; from: string; to: string; sy?: boolean; ey?: boolean };
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const FREELANCE = /\b(freelance|self-employed|independent contractor)\b/i;
@@ -337,7 +362,7 @@ function when(s: string, end: boolean): number | null {
 
 const yearOnly = (s: string) => !/\b\d{1,2}\//.test(s) && !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(s);
 
-function span(right?: string): Span | null {
+export function span(right?: string): Span | null {
   if (!right) return null;
   // "Mar 2019 till date" and "2019 until now" have no dash: the open end starts at till, til or until, or the whole line
   // read as the start and the end, and the current job looked finished (#2380).

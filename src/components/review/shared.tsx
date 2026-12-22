@@ -53,6 +53,8 @@ export type Detail = {
   keywordsApproved: boolean;
   /** Up to three unbacked keywords worth adding experience for (#738). */
   keywordPicks: string[];
+  /** Career Highlights advice (#1326): suggested only where it helps, with the one-line reason. Null without a keyword plan. */
+  highlights: { suggested: boolean; why: string } | null;
   /** The keyword panel that uses the interview (#1485), behind FEATURE_INTERVIEW. */
   interviewKeywords?: boolean;
   /** The cover letter's strategy (null on older letters) and Lookout's pick for this role (#738). */

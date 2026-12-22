@@ -1,0 +1,105 @@
+import type { KeywordRow } from "./evidence";
+import { parseDraft, span, type Span } from "./resumeLayout";
+
+/**
+ * When to offer Career Highlights (#1326). Eric, 2026-12-21: Highlights is a layout the person picks
+ * per application, never the default; Refd suggests it only where it helps, from data it already has:
+ * the master resume's roles and titles, and the posting's top keywords with the person's own lines
+ * behind them. Everything here is code, so the suggestion is checkable, not a model's mood.
+ */
+
+/** One role (or title under an employer) the master resume carries, with its date span when it has one. */
+type Role = { title: string; at: Span | null };
+
+/** Words that name seniority or shape, not the work: "Senior" alone never makes two titles the same job. */
+const TITLE_STOP = new Set(["senior", "junior", "staff", "principal", "lead", "associate", "assistant", "deputy", "head", "chief", "sr", "jr", "ii", "iii", "level", "role", "team", "member", "fulltime", "parttime", "contract", "freelance"]);
+
+const words = (t: string) =>
+  t
+    .toLowerCase()
+    .split(/[^a-z0-9+#.]+/)
+    .filter((w) => w.length >= 3 && !TITLE_STOP.has(w));
+
+/** Two words name the same work when they match, or one carries the other: "design" and "designers". */
+const sameWord = (a: string, b: string) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+/**
+ * Two titles are the same kind of job when one's work words all sit in the other's: "Senior Product
+ * Designer" and "Lead Product Designer". No shared word at all is a field change; something in between
+ * ("Senior Product Designer" and "Product Manager") is the same field doing different work.
+ */
+export function sameKindOfJob(a: string, b: string): boolean {
+  const A = words(a);
+  const B = words(b);
+  if (!A.length || !B.length) return false;
+  return (A.every((x) => B.some((y) => sameWord(x, y))) || B.every((y) => A.some((x) => sameWord(x, y)))) && A.some((x) => B.some((y) => sameWord(x, y)));
+}
+
+/** True when the two titles share no word of work at all: the posting is a different field (#1326). */
+export function differentField(a: string, b: string): boolean {
+  const A = words(a);
+  const B = words(b);
+  return A.length > 0 && B.length > 0 && !A.some((x) => B.some((y) => sameWord(x, y)));
+}
+
+/** The roles a master resume carries, newest first as resumes read; titles come from the line, dates from its right. */
+export function rolesOf(master: string): Role[] {
+  return parseDraft(master)
+    .filter((b) => b.t === "role" || b.t === "subrole")
+    .map((b) => ({ title: b.text.split(",")[0]!.trim(), at: span(b.right) }));
+}
+
+const MONTH = 12;
+
+/** A career's shape, in the terms the suggestion needs. `years` is null when the resume carries no readable dates. */
+export type CareerShape = { years: number | null; latestTitle: string | null; shortStints: boolean; gap: boolean };
+
+/** Read a career's shape from the master resume. `now` is a month count, year * 12 + month. */
+export function careerShape(master: string, now = new Date().getFullYear() * MONTH + new Date().getMonth()): CareerShape {
+  const roles = rolesOf(master);
+  const dated = roles.filter((r) => r.at) as (Role & { at: Span })[];
+  // Years run from the first start to the latest end, the way a person counts a career. An open-ended
+  // role runs to today, so "Present" never turns a career into an infinite one.
+  const ends = dated.map((r) => (r.at.e === Infinity ? now : r.at.e));
+  const years = dated.length ? Math.max(0, Math.max(...ends) - Math.min(...dated.map((r) => r.at.s))) / MONTH : null;
+  // The latest role is the one that ends last; an open-ended role is "now". Ties read in resume order.
+  const latest = dated.length ? dated.reduce((a, b) => (b.at.e > a.at.e ? b : a)) : null;
+  const latestTitle = latest?.title ?? roles[0]?.title ?? null;
+  // A short recent stint: under a year, and it ended within the last four years.
+  const shortStints = dated.some((r) => r.at.e !== Infinity && now - r.at.e <= 4 * MONTH && r.at.e - r.at.s < MONTH);
+  // A recent gap: over nine months between two consecutive roles, the earlier one within five years.
+  const closed = dated.filter((r) => r.at.e !== Infinity).sort((a, b) => a.at.e - b.at.e);
+  const gap = closed.some((r, i) => i > 0 && now - r.at.e <= 5 * MONTH && r.at.s - closed[i - 1]!.at.e > 9);
+  return { years: years === null ? null : Math.round(years), latestTitle, shortStints, gap };
+}
+
+/** The one-line case for Highlights, speaking to the person; empty when none of the cases holds. */
+export type HighlightsAdvice = { suggested: boolean; why: string };
+
+/** How many of the posting's top skills the person's own lines back. */
+export const backedTop = (rows: KeywordRow[], top = 5) => rows.filter((r) => !r.removed).slice(0, top).filter((r) => r.support).length;
+
+/**
+ * Suggest the Highlights layout only where it helps (#1326): a field change, a long career, or short
+ * recent roles or a gap, and always at least three of the posting's top skills backed by real lines.
+ * Never for an early career, and never when the latest role is already the same kind of job as the
+ * posting: its first bullets show the proof, and highlights would repeat them.
+ */
+export function suggestHighlights(master: string, postingTitle: string, rows: KeywordRow[]): HighlightsAdvice {
+  const shape = careerShape(master);
+  const backed = backedTop(rows);
+  const title = shape.latestTitle;
+  const directMatch = !!title && !!postingTitle.trim() && sameKindOfJob(title, postingTitle);
+  const changingFields = !!title && !!postingTitle.trim() && differentField(title, postingTitle);
+  if (backed < 3) return { suggested: false, why: "" };
+  if (shape.years !== null && shape.years < 3) return { suggested: false, why: "" };
+  if (directMatch) return { suggested: false, why: "" };
+  const why = changingFields && shape.latestTitle
+    ? `Your latest title (${shape.latestTitle}) is a different field from this posting, and ${backed} of its top skills are backed by your experience. Highlights would put that proof up top.`
+    : shape.years !== null && shape.years >= 12
+      ? `About ${shape.years} years of roles: your strongest proof is spread across older ones. Highlights would put the best of it up top.`
+      : shape.shortStints || shape.gap
+        ? "Your recent roles run short or with a gap between them, so the top of Experience is not your strongest work. Highlights would put the proof up top."
+        : "";
+  return { suggested: !!why, why };
+}

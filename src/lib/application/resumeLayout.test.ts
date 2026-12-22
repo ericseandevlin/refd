@@ -178,7 +178,7 @@ describe("roleParts", () => {
   });
 });
 
-import { liftHeadline, sentences, shapeResume, SUMMARY_HEADING } from "./resumeLayout";
+import { HIGHLIGHTS_IN_MD, liftHeadline, sentences, shapeResume, SUMMARY_HEADING } from "./resumeLayout";
 
 describe("headline in the contact line (#129)", () => {
   it("lifts a title off the front of the contact line and puts it above", () => {
@@ -362,5 +362,56 @@ describe("open ends without a dash (#2380)", () => {
   it("still moves real side work inside a 'till date' job", () => {
     const md = ["# Priya Shah", "## Experience", "### Senior Designer, Acme | Mar 2019 till date", "- Led the design system", "### Mentor, ADPList | Jan 2021 – Jun 2021", "- Mentored designers"].join("\n");
     expect(shapeResume(md).md).toContain("## Selected Projects");
+  });
+});
+
+describe("Career Highlights (#1326)", () => {
+  const md = [
+    "# Ada Park",
+    "Design engineer",
+    "## Experience",
+    "### Lead, Acme | NYC | 01/2020 – Present",
+    "- Built things",
+    "## Career Highlights",
+    "- **Design Systems:** Built a component library used by 12 teams",
+    "- **Revenue Growth:** Grew checkout conversion 18%",
+    "- **Team Leadership:** Led 6 engineers",
+    "- **Accessibility:** Took 40 pages to WCAG AA",
+    "- **Prototyping:** Shipped 30 prototypes",
+  ].join("\n");
+
+  it("keeps the bold label apart from the proof", () => {
+    const b = parseDraft("# A\n## Career Highlights\n- **Revenue Growth:** Grew conversion 18%").find((x) => x.t === "bullet");
+    expect(b).toEqual({ t: "bullet", lead: "Revenue Growth:", text: "Grew conversion 18%" });
+    expect(toPlain("# A\n## Career Highlights\n- **Revenue Growth:** Grew conversion 18%")).toContain("• Revenue Growth: Grew conversion 18%");
+  });
+
+  it("reads a label with the colon outside the bold, and leaves a plain bullet alone", () => {
+    expect(parseDraft("# A\n## X\n- **Team Leadership**: Led 6").find((x) => x.t === "bullet")).toMatchObject({ lead: "Team Leadership:", text: "Led 6" });
+    expect(parseDraft("# A\n## X\n- Built a **fast** thing").find((x) => x.t === "bullet")).toEqual({ t: "bullet", text: "Built a fast thing" });
+  });
+
+  it("marks which layout a version uses, by heading", () => {
+    expect(HIGHLIGHTS_IN_MD.test("## Career Highlights\n- **A:** b")).toBe(true);
+    expect(HIGHLIGHTS_IN_MD.test("## Key Highlights\n- **A:** b")).toBe(true);
+    expect(HIGHLIGHTS_IN_MD.test("## Summary\nOne line.")).toBe(false);
+  });
+
+  it("caps highlights at four, names the cut one, and puts them right above Experience", () => {
+    const out = shapeResume(md);
+    expect(out.md).not.toContain("Prototyping");
+    expect(out.fixed.join(" ")).toMatch(/Kept the first 4 career highlights\. Left out: "Prototyping: Shipped 30 prototypes"/);
+    expect(out.md.indexOf("## Career Highlights")).toBeLessThan(out.md.indexOf("## Experience"));
+  });
+
+  it("never cuts highlights to one sentence like a summary", () => {
+    const out = shapeResume("# A\n## Career Highlights\n- **A Skill:** Did one thing. Then another.\n## Experience\n### T, C | X | 2020 – 2021\n- b");
+    expect(out.md).toContain("Did one thing. Then another.");
+  });
+
+  it("leaves a summary draft exactly as before: highlights only answer a chosen layout", () => {
+    const out = shapeResume("# A\n## Summary\nOne takeaway sentence.\nMore than a sentence here. It gets cut.\n## Experience\n### T, C | X | 2020 – 2021\n- b");
+    expect(out.fixed.join(" ")).toContain("Cut your summary to one sentence");
+    expect(out.md).not.toContain("Highlights");
   });
 });

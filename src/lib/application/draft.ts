@@ -120,6 +120,30 @@ export function middleNameAsk(prompt: string): Drafted | null {
 
 // --- The ATS resume.
 
+/** The resume's top section, per application (#1326): the one-sentence summary by default, Career Highlights by choice. */
+export type ResumeLayout = "summary" | "highlights";
+
+/** The summary rule as it sits in RESUME_SYSTEM, swapped out for the Highlights rules when that layout is picked. */
+const SUMMARY_RULE = "  - Summary is ONE sentence of 30 words or fewer: the takeaway a hiring manager should remember.";
+
+/** Career Highlights (#1326): the person picks this layout per application; the default stays the summary. */
+const HIGHLIGHTS_RULES = `  - No Summary section. Write "## Career Highlights" in its place, right above Experience: 3 or 4 bullets, each "**<Skill>:** <the proof>".
+    - <Skill> is one of the posting's approved keywords: the posting's own words, its own priority order, only where the master resume or the experience notes back it with real work. Never a skill the materials don't show.
+    - <the proof> is that skill's strongest real evidence: something they did with a result, best with a number, in one or two lines. Same ownership rule as every bullet; never inflate "helped build" into "built". Skip a skill you can't prove rather than write a vague line.
+    - Most important skill first. No slogans, no "passionate about", no claims about the industry.
+  - Keywords: work the approved keywords that did not become highlights into the experience bullets and the Skills section, in the posting's exact wording, wherever the experience supports them, so an applicant tracking system finds them. Don't stuff them; each one appears where it is true.`;
+
+/**
+ * The drafting rules for a layout (#1326). The summary prompt is the unchanged default; the Highlights
+ * prompt swaps the summary rule for the highlights rules. A moved rule fails loudly rather than drafting
+ * the wrong layout silently.
+ */
+export function resumeSystem(layout: ResumeLayout = "summary"): string {
+  if (layout === "summary") return RESUME_SYSTEM;
+  if (!RESUME_SYSTEM.includes(SUMMARY_RULE)) throw new Error("The summary rule moved in RESUME_SYSTEM; update the Highlights swap (#1326).");
+  return RESUME_SYSTEM.replace(SUMMARY_RULE, HIGHLIGHTS_RULES);
+}
+
 export const ResumeDraft = z.object({
   keywords: z
     .array(z.string())
