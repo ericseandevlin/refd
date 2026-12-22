@@ -219,6 +219,13 @@ describe("sentences", () => {
     expect(sentences("Led design at Warner Bros. Leads 12 designers.")).toHaveLength(1);
     expect(sentences("Shipped the redesign at Warner. Leads 12 designers.")).toHaveLength(2);
   });
+
+  it("ends a sentence on a name in capitals, and keeps U.S. and D.C. whole (#2869)", () => {
+    for (const s of ["Product designer with 8 years at IBM. Leads a team of 12 designers.", "Runs platform work on AWS. Mentors 6 engineers.", "Ten years in UX. Ships design systems.", "Led brand at the NFL! Grew reach 3x."])
+      expect(sentences(s), s).toHaveLength(2);
+    for (const s of ["Led design at U.S. Bank for 10 years.", "Based in Washington, D.C. Area teams report to me.", "Built AT&T apps for 5 years."])
+      expect(sentences(s), s).toHaveLength(1);
+  });
 });
 
 describe("shapeResume (#129)", () => {
