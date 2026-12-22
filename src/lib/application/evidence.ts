@@ -124,16 +124,21 @@ const resumeLines = (resume: string) => {
 
 export type Support = { line: string; from: "notes" | "resume" };
 
+// Lowercase words whose other number is another word, or that name a tool: "sales" is not "point of sale", "excel" is not
+// "excels at", "teams" (the app) is not "team".
+const ONE_WORD_EXACT = new Set(["sales", "teams", "excel", "react", "spring", "spark", "slack", "swift"]);
+
 /**
- * The keyword with its last word in the other number: "cost estimates" for "cost estimate" and back (#1662). Only a
- * keyword of two words or more, so a tool's name stays exact ("Spring" is not "Colorado Springs", "React" is not
- * "reacts"), and only a plain lowercase last word of 5 letters or more, so "analysis", "business" and "Microsoft Teams" are left as they are.
+ * The keyword with its last word in the other number: "cost estimates" for "cost estimate" and back (#1662). One plain
+ * lowercase word counts too, "curriculums" for "curriculum" (Eric, 2026-12-20, ERI-3356); a capital starts a tool's name,
+ * which stays exact ("Spring" is not "Colorado Springs", "React" is not "reacts"). Only a plain lowercase last word of 5 letters or more, so "analysis", "business" and "Microsoft Teams" are left as they are.
  */
 export function otherNumber(term: string): string | null {
-  const m = /^(.*\s)([A-Za-z]{5,})$/.exec(term.trim());
+  const m = /^(.*\s|)([A-Za-z]{5,})$/.exec(term.trim());
   // A capital starts a name: "Microsoft Teams" is not "the Microsoft team" (#1988).
   if (!m || /[A-Z]/.test(m[2]) || /(ss|is|us)$/i.test(m[2])) return null;
   const [, head, w] = m;
+  if (!head && ONE_WORD_EXACT.has(w)) return null;
   if (/ies$/i.test(w)) return `${head}${w.slice(0, -3)}y`;
   // "processes", "pitches", "boxes" drop the "es" (#1988).
   if (/(?:ss|ch|sh|x|z)es$/i.test(w)) return `${head}${w.slice(0, -2)}`;

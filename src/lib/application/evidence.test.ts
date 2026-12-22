@@ -336,11 +336,18 @@ describe("one or many of the same thing backs a keyword (#1662)", () => {
     expect(supportFor("construction cost estimates", undefined, "Resume without it", [], [fact])).toEqual({ line: fact, from: "notes" });
   });
 
+  it("backs a plain one-word keyword in the other number (ERI-3356)", () => {
+    expect(namesKeyword("Set the orientation curriculum for 40 new nurses", "curriculums")).toBe(true);
+    expect(namesKeyword("Wrote the monthly forecasts", "forecast")).toBe(true);
+    expect(namesKeyword("Set the orientation schedule", "curriculums")).toBe(false);
+  });
+
   it("does not turn one word into another", () => {
     // Short words, names with capitals inside, and words that only look plural stay exact.
     for (const t of ["C#", "iOS", "AWS", "SaaS", "cloud DevOps", "data analysis", "small business", "Kubernetes status", "customer focus"]) expect(otherNumber(t)).toBeNull();
-    // A one-word keyword is often a tool's name: it stays exact.
-    for (const t of ["Spring", "React", "Kubernetes", "estimates"]) expect(otherNumber(t)).toBeNull();
+    // A one-word name is often a tool's: it stays exact. So do lowercase words whose other number is another word.
+    for (const t of ["Spring", "React", "Kubernetes", "Estimates", "sales", "excel", "teams", "react"]) expect(otherNumber(t)).toBeNull();
+    expect(namesKeyword("Set up point of sale terminals", "sales")).toBe(false);
     expect(namesKeyword("Opened the office in Colorado Springs", "Spring")).toBe(false);
     expect(otherNumber("cost estimates")).toBe("cost estimate");
     expect(otherNumber("cost estimate")).toBe("cost estimates");
