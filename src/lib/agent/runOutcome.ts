@@ -98,7 +98,8 @@ export const EMPTY_LINK = `That page didn't load for ${BRAND.name}. Try another 
 export function linkFailure(error: string | null | undefined): string {
   const status = Number(error?.match(/answered (\d{3})\b/)?.[1]);
   if (status === 404 || status === 410) return GONE_LINK;
-  if (status === 401 || status === 403 || status === 429) return `That site doesn't let ${BRAND.name} read its pages. Try another link to the same posting.`;
+  // LinkedIn answers bots with 999: a block, not a site that is down (#2875).
+  if (status === 401 || status === 403 || status === 429 || status === 999) return `That site doesn't let ${BRAND.name} read its pages. Try another link to the same posting.`;
   if (status >= 500) return "That site didn't answer. Try again later.";
   return error || "Something went wrong.";
 }

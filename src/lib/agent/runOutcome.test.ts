@@ -142,6 +142,7 @@ describe("linkFailure (walkthrough 12-17)", () => {
     ["The page answered 410", /gone/],
     ["The page answered 403", /doesn't let .* read/],
     ["The page answered 429", /doesn't let .* read/],
+    ["The page answered 999", /doesn't let .* read/],
     ["The page answered 503", /didn't answer/],
   ])("says %s in words", (error, want) => {
     expect(linkFailure(error)).toMatch(want);
