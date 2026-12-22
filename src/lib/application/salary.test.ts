@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askCurrency, askPer, asksBase, asksOnlyPay, asksThousands, isSalaryQuestion, rangeBasis, suggestSalary } from "./salary";
+import { askCurrency, askPer, asksBase, asksMinimum, asksOnlyPay, asksThousands, isSalaryQuestion, rangeBasis, suggestSalary } from "./salary";
 
 describe("suggestSalary", () => {
   it("leaves a non-USD range blank and asks, showing it in its own currency (#914)", () => {
@@ -277,6 +277,23 @@ describe("rangeBasis", () => {
     expect(rangeBasis("Total cash range is $230k to $260k.")).toBe("total");
     expect(rangeBasis("Total Cash\n$200,000 - $250,000")).toBe("total");
     expect(rangeBasis("Compensation (OTE): $180k - $220k")).toBe("total");
+  });
+});
+
+describe("asksMinimum (#2855)", () => {
+  it.each([
+    ["What is the minimum salary you would accept?", true],
+    ["What is your salary floor?", true],
+    ["Salary floor (USD)", true],
+    ["What is your walk-away number?", true],
+    ["Your bottom line on salary", true],
+    ["What is the least you would accept?", true],
+    ["Desired salary", false],
+    ["Desired salary for this on-site role (3rd floor, downtown office)", false],
+    ["Expected pay for a shop floor supervisor", false],
+    ["Salary expectations for the floor plan design role", false],
+  ])("%s", (prompt, want) => {
+    expect(asksMinimum(prompt)).toBe(want);
   });
 });
 

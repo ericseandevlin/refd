@@ -111,8 +111,12 @@ export const asksBase = (prompt: string) =>
   /\bbase\b/i.test(prompt) &&
   !/\bbase\s*((salary|pay|compensation)\s*)?([,(]\s*)?(\+|\bplus\b|\band\b|&|\bincluding\b|\bincl\b\.?|\binclusive of\b|,|\/)\s*(target |the )?(bonus|commission|incentive|variable)\b(?![^.?!,;()]{0,25}?\b(excluded|not included|separate(ly)?|excluding|aside)\b)/i.test(prompt);
 
-/** The question asks for the lowest number the person would take. */
-export const asksMinimum = (prompt: string) => /\bminimum\b|\bat least\b|\blowest\b/i.test(prompt);
+/**
+ * The question asks for the lowest number the person would take. "Salary floor", "walk-away number", "bottom line" and
+ * "the least you'd accept" ask it too (#2855); a floor as a place ("3rd floor", "shop floor") does not.
+ */
+export const asksMinimum = (prompt: string) =>
+  /\bminimum\b|\bat least\b|\blowest\b|\b(?:salary|pay|compensation|comp|wage|rate|your|the)\s+floor\b(?!\s+(?:plan|staff|space|level|manager|lead)\b)|\bwalk[\s-]?away\b|\bbottom[\s-]line\b|\bthe least (?:you|amount|salary|pay)\b/i.test(prompt);
 
 // "What are you hoping to make in this role?", "How much would you like to earn?" (#813). "Make" isn't pay when it makes
 // something: "What impact do you hope to make?", "looking to make a hire".
