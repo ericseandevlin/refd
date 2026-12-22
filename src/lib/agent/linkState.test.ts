@@ -1573,3 +1573,41 @@ describe("classifyPage: hiring finished, no longer considering, stopped receivin
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("classifyPage: a job named an ad, internship, contract, assignment, gig or competition (#2887)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "This ad has expired.",
+      "This ad is no longer available.",
+      "Sorry, this ad has been removed.",
+      "This ad has been deleted.",
+      "This ad is closed.",
+      "This job ad was removed by the advertiser.",
+      "The ad you are looking for has expired.",
+      "This assignment has been filled.",
+      "This contract has been filled.",
+      "This contract role is no longer available.",
+      "This internship is no longer available.",
+      "This internship has been filled.",
+      "This gig is no longer available.",
+      "This assignment was filled by the agency.",
+      "This competition is closed.",
+      "This competition has now closed.",
+      "This job competition has been cancelled.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "You'll make sure the campaign runs after our TV ad was removed from air.",
+      "This contract has been filled by a vendor before; now we're hiring in-house.",
+      "This competition is closed to external applicants.",
+      "This internship is no longer available as fully remote.",
+      "Once this assignment has been filled, the posting will be removed.",
+      "You will check that this ad is no longer live after each campaign.",
+      "We run ads; a notice that says this ad has expired is one you'll write.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});

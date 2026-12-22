@@ -75,6 +75,14 @@ const CLOSED = [
   // "This advert has been withdrawn", "This advertisement was removed by the employer", as UK boards say (#2474). Only with
   // "this" and ending the sentence, so a marketing duty like "after our TV advert was removed from air" stays open.
   /\bthis (?:job )?(?:advert|advertisement) (?:has (?:now |already )?been|was) (?:withdrawn|removed|closed|filled|deleted|archived|unpublished|cancell?ed|taken down)(?:\s+by (?:the |this )?(?:employer|company|recruiter|advertiser|hiring (?:team|company)))?\s*(?:[.!?\n]|$)/i,
+  // A job named an ad, an internship, a contract, an assignment or a gig, as classified, UK, staffing and internship boards
+  // do: "This ad has expired", "This assignment has been filled", "This internship is no longer available" (#2887). Only
+  // with "this" and ending the sentence, as above, so "after our TV ad was removed from air" and "this contract has been
+  // filled by a vendor before" stay open. "The ad you are looking for has expired" too.
+  /\b(?:this (?:job )?(?:ad|internship|contract(?: (?:role|position|job))?|assignment|gig)|the (?:job )?ad you(?:['’]re| are| were) looking for) (?:has (?:now |already )?(?:expired|closed|been (?:filled|closed|removed|withdrawn|deleted|archived|unpublished|cancell?ed|taken down))|was (?:filled|closed|removed|withdrawn|deleted|archived|unpublished|cancell?ed|taken down)|is (?:now |already )?(?:no longer (?:available|active|live|online|open)|closed|expired|filled|inactive|unavailable))(?:\s+by (?:the |this )?(?:employer|company|recruiter|advertiser|agency|client|hiring (?:team|company)))?\s*(?:[.!?\n]|$)/i,
+  // Public-sector boards in Canada and Australia call a job a competition: "This competition is closed", "This competition
+  // has now closed" (#2887). Ending the sentence, so "this competition is closed to external applicants" stays open.
+  /\bthis (?:job )?competition (?:is (?:now )?closed|has (?:now |already )?(?:closed|ended|expired|been (?:closed|cancell?ed|filled)))\s*(?:[.!?\n]|$)/i,
   // "Has already been filled" and "has now been removed" too (#2461).
   // "The position you selected has been filled", "The job you applied for", and "is unavailable" ending the sentence, so "the
   // role you applied for is unavailable to view until we reply" stays open (#2785).
