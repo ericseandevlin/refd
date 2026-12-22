@@ -67,7 +67,7 @@ const MONTH = 12;
 export type CareerShape = { years: number | null; latestTitle: string | null; shortStints: boolean; gap: boolean };
 
 /** Read a career's shape from the master resume. `now` is a month count, year * 12 + month. */
-export function careerShape(master: string, now = new Date().getFullYear() * MONTH + new Date().getMonth()): CareerShape {
+export function careerShape(master: string, now = new Date().getFullYear() * MONTH + new Date().getMonth() + 1): CareerShape {
   const roles = rolesOf(master);
   const dated = roles.filter((r) => r.at) as (Role & { at: Span })[];
   // Years run from the first start to the latest end, the way a person counts a career. An open-ended
@@ -81,9 +81,16 @@ export function careerShape(master: string, now = new Date().getFullYear() * MON
   const latestTitle = latest?.title ?? roles.find((r) => !r.employer)?.title ?? null;
   // A short recent stint: under a year, and it ended within the last four years.
   const shortStints = dated.some((r) => r.at.e !== Infinity && now - r.at.e <= 4 * MONTH && r.at.e - r.at.s < MONTH);
-  // A recent gap: over nine months between two consecutive roles, the earlier one within five years.
-  const closed = dated.filter((r) => r.at.e !== Infinity).sort((a, b) => a.at.e - b.at.e);
-  const gap = closed.some((r, i) => i > 0 && now - r.at.e <= 5 * MONTH && r.at.s - closed[i - 1]!.at.e > 9);
+  // A recent gap: over nine months with no role at all, between two stretches of work, ending within five years. Roles
+  // are merged into the stretches they cover first, so the current role counts and an overlapping role fills a gap (#2860).
+  const stretches: { s: number; e: number }[] = [];
+  for (const r of [...dated].sort((a, b) => a.at.s - b.at.s)) {
+    const e = Math.min(r.at.e, now);
+    const last = stretches[stretches.length - 1];
+    if (last && r.at.s <= last.e + 1) last.e = Math.max(last.e, e);
+    else stretches.push({ s: r.at.s, e });
+  }
+  const gap = stretches.some((x, i) => i > 0 && now - stretches[i - 1]!.e <= 5 * MONTH && x.s - stretches[i - 1]!.e > 9);
   return { years: years === null ? null : Math.round(years), latestTitle, shortStints, gap };
 }
 

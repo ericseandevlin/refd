@@ -88,6 +88,37 @@ describe("career shape from the master resume", () => {
     expect(rolesOf(md).map((r) => !!r.employer)).toEqual([false, false]);
   });
 
+  it("sees a gap right before the current role (#2860)", () => {
+    const md = ["# A", "## Experience", "### Product Designer, Beta | Jan 2024 – Present", "### Product Designer, Acme | Jan 2015 – Dec 2022"].join("\n");
+    expect(careerShape(md, 2026 * 12 + 12).gap).toBe(true);
+  });
+
+  it("does not count a gap another role covers (#2860)", () => {
+    const md = [
+      "# A",
+      "## Experience",
+      "### Designer, Big | Jan 2015 – Present",
+      "### Advisor, Side | Jan 2024 – Dec 2024",
+      "### Mentor, Club | Jan 2022 – Dec 2022",
+    ].join("\n");
+    expect(careerShape(md, 2026 * 12 + 12).gap).toBe(false);
+  });
+
+  it("leaves out an old gap and one of nine months or less (#2860)", () => {
+    const old = ["# A", "## Experience", "### Designer, B | Jan 2012 – Present", "### Designer, A | Jan 2008 – Dec 2010"].join("\n");
+    expect(careerShape(old, 2026 * 12 + 12).gap).toBe(false);
+    const short = ["# A", "## Experience", "### Designer, B | Sep 2023 – Present", "### Designer, A | Jan 2015 – Dec 2022"].join("\n");
+    expect(careerShape(short, 2026 * 12 + 12).gap).toBe(false);
+  });
+
+  it("counts today with months 1 to 12, as the resume's dates do (#2860)", () => {
+    const md = ["# A", "## Experience", "### Designer, Acme | Jan 2020 – Present"].join("\n");
+    const d = new Date();
+    const today = d.getFullYear() * 12 + d.getMonth() + 1;
+    expect(careerShape(md).years).toBe(careerShape(md, today).years);
+    expect(careerShape(md).years).toBe(Math.round((today - (2020 * 12 + 1)) / 12));
+  });
+
   it("tells the same job, the same field and a field change apart", () => {
     // Same job: one title's work words all sit in the other's.
     expect(sameKindOfJob("Senior Product Designer", "Lead Product Designer")).toBe(true);
