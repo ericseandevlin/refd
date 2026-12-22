@@ -1611,3 +1611,38 @@ describe("classifyPage: a job named an ad, internship, contract, assignment, gig
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("classifyPage: contractions, and applications not being accepted or paused (#2913)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "This job isn't accepting applications.",
+      "This job isn’t accepting applications.",
+      "We aren't accepting applications for this role.",
+      "This job's been filled.",
+      "This position’s been closed.",
+      "This role's been removed.",
+      "We can not find the job you are looking for.",
+      "Applications are not being accepted at this time.",
+      "Applications for this role are no longer being accepted.",
+      "Applications are paused for this role.",
+      "Applications for this job are on hold.",
+      "Applications have been paused.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "This job isn't accepting applications from agencies.",
+      "We aren't accepting applications by email; apply on this page.",
+      "Applications are not being accepted from third-party recruiters.",
+      "Applications are not being accepted for candidates who require sponsorship.",
+      "Applications are paused until January 5, then we review every one.",
+      "Applications are paused for our Berlin office, but this team is hiring.",
+      "If this job's been filled, we will email you.",
+      "Sponsorship for this role isn't available.",
+      "Our team hasn't stopped growing since 2019.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});

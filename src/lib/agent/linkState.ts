@@ -209,6 +209,11 @@ const CLOSED = [
   // "This job is archived", "This job is paused", "This role has been paused", the same way. Only with "this", so a duty like
   // "make sure the job is archived" stays open, and "this role is paused until Q2" stays open too (#2559).
   /\bthis (job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? (?:is (currently |now )?(?:paused|archived)|has (?:now )?been paused)\s*(?:[.!?\n]|$)/i,
+  // "Applications are paused for this role", "Applications for this job are on hold", only as the end of the sentence, so
+  // "applications are paused for our Berlin office" stays open, and "until January 5" is a condition (#2913).
+  /\bapplications (?:for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition) )?(?:are|have been) (?:currently |now )?(?:paused|(?:put |placed )?on hold)(?: for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition))?\s*(?:[.!?\n]|$)/i,
+  // "Applications are not being accepted at this time", but not from agencies, by email or for some people, as above (#2913).
+  limited(/\bapplications (?:for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition) )?(?:are|is) (?:currently )?(?:not|no longer) being (?:accepted|taken|received|considered)\b/i),
   // "This posting has ended", "This job listing has now ended", "This position is filled", "This role is now filled",
   // only as the end of the sentence and with the job as the subject, so "the position is filled on a rolling basis" and
   // "our contract for the role has ended" stay open (#1995). "Until the position is filled" is a condition, as above.
@@ -309,6 +314,16 @@ export function boardSaysClosed(finalUrl: string, via: string[] = []): boolean {
   return [...via, finalUrl].some((u) => /[?&](?:(?:error|not_found)=true|error=(?:404|410))(?![\w.-])/.test(u));
 }
 
+/**
+ * Contractions in their full form, as the CLOSED patterns spell them: "This job isn't accepting applications" is "is not",
+ * "This job's been filled" is "has been", "We can not find" is "cannot" (#2913).
+ */
+const fullForms = (t: string) =>
+  t
+    .replace(/\b(is|are|was|were|has|have|had|does|do|did)n['’]t\b/gi, "$1 not")
+    .replace(/\b(job|position|posting|post|role|opening|listing|vacancy|requisition|ad|advert|it)['’]s been\b/gi, "$1 has been")
+    .replace(/\bcan not\b/gi, "cannot");
+
 /** via: the addresses the fetch was redirected to on its way to finalUrl (#1925). */
 export function classifyPage(status: number, text: string, finalUrl = "", via: string[] = []): { state: LinkState; reason: string } {
   if (status === 404 || status === 410) return { state: "gone", reason: `page answered ${status}` };
@@ -317,7 +332,7 @@ export function classifyPage(status: number, text: string, finalUrl = "", via: s
   // Jobvite sends one to the company's job list with ?error=404 (#1927).
   if (boardSaysClosed(finalUrl, via)) return { state: "gone", reason: "the job board says it's closed" };
   if (status !== 200) return { state: "unknown", reason: `page answered ${status}` };
-  const head = text.slice(0, 2500);
+  const head = fullForms(text.slice(0, 2500));
   // Closed wording wins: real "job not available" pages often mention maintenance or sign-in somewhere too.
   if (CLOSED.some((r) => saysClosed(r, head))) return { state: "gone", reason: "page says it's closed" };
   if (NOT_A_VERDICT.some((r) => r.test(head))) return { state: "unknown", reason: "site unavailable or blocked" };
