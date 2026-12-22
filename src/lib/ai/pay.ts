@@ -179,7 +179,8 @@ const F_TAIL = String.raw`(?=([^\n]{0,40}))`;
 const FOREIGN_RANGES = [
   new RegExp(String.raw`(R\$|[¥₹])\s?(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*(R\$|[¥₹])?\s?(${F_AMT})${F_TAIL}`, "gi"),
   new RegExp(String.raw`\b(${F_CODES})\s?(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*()(${F_AMT})${F_TAIL}`, "gi"),
-  new RegExp(String.raw`()(?<![\d.,'’$€£¥₹])(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*()(${F_AMT})(?=\s?(?:[€£¥₹]|(?:${F_CODES})\b))${F_TAIL}`, "gi"),
+  // The sign or code may follow each amount: "60,000 € - 70,000 €", "25 € - 30 € per hour", "18000 PLN - 24000 PLN" (#2837).
+  new RegExp(String.raw`()(?<![\d.,'’$€£¥₹])(${F_AMT})(${FIRST_UNIT})?(?:\s?([€£¥₹]|(?:${F_CODES})\b))?\s*${F_SEP}\s*()(${F_AMT})(?=\s?(?:[€£¥₹]|(?:${F_CODES})\b))${F_TAIL}`, "gi"),
 ];
 // Dollar pay with a space or a dot between thousands, with the same match groups as RANGES (#1919): Quebec's
 // "90 000 $ à 110 000 $", "CAD 150 000 - 170 000", "150 000 – 170 000 CAD", and "$150.000 - $180.000" as Latin American

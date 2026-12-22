@@ -928,3 +928,23 @@ describe("a monthly, hourly or daily range in another language (#2834)", () => {
     expect(findPay("", "Salary: €60,000 - €70,000, an annual bonus and a monthly stipend")).toMatchObject({ min: 60000, max: 70000 });
   });
 });
+
+describe("a sign or code after each amount (#2837)", () => {
+  it.each([
+    ["Salary: 60,000 € - 70,000 €", 60000, 70000, "EUR"],
+    ["Salary: 60,000€ - 70,000€ per year", 60000, 70000, "EUR"],
+    ["Salary: 60000€ - 70000€", 60000, 70000, "EUR"],
+    ["60k € - 70k €", 60000, 70000, "EUR"],
+    ["6000 € - 7000 € per month", 72000, 84000, "EUR"],
+    ["25 € - 30 € per hour", 52000, 62400, "EUR"],
+    ["18000 PLN - 24000 PLN per month", 216000, 288000, "PLN"],
+    ["£55,000 - £65,000", 55000, 65000, "GBP"],
+  ])("reads %s", (text, min, max, currency) => {
+    expect(findPay("", text)).toMatchObject({ min, max, currency });
+  });
+
+  it("still reads no pay from small amounts with no unit", () => {
+    expect(findPay("", "Tickets cost 10 € - 20 €")).toBeNull();
+    expect(findPay("", "A 500 € - 1000 € learning budget")).toBeNull();
+  });
+});
