@@ -178,7 +178,7 @@ describe("roleParts", () => {
   });
 });
 
-import { HIGHLIGHTS_IN_MD, liftHeadline, sentences, shapeResume, SUMMARY_HEADING } from "./resumeLayout";
+import { HIGHLIGHTS_IN_MD, liftHeadline, sentences, shapeResume, span, SUMMARY_HEADING } from "./resumeLayout";
 
 describe("headline in the contact line (#129)", () => {
   it("lifts a title off the front of the contact line and puts it above", () => {
@@ -420,5 +420,39 @@ describe("Career Highlights (#1326)", () => {
     const out = shapeResume("# A\n## Summary\nOne takeaway sentence.\nMore than a sentence here. It gets cut.\n## Experience\n### T, C | X | 2020 – 2021\n- b");
     expect(out.fixed.join(" ")).toContain("Cut your summary to one sentence");
     expect(out.md).not.toContain("Highlights");
+  });
+});
+
+describe("span: the date forms the master rebuild keeps (#2883)", () => {
+  const months = (r: string) => {
+    const x = span(r);
+    return x && [x.s, x.e];
+  };
+  it("reads ISO year-months, month-hyphen-years and short years", () => {
+    expect(months("2020-01 – 2022-06")).toEqual([2020 * 12 + 1, 2022 * 12 + 6]);
+    expect(months("2020-01 – Present")).toEqual([2020 * 12 + 1, Infinity]);
+    expect(months("Sep-2019 – Dec-2021")).toEqual([2019 * 12 + 9, 2021 * 12 + 12]);
+    expect(months("2019 – 21")).toEqual([2019 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("2020-21")).toEqual([2020 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("01/20 – 03/22")).toEqual([2020 * 12 + 1, 2022 * 12 + 3]);
+    expect(months("Jan '19 – Mar '21")).toEqual([2019 * 12 + 1, 2021 * 12 + 3]);
+    expect(months("1998 – 03")).toEqual([1998 * 12 + 1, 2003 * 12 + 12]);
+  });
+  it("still reads the forms it read before", () => {
+    expect(months("2019-2021")).toEqual([2019 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("06/2021 - 09/2022")).toEqual([2021 * 12 + 6, 2022 * 12 + 9]);
+    expect(months("03/2020-06/2022")).toEqual([2020 * 12 + 3, 2022 * 12 + 6]);
+    expect(months("Jan 2020 to Present")).toEqual([2020 * 12 + 1, Infinity]);
+    expect(months("Mar 2019 till date")).toEqual([2019 * 12 + 3, Infinity]);
+    expect(months("2021")).toEqual([2021 * 12 + 1, 2021 * 12 + 12]);
+  });
+  it("marks an ISO month as a real month, not a guessed one", () => {
+    expect(span("2020-01 – 2022-06")).toMatchObject({ sy: false, ey: false });
+    expect(span("2019 – 2021")).toMatchObject({ sy: true, ey: true });
+  });
+  it("puts a newer ISO-dated role first", () => {
+    const md = ["# A", "## Experience", "### Designer, Old | 2015-01 – 2018-06", "- Did things", "### Designer, New | 2019-01 – Present", "- Leads things"].join("\n");
+    const out = shapeResume(md).md;
+    expect(out.indexOf("Designer, New")).toBeLessThan(out.indexOf("Designer, Old"));
   });
 });

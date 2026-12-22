@@ -349,25 +349,41 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const FREELANCE = /\b(freelance|self-employed|independent contractor)\b/i;
 const PROJECTS = /^(selected )?projects$/i;
 
+/** A two-digit year in full: "19" is 2019, "98" is 1998 (#2883). */
+const fullYear = (yy: string) => (+yy <= (new Date().getFullYear() % 100) + 1 ? 2000 : 1900) + +yy;
+const ISO_MONTH = /(?:19|20)\d{2}-(0[1-9]|1[0-2])\b/;
+
 /** A month count for one side of a date range; Present is open-ended. */
 function when(s: string, end: boolean): number | null {
   // "Today", "Ongoing" and "to date" are open ends like "Present" (#2160).
   if (/present|current|now|today|ongoing|^\s*(?:(?:to|till|til|until)\s+)?date\s*$/i.test(s)) return Infinity;
-  const y = s.match(/(19|20)\d{2}/);
+  // A short year is a year too: "Jan '19", "03/22" (#2883).
+  const t = s.replace(/['’‘](\d{2})\b/, (_, yy: string) => ` ${fullYear(yy)}`).replace(/^(\s*(?:0?[1-9]|1[0-2])\/)(\d{2})\s*$/, (_, mm: string, yy: string) => `${mm}${fullYear(yy)}`);
+  const y = t.match(/(19|20)\d{2}/);
   if (!y) return null;
-  const mm = s.match(/\b(\d{1,2})\//);
-  const mon = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
-  const m = mm ? +mm[1] : mon ? MONTHS.indexOf(mon[1].toLowerCase()) + 1 : end ? 12 : 1;
+  // An ISO year-month, "2020-01", names its month (#2883).
+  const iso = t.match(ISO_MONTH);
+  const mm = t.match(/\b(\d{1,2})\//);
+  const mon = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
+  const m = iso ? +iso[1] : mm ? +mm[1] : mon ? MONTHS.indexOf(mon[1].toLowerCase()) + 1 : end ? 12 : 1;
   return +y[0] * 12 + m;
 }
 
-const yearOnly = (s: string) => !/\b\d{1,2}\//.test(s) && !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(s);
+const yearOnly = (s: string) => !/\b\d{1,2}\//.test(s) && !ISO_MONTH.test(s) && !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(s);
+
+// The dash between two dates, not one inside a date: "2020-01" and "Sep-2019" keep theirs, while "2019-2021" and "2020-21"
+// split, as the master rebuild reads them (#2431, #2462, #2541, #2883).
+const RANGE_SEP = /\s*(?:[–—]|(?<=\b(?:19|20)\d\d)-(?!(?:0[1-9]|1[0-2])\b(?!\/))|(?<!\b(?:19|20)\d\d|[a-z])-)\s*|\s+to\s+|\s+(?=(?:till|til|until)\s)/i;
 
 export function span(right?: string): Span | null {
   if (!right) return null;
   // "Mar 2019 till date" and "2019 until now" have no dash: the open end starts at till, til or until, or the whole line
   // read as the start and the end, and the current job looked finished (#2380).
-  const [from, to = from] = right.split(/\s*[–-]\s*|\s+to\s+|\s+(?=(?:till|til|until)\s)/i);
+  const [from, end = from] = right.split(RANGE_SEP);
+  // A two-digit end year takes the start's century: "2019 – 21" ends in 2021, "1998 – 03" in 2003 (#2883).
+  const sy = from.match(/(19|20)\d{2}/)?.[0];
+  const yy = /^\s*(\d{2})\s*$/.exec(end)?.[1];
+  const to = sy && yy ? String(+sy.slice(0, 2) * 100 + +yy + (+yy < +sy.slice(2) ? 100 : 0)) : end;
   const s = when(from, false);
   const e = when(to, true);
   if (s === null || e === null) return null;
