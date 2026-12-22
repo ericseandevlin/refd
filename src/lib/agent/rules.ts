@@ -805,9 +805,10 @@ const BOARD_LIST =
 
 // School and government boards discovery searches (#1662), their list pages (#2438): USAJOBS' /search/results, one agency's
 // governmentjobs.com/careers/<agency> (its postings are .../jobs/<id>/<slug>), K12JobSpot's /Search/ (postings /Job/<id>), and
-// an AppliTrack district's onlineapp page with no ?AppliTrackJobId=.
+// an AppliTrack district's onlineapp page with no ?AppliTrackJobId=. schooljobs.com is NEOGOV's school site, with
+// governmentjobs.com's paths, and HigherEdJobs searches under /search/ (postings /details.cfm?JobCode=<id>) (#2809).
 const PUBLIC_LIST =
-  /^usajobs\.gov\/search\/|^governmentjobs\.com\/careers\/[^/?]+\/?(?:\?|$)|^k12jobspot\.com\/search\/|(?:^|\.)applitrack\.com\/(?:[^/?]+\/)?onlineapp\/(?:default\.aspx)?(?:\?(?!(?:[^#]*&)?applitrackjobid=)|$)/i;
+  /^usajobs\.gov\/search\/|^(?:governmentjobs|schooljobs)\.com\/careers\/[^/?]+\/?(?:\?|$)|^higheredjobs\.com\/search\/|^k12jobspot\.com\/search\/|(?:^|\.)applitrack\.com\/(?:[^/?]+\/)?onlineapp\/(?:default\.aspx)?(?:\?(?!(?:[^#]*&)?applitrackjobid=)|$)/i;
 
 // UK, Australian and German boards, The Muse and Jooble (#2492). Reed's search is /jobs/<title>-jobs (postings
 // /jobs/<slug>/<id>), Totaljobs, CWJobs and StepStone search at /jobs/ (postings /job/... and /stellenangebote--...), Seek at

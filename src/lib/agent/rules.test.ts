@@ -970,6 +970,23 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       expect(listPage(u), u).toBe(false);
   });
 
+  it("drops a schooljobs.com district board and HigherEdJobs search pages, not their postings (#2809)", () => {
+    for (const u of [
+      "https://www.schooljobs.com/careers/acmeschools",
+      "https://www.schooljobs.com/careers/acmeschools/?category[0]=Teaching",
+      "https://www.higheredjobs.com/search/advanced_action.cfm?Keyword=designer",
+      "https://www.higheredjobs.com/search/default.cfm?JobCat=141",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://www.schooljobs.com/careers/acmeschools/jobs/4512345/art-teacher",
+      "https://www.higheredjobs.com/details.cfm?JobCode=178123456",
+      "https://www.higheredjobs.com/admin/details.cfm?JobCode=178123456",
+      "https://www.higheredjobs.com/faculty/details.cfm?JobCode=178123456",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops Reed, Totaljobs, Seek, StepStone, The Muse and Jooble search pages, not their postings (#2492)", () => {
     for (const u of [
       "https://www.reed.co.uk/jobs/product-designer-jobs",
