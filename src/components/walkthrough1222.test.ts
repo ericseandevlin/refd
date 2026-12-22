@@ -16,6 +16,8 @@ describe("walkthrough 12-22", () => {
   it("the stage chips have room for Auto-applying on one line", () => {
     const stage = read("./finds/Drawer.tsx").split(">Stage</Label>")[1];
     expect(stage.slice(0, 160)).toContain("repeat(3,1fr)");
+    // 95 px of text in 103 px: it wrapped at the hyphen until told not to (checked on staging).
+    expect(stage.slice(0, 1200)).toContain('padding: 0, whiteSpace: "nowrap"');
   });
 
   it("the Events page is wide enough for its table", () => {

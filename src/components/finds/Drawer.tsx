@@ -252,7 +252,7 @@ export function Drawer({
               {stageChoices(cfg.stages, state.user.autoApply, f.stage).stages.map((s) => {
                 const on = f.stage === s, ss = stageStyle(s);
                 return (
-                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: "0 4px" }}>
+                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
                     {s}
                   </button>
                 );
