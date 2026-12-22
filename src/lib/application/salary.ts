@@ -314,7 +314,14 @@ function periodIn(prompt: string): "year" | Per | null {
     .replace(/(?<!(?<!\d)\d{1,2}(?:[:.]\d\d)?\s*)(?<![a-z])p\s?[./]\s?m\b\.?|\bpcm\b|\/\s?mths?\b/gi, " per month ")
     .replace(/(?<![a-z])p\.\s?h\b\.?/gi, " per hour ")
     .replace(/(?<![a-z])p\s?[./]\s?d\b\.?/gi, " per day ")
-    .replace(/(?<![a-z])p\s?[./]\s?w\b\.?/gi, " per week ");
+    .replace(/(?<![a-z])p\s?[./]\s?w\b\.?/gi, " per week ")
+    // "Per-hour", "per-month" with a hyphen, "every month" as "each month", a bare "(hr)" or "(mo.)" unit, and a "per diem"
+    // rate (#2854). Not a travel or meal per diem, which is an allowance, not the pay asked for.
+    .replace(/\bper-(?=(?:hour|hr|day|week|wk|month|mo|mth|year|annum|fortnight)\b)/gi, "per ")
+    .replace(/\bevery (?=(?:hour|day|week|month|year)\b)/gi, "each ")
+    .replace(/\(\s*(?:hr|hour)s?\.?\s*\)/gi, " per hour ")
+    .replace(/\(\s*(?:mo|mth|month)s?\.?\s*\)/gi, " per month ")
+    .replace(/(?<!\b(?:travel|meal|meals|lodging|daily|food)\s+)\bper diem\b(?!\s+(?:allowance|expenses?|reimburse\w*|for\b|is\b|provided|covered|paid separately))/gi, " per day ");
   // "This role is salaried, not hourly" and "(non-hourly)" rule a period out, not in (#974). So do "not paid hourly", "not
   // an hourly role" and "rather than hourly" (#2058).
   prompt = prompt.replace(/\b(?:not|non|rather than|instead of)[\s-]+(?:(?:paid|compensated|on|an?)\s+){0,2}(hourly|daily|weekly|monthly|(per|an|a|each) (hour|hr|day|week|wk|month|mo|mth))\b/gi, " ");
