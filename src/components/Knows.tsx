@@ -98,7 +98,7 @@ export function Knows() {
       <PageHead
         eyebrow="Search profile"
         title={`What ${BRAND.name} knows about you`}
-        intro={`Every fact ${BRAND.name} uses. Private ones never leave ${BRAND.name}.`}
+        intro={`Every fact ${BRAND.name} uses. Private ones are never used in writing.`}
       />
       {/* The resume is read too, so say so: a short list of facts alone looked like it wasn't (#1531). */}
       {resume?.status === "done" && (
