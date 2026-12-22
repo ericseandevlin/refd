@@ -899,3 +899,32 @@ describe("currencyCode (#1130, #2046, #2678)", () => {
     for (const x of [undefined, null, 120000, {}, "", "dollars", "EURO", "US", "<script>", "  "]) expect(currencyCode(x), String(x)).toBe("USD");
   });
 });
+
+describe("a monthly, hourly or daily range in another language (#2834)", () => {
+  it.each([
+    ["Gehalt: 6.000 - 7.000 € brutto/Monat", 72000, 84000, "EUR"],
+    ["Salary: 6000-7000 EUR brutto/Monat", 72000, 84000, "EUR"],
+    ["Salario: 3.000 - 4.000 € brutos al mes", 36000, 48000, "EUR"],
+    ["Salario: 3.000 - 4.000 € mensuales", 36000, 48000, "EUR"],
+    ["Retribuzione: 2.500 - 3.000 € al mese", 30000, 36000, "EUR"],
+    ["Salaris: 4.000 - 5.000 € per maand", 48000, 60000, "EUR"],
+    ["Salary: 45 000 - 55 000 PLN brutto miesięcznie", 540000, 660000, "PLN"],
+    ["Salary: 45 000 - 55 000 SEK/mån", 540000, 660000, "SEK"],
+    ["Stundenlohn: 25 - 30 €/Std.", 52000, 62400, "EUR"],
+    ["25 - 30 € pro Stunde", 52000, 62400, "EUR"],
+    ["€25 - €30 par heure", 52000, 62400, "EUR"],
+    ["Salario: 25 - 30 € por hora", 52000, 62400, "EUR"],
+    ["600 - 800 € pro Tag", 156000, 208000, "EUR"],
+    ["Salaire : 45 000 € - 55 000 € brut/an", 45000, 55000, "EUR"],
+    ["Salary: 60.000 - 70.000 € /año", 60000, 70000, "EUR"],
+  ])("reads %s", (text, min, max, currency) => {
+    expect(findPay("", text)).toMatchObject({ min, max, currency });
+  });
+
+  it("reads a short word only after a slash, so English stays as it was", () => {
+    expect(findPay("", "$45 - $55 an hour")).toMatchObject({ min: 93600, max: 114400 });
+    expect(findPay("", "$150,000 - $180,000 per year, paid monthly")).toMatchObject({ min: 150000, max: 180000 });
+    expect(findPay("", "Gehalt: 70.000 - 85.000 € brutto jährlich")).toMatchObject({ min: 70000, max: 85000 });
+    expect(findPay("", "Salary: €60,000 - €70,000, an annual bonus and a monthly stipend")).toMatchObject({ min: 60000, max: 70000 });
+  });
+});
