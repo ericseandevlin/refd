@@ -48,9 +48,11 @@ export function uploadLabels(steps: Pick<FillStep, "kind" | "itemKind" | "prompt
  * The short forms of country and US state names people and models write (#2032): "USA" and "US" are "United States", "UK"
  * is "United Kingdom", "NY" is "New York". Canadian provinces and territories too: "ON" is "Ontario", "QC" and "Québec" are
  * "Quebec" (#2612); none of their codes is a US state's. The first name in each group is the full one. fill.js carries the same list.
+ * ISO 3166 lists name the UK "United Kingdom of Great Britain and Northern Ireland", as they name the US "United States of
+ * America", so "UK" and "GB" land on it too (#2889).
  */
 const PLACE_GROUPS = [
-  "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
+  "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb|united kingdom of great britain and northern ireland", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
   "netherlands|holland", "czechia|czech republic", "russia|russian federation", "vietnam|viet nam", "turkey|turkiye|türkiye",
   "alabama|al", "alaska|ak", "arizona|az", "arkansas|ar", "california|ca", "colorado|co", "connecticut|ct", "delaware|de", "florida|fl", "georgia|ga", "hawaii|hi",
   "idaho|id", "illinois|il", "indiana|in", "iowa|ia", "kansas|ks", "kentucky|ky", "louisiana|la", "maine|me", "maryland|md", "massachusetts|ma", "michigan|mi",

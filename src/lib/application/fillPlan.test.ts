@@ -668,6 +668,24 @@ describe("a country under its official or older name (#2782)", () => {
   });
 });
 
+describe("the UK under its ISO name (#2889)", () => {
+  const iso = ["United Arab Emirates", "United Kingdom of Great Britain and Northern Ireland", "United States of America", "United States Minor Outlying Islands"];
+  it.each(["UK", "U.K.", "GB", "Great Britain", "Britain", "United Kingdom"])("picks it for %j", (a) => {
+    expect(pickOne(a, iso)).toBe(1);
+  });
+  it("picks the short name for the long one", () => {
+    expect(pickOne("United Kingdom of Great Britain and Northern Ireland", ["US", "UK", "CA"])).toBe(1);
+    expect(pickOne("United Kingdom of Great Britain and Northern Ireland", ["United States", "United Kingdom"])).toBe(1);
+  });
+  it("types United Kingdom into a list that loads as you type", () => {
+    expect(placeName("United Kingdom of Great Britain and Northern Ireland")).toBe("United Kingdom");
+    expect(placeName("UK")).toBe("United Kingdom");
+  });
+  it("still picks the US on the same list", () => {
+    expect(pickOne("US", iso)).toBe(2);
+  });
+});
+
 describe("a Canadian province by its code or full name (#2612)", () => {
   const provinces = ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan"];
   it("picks the province a code names", () => {

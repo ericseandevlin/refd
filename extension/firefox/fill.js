@@ -335,7 +335,7 @@
    */
   function placeOf(t) {
     const groups = [
-      "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
+      "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb|united kingdom of great britain and northern ireland", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
       "netherlands|holland", "czechia|czech republic", "russia|russian federation", "vietnam|viet nam", "turkey|turkiye|türkiye",
       "alabama|al", "alaska|ak", "arizona|az", "arkansas|ar", "california|ca", "colorado|co", "connecticut|ct", "delaware|de", "florida|fl", "georgia|ga", "hawaii|hi",
       "idaho|id", "illinois|il", "indiana|in", "iowa|ia", "kansas|ks", "kentucky|ky", "louisiana|la", "maine|me", "maryland|md", "massachusetts|ma", "michigan|mi",

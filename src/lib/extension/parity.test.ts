@@ -395,7 +395,7 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
   });
 
   it("reads the same place names (#2032)", () => {
-    for (const t of ["USA", "U.S.A.", "Usa", "us", "The Netherlands", "Korea, Republic of", "NY", "ny", "Me", "ME", "Washington, D.C.", "District of Columbia", "Paris", "", "GB", "ON", "on", "QC", "Québec", "NL", "PEI", "Newfoundland and Labrador", "Syria", "Syrian Arab Republic", "Lao PDR", "Lao People’s Democratic Republic", "Macedonia", "Swaziland", "Burma", "Ivory Coast", "Côte d’Ivoire", "Cape Verde", "East Timor", "Timor-Leste", "Brasil"]) {
+    for (const t of ["USA", "U.S.A.", "Usa", "us", "The Netherlands", "Korea, Republic of", "NY", "ny", "Me", "ME", "Washington, D.C.", "District of Columbia", "Paris", "", "GB", "ON", "on", "QC", "Québec", "NL", "PEI", "Newfoundland and Labrador", "Syria", "Syrian Arab Republic", "Lao PDR", "Lao People’s Democratic Republic", "Macedonia", "Swaziland", "Burma", "Ivory Coast", "Côte d’Ivoire", "Cape Verde", "East Timor", "Timor-Leste", "Brasil", "UK", "United Kingdom of Great Britain and Northern Ireland"]) {
       expect(ext.placeOf(t), t).toBe(placeOf(t));
       expect(ext.placeName(t), t).toBe(placeName(t));
     }
