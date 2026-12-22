@@ -638,3 +638,23 @@ describe("race: a bare 'Mixed' option (#2628)", () => {
     expect(resolve(p("Two or more races"), "Race", ["White", "Mixed feelings about this", "Asian"])).toBe(null);
   });
 });
+
+describe("transgender No on 'Not transgender' or 'Cisgender', and a bare 'Bi' (#2822)", () => {
+  it("matches No to the option a list words that way", () => {
+    expect(matchOption("No", ["Transgender", "Not transgender", "Prefer not to say"])).toBe("Not transgender");
+    expect(matchOption("No", ["Cisgender", "Transgender", "Prefer not to say"])).toBe("Cisgender");
+    expect(matchOption("No", ["Cis", "Trans", "Prefer not to say"])).toBe("Cis");
+    expect(resolve({ answers: { transgender: "No" }, exact: {} }, "Are you transgender?", ["Transgender", "Not transgender"])).toBe("Not transgender");
+  });
+  it("never reads them as Yes", () => {
+    expect(matchOption("Yes", ["Not transgender", "Cisgender"])).toBeNull();
+    expect(matchOption("Yes", ["Transgender", "Not transgender"])).toBe("Transgender");
+  });
+  it("leaves a cisgender gender option to the gender rules", () => {
+    expect(matchOption("No", ["Cisgender woman", "Transgender woman"])).toBeNull();
+  });
+  it("reads a bare Bi as Bisexual, and no word that starts with bi", () => {
+    expect(matchOption("Bisexual or pansexual", ["Straight", "Gay", "Bi", "Prefer not to say"])).toBe("Bi");
+    expect(matchOption("Bisexual or pansexual", ["Straight", "Biracial"])).toBeNull();
+  });
+});

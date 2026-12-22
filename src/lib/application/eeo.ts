@@ -115,7 +115,8 @@ const SYNONYMS: Record<string, RegExp> = {
   "Heterosexual or straight": /heterosexual|straight/i,
   Gay: /^gay\b/i,
   Lesbian: /lesbian/i,
-  "Bisexual or pansexual": /bisexual|pansexual/i,
+  // A bare "Bi" too, the whole option only (#2822).
+  "Bisexual or pansexual": /bisexual|pansexual|^\s*bi\s*$/i,
   Queer: /^queer\b/i,
   Asexual: /asexual/i,
   // "Native American" and "First Nations" too (#2280). "Native Hawaiian" is not one of them.
@@ -136,7 +137,8 @@ const SYNONYMS: Record<string, RegExp> = {
   Veteran: /^yes|i am a veteran|identify as one or more|protected veteran/i,
   // "I do not identify as transgender" is No and "I identify as transgender" is Yes (#2292). "I identify as cisgender" is
   // neither: Yes needs the word transgender or trans after it.
-  No: /^no\b|do not have|don.?t have|^not (hispanic|latin)|^non[\s-]*(hispanic|latin)|\b(?:do not|don.?t) (?:self-)?identify as\b/i,
+  // "Not transgender" and a bare "Cisgender" or "Cis" are No to the transgender question too (#2822), as #2376 reads cisgender.
+  No: /^no\b|do not have|don.?t have|^not (hispanic|latin|trans(?:gender)?\b)|^non[\s-]*(hispanic|latin)|\b(?:do not|don.?t) (?:self-)?identify as\b|^\s*cis(?:gender)?\s*$/i,
   Yes: /^yes\b|i have a|^(hispanic|latin)|^(?:i (?:self-)?identify as (?:an? )?)?trans(?:gender)?\b/i,
 };
 
