@@ -267,6 +267,43 @@ Design Systems Lead
     }
   });
 
+  it("reads Microsoft 365, SOC 2, ISO 27001, Material 3 and other versioned names as names, not scale (#2810)", () => {
+    const bareOf = (line: string) =>
+      recruiterChecks("resume", resume.replace("Built the design system site used across the firm.", line)).some((x) => x.dim === "impact" && x.line === line);
+    for (const line of [
+      "Rolled out Microsoft 365 across the studio.",
+      "Moved the team to Office 365.",
+      "Launched on Dynamics 365.",
+      "Led the SOC 2 audit for the design platform.",
+      "Led the HIPAA and SOC 2 Type II program.",
+      "Ran the ISO 27001 certification work.",
+      "Mapped controls to ISO/IEC 27001:2022.",
+      "Migrated the Android app to Material 3.",
+      "Rebuilt the kit in Material Design 3.",
+      "Upgraded the codebase to TypeScript 5.",
+      "Built the demo in Unreal Engine 5.",
+      "Built the prototype in Unity 6.",
+      "Set up Google Analytics 4 tracking.",
+      "Rebuilt the site on Bootstrap 5.",
+      "Moved the build to Webpack 5.",
+      "Rebuilt the docs in Tailwind 4.",
+      "Moved the app to .NET 8.",
+      "Rewrote the API in C# 12.",
+      "Moved to Postgres 16.",
+    ]) {
+      expect(bareOf(line), line).toBe(true);
+    }
+    for (const line of [
+      "Rolled out Microsoft 365 to 400 staff.",
+      "Passed the SOC 2 audit 3 weeks early.",
+      "Cut Webpack 5 build time by 40%.",
+      "Moved 12 services to .NET 8.",
+      "Lifted Google Analytics 4 conversions 2x.",
+    ]) {
+      expect(bareOf(line), line).toBe(false);
+    }
+  });
+
   it("flags vague skill phrases in the skills section", () => {
     expect(f.some((x) => x.what.includes('"Accessibility Concepts"'))).toBe(true);
   });

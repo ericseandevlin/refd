@@ -93,7 +93,11 @@ const ONE_ON_ONE = /(?<![\w:])(?:1|one)(?:\s*:\s*|-on-|\s+on\s+)(?:1|one)(?:['�
 const YEAR =
   /(?<![$£€\d.,])\b(?:19[89]\d|20[0-3]\d)(?:['’]?s)?\b(?![.,]\d|\s*[%+]|\s*[kmb]\b|\s+(?!(?:as|is|was|has|its|this|his|us|across|plus|thus|besides|towards|always|whereas|unless)\b)(?:[a-z]+s|people|staff)\b)/gi;
 const VERSION =
-  /\b(?:wcag|aria|section|react|angular|vue|next(?:\.js)?|node(?:\.js)?|ios|ipados|android|macos|windows|python|java|php|ruby|rails|swift|kotlin|html|css|es|ecmascript|http|oauth|web|industry|covid)[\s-]?v?\d+(?:\.\d+)*\b(?!\s*[%+x×]|\s*[kmb]\b)|\bv\d+(?:\.\d+)*\b/gi;
+  /\b(?:wcag|aria|section|react|angular|vue|next(?:\.js)?|node(?:\.js)?|ios|ipados|android|macos|windows|python|java|php|ruby|rails|swift|kotlin|html|css|es|ecmascript|http|oauth|web|industry|covid|typescript|bootstrap|webpack|vite|tailwind(?:\s?css)?|unity|unreal(?:\s+engine)?|material(?:\s+design)?|postgres(?:ql)?|google\s+analytics)[\s-]?v?\d+(?:\.\d+)*\b(?!\s*[%+x×]|\s*[kmb]\b)|\bv\d+(?:\.\d+)*\b/gi;
+// Tools and standards named with a number (#2810): "Microsoft 365", "Office 365", "Dynamics 365", ".NET 8", "C# 12", "SOC 2",
+// "ISO 27001", "ISO/IEC 27001:2022". A percent, multiplier or unit right after is still scale.
+const TOOL_NUMBER =
+  /(?:\b(?:microsoft|office|dynamics)\s+365|(?<![\w.])\.net\s?\d+(?:\.\d+)?|\bc#\s?\d+|\bsoc\s?[123]|\biso(?:\/iec)?\s?\d{3,5}(?:-\d+)?(?::\d{4})?)(?!\w|[.,]\d|\s*[%+x×]|\s*[kmb]\b)/gi;
 // Stock phrases, not a scale: "0-to-1", "0→1", "zero to one", "24/7", "360-degree", "360 feedback" (#1999). "From 0 to 1M users"
 // and "360 accounts" still are.
 const STOCK =
@@ -105,7 +109,7 @@ const STOCK =
 const NAMED_CAPS = /\b[1-9]D\b|\b[2-6]G\b/g;
 const NAMED =
   /\bK-12\b|\b(?:tier|phase|level|stage|round|wave|grade|gen|generation|release|sprint|pillar)\s*[-#]?\d+\b(?!\s*[%+x×]|\s*[kmb]\b|[.,]\d)|(?<=\bthe\s)\d+\.0\b(?!\s*[%+x×]|\s*[kmb]\b)/gi;
-const hasNumber = (l: string) => HAS_NUMBER.test(l.replace(STOCK, " ").replace(ONE_ON_ONE, " ").replace(VERSION, " ").replace(NAMED_CAPS, " ").replace(NAMED, " ").replace(YEAR, " "));
+const hasNumber = (l: string) => HAS_NUMBER.test(l.replace(STOCK, " ").replace(ONE_ON_ONE, " ").replace(VERSION, " ").replace(TOOL_NUMBER, " ").replace(NAMED_CAPS, " ").replace(NAMED, " ").replace(YEAR, " "));
 
 /** Checks on a resume draft's markdown. */
 function resumeChecks(md: string): Finding[] {
