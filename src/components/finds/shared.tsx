@@ -26,6 +26,9 @@ export const seg = (on: boolean) => (on ? { bg: "#fff", ink: color.ink, shadow: 
  * Escape closes an open board menu (#1662). Used as a capture listener on window, so it runs before the drawer's own
  * Escape handler and stops it: the first Escape closes the menu, the next one the drawer.
  */
+/** The filter sheet's Show button: "Show 1 role", "Show 12 finds" (#2896). */
+export const showLabel = (n: number, roles: boolean) => `Show ${n} ${roles ? "role" : "find"}${n === 1 ? "" : "s"}`;
+
 export function menuEscape(close: () => void) {
   return (e: Pick<KeyboardEvent, "key" | "stopPropagation">) => {
     if (e.key !== "Escape") return;
