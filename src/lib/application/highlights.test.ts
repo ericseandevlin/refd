@@ -51,6 +51,43 @@ describe("career shape from the master resume", () => {
     expect(shape.gap).toBe(true);
   });
 
+  it("takes the latest title from the titles under an employer heading, not the company (#2859)", () => {
+    const md = [
+      "# A",
+      "## Experience",
+      "### Acme Corp | Jan 2018 – Present",
+      "#### Senior Product Designer | Jan 2021 – Present",
+      "- Led things",
+      "#### Product Designer | Jan 2018 – Dec 2020",
+      "- Did things",
+      "## Education",
+      "### BFA, RISD | 2010 – 2014",
+    ].join("\n");
+    const rs = rolesOf(md);
+    expect(rs.map((r) => [r.title, !!r.employer])).toEqual([
+      ["Acme Corp", true],
+      ["Senior Product Designer", false],
+      ["Product Designer", false],
+    ]);
+    const shape = careerShape(md, 2026 * 12 + 11);
+    expect(shape.latestTitle).toBe("Senior Product Designer");
+    // The employer's dates still count toward the career; the degree's do not.
+    expect(shape.years).toBe(9);
+    // A designer applying to a design job is a direct match, not a field change.
+    expect(suggestHighlights(md, "Senior Product Designer", rows(5)).suggested).toBe(false);
+  });
+
+  it("leaves degrees out: a recent MBA is not the latest title (#2859)", () => {
+    const md = ["# A", "## Experience", "### Designer, Acme | Jan 2015 – Dec 2024", "## Education", "### MBA, Wharton | 2024 – 2026", "### Certifications", "#### PMP | 2025 – 2025"].join("\n");
+    expect(rolesOf(md).map((r) => r.title)).toEqual(["Designer"]);
+    expect(careerShape(md, 2026 * 12 + 11).latestTitle).toBe("Designer");
+  });
+
+  it("keeps a role heading with no titles under it as a title (#2859)", () => {
+    const md = ["# A", "## Experience", "### Designer, Acme | Jan 2020 – Present", "- x", "## Skills", "### Tools", "- Figma"].join("\n");
+    expect(rolesOf(md).map((r) => !!r.employer)).toEqual([false, false]);
+  });
+
   it("tells the same job, the same field and a field change apart", () => {
     // Same job: one title's work words all sit in the other's.
     expect(sameKindOfJob("Senior Product Designer", "Lead Product Designer")).toBe(true);
