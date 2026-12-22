@@ -121,6 +121,11 @@ export function jobKey(raw: string | null | undefined): string | null {
     /(^|\.)jobvite\.com$/.test(host) &&
     (u.pathname.match(/^\/(?:careers\/)?[^/]+\/job\/([0-9a-z]{6,})(?:\/apply)?\/?$/i)?.[1] ?? [...u.searchParams].find(([k]) => k.toLowerCase() === "j")?.[1].match(/^[0-9a-z]{6,}$/i)?.[0]);
   if (jobvite) return `jobvite:${jobvite.toLowerCase()}`;
+  // Brassring (#2849): a job is ?partnerid=<employer>&jobid=<id> on HomeWithPreLoad, or opened in the hash on the search page,
+  // Home?partnerid=<employer>&siteid=<site>#jobDetails=<id>_<site>. Without the hash every job there was one key.
+  const brParam = (name: string) => [...u.searchParams].find(([k]) => k.toLowerCase() === name)?.[1];
+  const brJob = /(^|\.)brassring\.com$/.test(host) && (brParam("jobid")?.match(/^\d+$/)?.[0] ?? u.hash.match(/^#jobdetails=(\d+)(?:_\d+)?$/i)?.[1]);
+  if (brJob) return `brassring:${(brParam("partnerid") ?? "").toLowerCase()}:${brJob}`;
   // BambooHR (#1903): <company>.bamboohr.com/careers/<id>[/apply], and the old /jobs/view.php?id=<id> that redirects there.
   const bamboo =
     /(^|\.)bamboohr\.com$/.test(host) &&

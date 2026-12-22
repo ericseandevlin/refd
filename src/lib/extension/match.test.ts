@@ -214,6 +214,12 @@ describe("sameJob", () => {
     const br = (partner: string) => `https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=${partner}&siteid=5016&jobid=1234`;
     expect(sameJob([br("25678")], [br("12345")])).toBe(false);
     expect(sameJob([br("12345")], [br("12345")])).toBe(true);
+    // A job opened in the hash of Brassring's search page is that job, the same as its ?jobid= link (#2849).
+    const hash = (job: string) => `https://sjobs.brassring.com/TGnewUI/Search/Home/Home?partnerid=25678&siteid=5016#jobDetails=${job}_5016`;
+    expect(sameJob([hash("1526178")], [hash("1526999")])).toBe(false);
+    expect(sameJob([hash("1234")], [br("25678")])).toBe(true);
+    expect(sameJob([hash("1234")], [br("12345")])).toBe(false);
+    expect(jobKey("https://sjobs.brassring.com/TGnewUI/Search/Home/Home?partnerid=25678&siteid=5016#home")).toMatch(/^url:/);
     // An employer param alone names no job, so it does not change the key.
     expect(jobKey("https://career4.successfactors.com/career?company=acmeP")).toBe("url:career4.successfactors.com/career");
   });
