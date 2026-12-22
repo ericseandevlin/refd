@@ -1602,3 +1602,14 @@ describe("pickOne: a title word short or long (#2744)", () => {
     expect(pickOne("Senior", ["Senior Vice President", "Junior"])).not.toBe(1);
   });
 });
+
+describe("pickOne: a bare number does not start a decimal or thousands option (#2879)", () => {
+  it("picks the band the number is in", () => {
+    expect(pickOne("2", ["Less than 1 year", "1-2 years", "2.5+ years"])).toBe(1);
+    expect(pickOne("$50", ["$40 - $60 per hour", "$50,000 - $75,000"])).toBe(0);
+  });
+  it("still starts an option that goes on with a word or a space", () => {
+    expect(pickOne("2", ["1", "2 years", "3+ years"])).toBe(1);
+    expect(pickOne("5", ["Less than 5", "5+", "10+"])).toBe(1);
+  });
+});

@@ -273,6 +273,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same option for a bare number beside decimal and thousands options (#2879)", () => {
+    const lists = [["Less than 1 year", "1-2 years", "2.5+ years"], ["$40 - $60 per hour", "$50,000 - $75,000"], ["1", "2 years", "3+ years"], ["Less than 5", "5+", "10+"]];
+    const answers = ["2", "$50", "5", "2.5", "$50,000", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same dropdown option for not applicable in other words (#2721)", () => {
     const lists = [["N/A", "Yes", "No"], ["Yes", "No", "Not applicable"], ["NA", "EMEA", "APAC"], ["Not applicable", "Does not apply", "Yes"], ["N / A", "Yes"]];
     const answers = ["Not applicable", "N/A", "n/a", "Does not apply", "Doesn't apply", "Not Applicable.", "NA", "No", ""];

@@ -93,9 +93,11 @@ export const placeName = (t: string): string | null => {
 
 /**
  * a starts b and ends on a word boundary there: "no" starts "no, thanks" but not "none" (#632). A blank option starts nothing
- * (#722). "#" and "+" are part of a name, so "c" starts neither "c#" nor "c++" (#1939). fill.js carries the same rule.
+ * (#722). "#" and "+" are part of a name, so "c" starts neither "c#" nor "c++" (#1939). A number goes on through a decimal
+ * or thousands mark: "2" does not start "2.5+ years", nor "$50" "$50,000" (#2879). fill.js carries the same rule.
  */
-const startsWord = (a: string, b: string) => !!a && b.startsWith(a) && (b.length === a.length || /[^\w#+]/.test(b[a.length]) || /\W/.test(a[a.length - 1]));
+const startsWord = (a: string, b: string) =>
+  !!a && b.startsWith(a) && (b.length === a.length || /[^\w#+]/.test(b[a.length]) || /\W/.test(a[a.length - 1])) && !(/\d$/.test(a) && /^[.,]\d/.test(b.slice(a.length)));
 
 /**
  * An option or answer as compared: a required mark ("Yes*") is not part of it (#1061), and curly quotes match straight
