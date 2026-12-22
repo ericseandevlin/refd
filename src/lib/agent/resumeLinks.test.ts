@@ -19,4 +19,19 @@ describe("checkLinks (#2456)", () => {
     expect(checkLinks(["github.com/jdoe"], "github.com/someone-else")).toEqual(["github.com/jdoe"]);
     expect(checkLinks(["github.com/jdoe"], "github.com")).toEqual(["github.com/jdoe"]);
   });
+
+  it("takes the text's address when the model misread the host itself (#2811)", () => {
+    const text = "Jane Okafor\njane@okafor.design | janeokafor.design | https://www.okafor.studio/work\nSenior Designer";
+    expect(checkLinks(["janeokafr.design"], text)).toEqual(["janeokafor.design"]);
+    expect(checkLinks(["https://janeokafor.desig"], text)).toEqual(["https://janeokafor.design"]);
+    expect(checkLinks(["https://www.janeokafor.design/"], text)).toEqual(["https://www.janeokafor.design/"]);
+    expect(checkLinks(["okafr.studio/work"], text)).toEqual(["okafor.studio/work"]);
+  });
+
+  it("keeps the model's link when no host in the text is close, and never takes an email's domain (#2811)", () => {
+    const text = "Jane Okafor\njane@okafor.design | janeokafor.design";
+    expect(checkLinks(["okafr.design"], text)).toEqual(["okafr.design"]);
+    expect(checkLinks(["someoneelse.design"], text)).toEqual(["someoneelse.design"]);
+    expect(checkLinks(["jane.design"], "jane.design.co")).toEqual(["jane.design"]);
+  });
 });
