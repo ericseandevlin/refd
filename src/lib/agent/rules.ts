@@ -795,7 +795,15 @@ const AGGREGATOR =
 // They took all 8 picks in a teacher's first search, and 4 fields in a row added nothing (walkthrough 12-20, #2349).
 const ROUNDUP_HOST = /(?:^|\.)newsbreak\.com$/i;
 
-const ZIP_POSTING = /^https?:\/\/(?:[a-z]+\.)?ziprecruiter\.[a-z]{2,3}(?:\.[a-z]{2})?\/jobs\/[^/?#]+-[0-9a-f]{8}\/(?!-)[^/?#]+\/?(?:[?#]|$)/i;
+// A job site's pages about a company, a pay band or a person, never one posting (#2828): Glassdoor's reviews, salaries,
+// overview, interview, benefits and photos pages, Indeed's company pages and salary guides, LinkedIn's company pages,
+// profiles, posts, articles and feed, Levels.fyi's company pages, and Built In's and Wellfound's company pages. The model
+// is told to skip these, but the top-up took them on new hosts first. Postings there (/job-listing/, /viewjob, /jobs/view/)
+// are other paths, and an Indeed company page with ?jk= names one job.
+const SITE_INFO =
+  /^(?:[a-z]{2}\.)?glassdoor\.[a-z]{2,3}(?:\.[a-z]{2})?\/(?:reviews|salary|salaries|overview|interview|benefits|photos)\/|^(?:[a-z]{2}\.)?indeed\.[a-z]{2,3}(?:\.[a-z]{2})?\/(?:cmp\/(?![^#]*[?&]v?jk=)|career\/[^/?]+\/salaries)|^(?:[a-z]{2}\.)?linkedin\.com\/(?:company|in|posts|pulse|feed)(?:[/?]|$)|^levels\.fyi\/companies\/|^builtin[a-z]*\.com\/company\/|^wellfound\.com\/company\/[^/?]+\/?(?:\?|$)/i;
+
+const ZIP_POSTING =/^https?:\/\/(?:[a-z]+\.)?ziprecruiter\.[a-z]{2,3}(?:\.[a-z]{2})?\/jobs\/[^/?#]+-[0-9a-f]{8}\/(?!-)[^/?#]+\/?(?:[?#]|$)/i;
 
 // Other boards' list pages (#1614): Built In's /jobs/<category> on any city site, Dice's /jobs search, YC's /jobs and
 // /jobs/role/<role>, RemoteOK's /remote-<tag>-jobs and We Work Remotely's /categories/. Their postings are /job/<slug>/<id>,
@@ -968,7 +976,7 @@ export function listPage(u: string): boolean {
     host = url.hostname;
     if (ROUNDUP_HOST.test(host)) return true;
     const page = host.replace(/^www\./i, "") + url.pathname + url.search;
-    if (BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
+    if (SITE_INFO.test(page) || BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
     if (slugList(url)) return true;
   } catch {
     return false;

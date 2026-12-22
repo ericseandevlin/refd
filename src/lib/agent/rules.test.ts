@@ -1231,6 +1231,39 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       expect(listPage(u), u).toBe(false);
   });
 
+  it("drops a job site's company, salary, review and people pages, not its postings (#2828)", () => {
+    for (const u of [
+      "https://www.glassdoor.com/Reviews/Acme-Reviews-E12345.htm",
+      "https://www.glassdoor.com/Salary/Acme-Product-Designer-Salaries-E12345_D_KO5,21.htm",
+      "https://www.glassdoor.co.uk/Overview/Working-at-Acme-EI_IE12345.11,15.htm",
+      "https://www.glassdoor.com/Interview/Acme-Product-Designer-Interview-Questions-EI_IE12345.0,4_KO5,21.htm",
+      "https://www.glassdoor.com/Benefits/Acme-US-Benefits-EI_IE12345.0,4_IL.5,7_IN1.htm",
+      "https://www.indeed.com/cmp/Acme",
+      "https://uk.indeed.com/cmp/Acme/reviews",
+      "https://www.indeed.com/career/product-designer/salaries",
+      "https://www.linkedin.com/company/acme",
+      "https://www.linkedin.com/company/acme/jobs/",
+      "https://ca.linkedin.com/in/jane-doe",
+      "https://www.linkedin.com/posts/jane-doe_hiring-designer-activity-7123456789",
+      "https://www.linkedin.com/pulse/how-hire-designers-jane-doe",
+      "https://www.levels.fyi/companies/acme/salaries/product-designer",
+      "https://builtin.com/company/acme",
+      "https://www.builtinnyc.com/company/acme/jobs",
+      "https://wellfound.com/company/acme",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://www.glassdoor.com/job-listing/designer-acme-JV_IC1132348_KO0,8_KE9,13.htm?jl=1009123456",
+      "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=1009123456",
+      "https://www.indeed.com/viewjob?jk=abc123def4567890",
+      "https://www.indeed.com/cmp/Acme/jobs?jk=abc123def4567890",
+      "https://www.linkedin.com/jobs/view/product-designer-at-acme-4012345678/",
+      "https://builtin.com/job/product-designer/1234567",
+      "https://wellfound.com/jobs/1234567-product-designer",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops a job site's home with a search query, not a job pair there (#2788)", () => {
     for (const u of [
       "https://startup.jobs/?q=designer",
