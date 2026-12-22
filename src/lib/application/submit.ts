@@ -100,7 +100,9 @@ export async function runFill(appId: string, mode: "test" | "submit"): Promise<F
   const browser = await chromium
     .launch({
       executablePath: CHROMIUM,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      // An HTTP proxy carries no UDP, so WebRTC (STUN/TURN) could reach private addresses around the guard; Chromium
+      // sends it only through the proxy or not at all (#2900).
+      args: ["--no-sandbox", "--disable-dev-shm-usage", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
       proxy: { server: guard.server },
       env: { ...process.env, HOME: "/tmp", XDG_CONFIG_HOME: "/tmp/.config", XDG_CACHE_HOME: "/tmp/.cache" },
     })
