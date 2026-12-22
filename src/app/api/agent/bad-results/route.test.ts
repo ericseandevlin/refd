@@ -156,4 +156,29 @@ describe("runOf", () => {
     expect(runOf(new Date("2026-11-09T11:01:00Z"), runs)).toBe("b");
     expect(runOf(new Date("2026-11-09T10:30:00Z"), runs)).toBeNull();
   });
+  // #2823
+  it("counts the slack to the second: 60 seconds after the finish is in, 61 is out", () => {
+    const runs = [run("a", "2026-11-09T10:00:00Z", "2026-11-09T10:05:00Z")];
+    expect(runOf(new Date("2026-11-09T10:06:00Z"), runs)).toBe("a");
+    expect(runOf(new Date("2026-11-09T10:06:01Z"), runs)).toBeNull();
+  });
+  it("counts a find made the moment a run starts, and none before it", () => {
+    const runs = [run("a", "2026-11-09T10:00:00Z", "2026-11-09T10:05:00Z")];
+    expect(runOf(new Date("2026-11-09T10:00:00Z"), runs)).toBe("a");
+    expect(runOf(new Date("2026-11-09T09:59:59Z"), runs)).toBeNull();
+  });
+  it("gives a run still going (no finish yet) every find after its start", () => {
+    const runs = [run("a", "2026-11-09T10:00:00Z", "2026-11-09T10:05:00Z"), run("live", "2026-11-09T11:00:00Z", null)];
+    expect(runOf(new Date("2026-11-09T13:00:00Z"), runs)).toBe("live");
+    expect(runOf(new Date("2026-11-09T10:02:00Z"), runs)).toBe("a");
+  });
+  it("picks the newer of two overlapping runs, whatever order they come in", () => {
+    const runs = [run("new", "2026-11-09T10:03:00Z", "2026-11-09T10:10:00Z"), run("old", "2026-11-09T10:00:00Z", "2026-11-09T10:08:00Z")];
+    expect(runOf(new Date("2026-11-09T10:04:00Z"), runs)).toBe("new");
+    expect(runOf(new Date("2026-11-09T10:04:00Z"), [...runs].reverse())).toBe("new");
+    expect(runOf(new Date("2026-11-09T10:02:00Z"), runs)).toBe("old");
+  });
+  it("is null with no runs", () => {
+    expect(runOf(new Date("2026-11-09T10:00:00Z"), [])).toBeNull();
+  });
 });
