@@ -97,7 +97,8 @@ export function careerShape(master: string, now = new Date().getFullYear() * MON
     else if (r.at && !r.sub) stints.push(r.at);
   }
   if (open && Number.isFinite(open.s)) stints.push({ ...open, from: "", to: "" });
-  const shortStints = stints.some((x) => x.e !== Infinity && now - x.e <= 4 * MONTH && x.e - x.s < MONTH);
+  // Both ends are whole months, so Jan to Dec is 12 months, not 11 (#2867).
+  const shortStints = stints.some((x) => x.e !== Infinity && now - x.e <= 4 * MONTH && x.e - x.s + 1 < MONTH);
   // A recent gap: over nine months with no role at all, between two stretches of work, ending within five years. Roles
   // are merged into the stretches they cover first, so the current role counts and an overlapping role fills a gap (#2860).
   const stretches: { s: number; e: number }[] = [];
@@ -107,7 +108,8 @@ export function careerShape(master: string, now = new Date().getFullYear() * MON
     if (last && r.at.s <= last.e + 1) last.e = Math.max(last.e, e);
     else stretches.push({ s: r.at.s, e });
   }
-  const gap = stretches.some((x, i) => i > 0 && now - stretches[i - 1]!.e <= 5 * MONTH && x.s - stretches[i - 1]!.e > 9);
+  // The empty months lie strictly between the two: Dec 2022 to Oct 2023 leaves nine, Jan to Sep (#2867).
+  const gap = stretches.some((x, i) => i > 0 && now - stretches[i - 1]!.e <= 5 * MONTH && x.s - stretches[i - 1]!.e - 1 > 9);
   return { years: years === null ? null : Math.round(years), latestTitle, shortStints, gap };
 }
 

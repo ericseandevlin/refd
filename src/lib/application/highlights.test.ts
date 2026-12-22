@@ -111,6 +111,17 @@ describe("career shape from the master resume", () => {
     expect(careerShape(short, 2026 * 12 + 12).gap).toBe(false);
   });
 
+  it("counts both end months: a Jan to Dec job is a full year, and nine empty months are not over nine (#2867)", () => {
+    const year = ["# A", "## Experience", "### Designer, Beta | Jan 2025 – Present", "### Designer, Acme | Jan 2024 – Dec 2024"].join("\n");
+    expect(careerShape(year, 2026 * 12 + 12).shortStints).toBe(false);
+    const eleven = ["# A", "## Experience", "### Designer, Beta | Jan 2025 – Present", "### Designer, Acme | Feb 2024 – Dec 2024"].join("\n");
+    expect(careerShape(eleven, 2026 * 12 + 12).shortStints).toBe(true);
+    const nine = ["# A", "## Experience", "### Designer, B | Oct 2023 – Present", "### Designer, A | Jan 2015 – Dec 2022"].join("\n");
+    expect(careerShape(nine, 2026 * 12 + 12).gap).toBe(false);
+    const ten = ["# A", "## Experience", "### Designer, B | Nov 2023 – Present", "### Designer, A | Jan 2015 – Dec 2022"].join("\n");
+    expect(careerShape(ten, 2026 * 12 + 12).gap).toBe(true);
+  });
+
   it("counts today with months 1 to 12, as the resume's dates do (#2860)", () => {
     const md = ["# A", "## Experience", "### Designer, Acme | Jan 2020 – Present"].join("\n");
     const d = new Date();
