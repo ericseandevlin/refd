@@ -115,6 +115,12 @@ export function jobKey(raw: string | null | undefined): string | null {
   // JazzHR (#1870): one job is <company>.applytojob.com/apply/<code>/<Title-Slug> and also /apply/<code>. The code names it.
   const jazz = /(^|\.)applytojob\.com$/.test(host) && u.pathname.match(/^\/apply\/([0-9a-z]{6,})(?:\/[^/]*)?\/?$/i)?.[1];
   if (jazz) return `jazzhr:${host}:${jazz.toLowerCase()}`;
+  // Jobvite (#2848): jobs.jobvite.com/<company>/job/<code> and /careers/<company>/job/<code>, the form at .../apply, and the
+  // old app.jobvite.com/CompanyJobs/Careers.aspx?c=<company code>&j=<code>. The code names the job on its own.
+  const jobvite =
+    /(^|\.)jobvite\.com$/.test(host) &&
+    (u.pathname.match(/^\/(?:careers\/)?[^/]+\/job\/([0-9a-z]{6,})(?:\/apply)?\/?$/i)?.[1] ?? [...u.searchParams].find(([k]) => k.toLowerCase() === "j")?.[1].match(/^[0-9a-z]{6,}$/i)?.[0]);
+  if (jobvite) return `jobvite:${jobvite.toLowerCase()}`;
   // BambooHR (#1903): <company>.bamboohr.com/careers/<id>[/apply], and the old /jobs/view.php?id=<id> that redirects there.
   const bamboo =
     /(^|\.)bamboohr\.com$/.test(host) &&

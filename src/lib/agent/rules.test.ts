@@ -1364,6 +1364,7 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://acme.applytojob.com/apply/jobs",
       "https://jobs.jobvite.com/acme",
       "https://jobs.jobvite.com/acme/search?q=design",
+      "https://jobs.jobvite.com/careers/acme/jobs",
     ])
       expect(listPage(u), u).toBe(true);
     for (const u of [
@@ -1377,6 +1378,8 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://acme.applytojob.com/apply/AbC123xYz/Product-Designer",
       "https://jobs.jobvite.com/acme/job/oAbC123x",
       "https://jobs.jobvite.com/acme/job/oAbC123x/apply",
+      // Jobvite's /careers/ form of the same posting (#2848).
+      "https://jobs.jobvite.com/careers/acme/job/oAbC123x",
     ])
       expect(listPage(u), u).toBe(false);
   });

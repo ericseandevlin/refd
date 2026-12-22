@@ -110,6 +110,24 @@ describe("jobKey (#169)", () => {
   });
 });
 
+describe("Jobvite (#2848)", () => {
+  it("keys a posting by its code under /<company>/job/, /careers/<company>/job/, its form and the old ?j= link", () => {
+    for (const u of [
+      "https://jobs.jobvite.com/acme/job/oAbC1fwX",
+      "https://jobs.jobvite.com/careers/acme/job/oAbC1fwX",
+      "https://jobs.jobvite.com/acme/job/oAbC1fwX/apply?__jvst=Job%20Board&__jvsd=LinkedIn",
+      "https://app.jobvite.com/CompanyJobs/Careers.aspx?c=qAb9VfwG&page=Job%20Description&j=oAbC1fwX",
+    ])
+      expect(jobKey(u), u).toBe("jobvite:oabc1fwx");
+  });
+  it("tells two jobs apart on app.jobvite.com, and leaves the board pages alone", () => {
+    const at = (j: string) => `https://app.jobvite.com/CompanyJobs/Careers.aspx?c=qAb9VfwG&page=Job%20Description&j=${j}`;
+    expect(sameJob([at("oAbC1fwX")], [at("oZzZ9fwY")])).toBe(false);
+    expect(jobKey("https://jobs.jobvite.com/careers/acme/jobs")).toMatch(/^url:/);
+    expect(jobKey("https://jobs.jobvite.com/acme")).toMatch(/^url:/);
+  });
+});
+
 describe("sameJob", () => {
   it("matches when an embedded frame is the application's job", () => {
     expect(sameJob(["https://www.juniperworks.com/careers", "https://job-boards.greenhouse.io/embed/job_app?for=juniperworks&token=8000123"], ["https://www.juniperworks.com/careers/positions/open?gh_jid=8000123"])).toBe(true);
