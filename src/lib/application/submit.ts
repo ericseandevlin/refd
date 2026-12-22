@@ -16,6 +16,7 @@ import { patchReport } from "./reportStore";
 import { statusAfterFill, submitClicked } from "./flowRules";
 import { countryOption, phoneCountryOf } from "./phoneCountry";
 import { BRAND } from "@/lib/brand";
+import { startFillGuard, urlProblem } from "./fillGuard";
 
 /**
  * Auto-apply step 5, browser half (#42): fill the real form with the approved versions in headless
@@ -84,18 +85,47 @@ export async function runFill(appId: string, mode: "test" | "submit"): Promise<F
   const report: FillReport = { mode, at: new Date().toISOString(), log: [], missing: [] };
   const url = a.report.applyUrl;
   if (!url) throw new Error("No application page to open");
+  // The browser goes only where the posting fetcher may go: the same checks up front, then every request through
+  // the guard proxy, redirects and page assets included (#2891).
+  const problem = urlProblem(url);
+  if (problem) throw new Error(problem);
 
   const { chromium } = await import("playwright-core");
+  const guard = await startFillGuard();
   // The app container is read-only except /tmp; Chromium writes its profile, config and crash files under HOME.
-  const browser = await chromium.launch({
-    executablePath: CHROMIUM,
-    args: ["--no-sandbox", "--disable-dev-shm-usage"],
-    env: { ...process.env, HOME: "/tmp", XDG_CONFIG_HOME: "/tmp/.config", XDG_CACHE_HOME: "/tmp/.cache" },
-  });
+  // --no-sandbox (#2891): Chromium's sandbox needs user namespaces or a setuid helper, which the container doesn't
+  // allow. The container is the boundary instead: non-root user, read-only root filesystem, no-new-privileges, 1 GB
+  // memory cap, and the guard proxy keeps the browser off private addresses. Turning the sandbox on would need a
+  // seccomp profile that allows clone with new namespaces; not worth it while the browser only opens job pages.
+  const browser = await chromium
+    .launch({
+      executablePath: CHROMIUM,
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      proxy: { server: guard.server },
+      env: { ...process.env, HOME: "/tmp", XDG_CONFIG_HOME: "/tmp/.config", XDG_CACHE_HOME: "/tmp/.cache" },
+    })
+    .catch(async (e) => {
+      await guard.close();
+      throw e;
+    });
   try {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 }, locale: "en-US" })).newPage();
     page.setDefaultTimeout(8000);
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    // A refused page loads as the proxy's empty 403, so a landing on a refused host stops here with the reason.
+    const landedBlocked = () => {
+      const u = new URL(page.url());
+      const host = u.hostname.replace(/^\[|\]$/g, "");
+      return guard.blocked.find((b) => b === host || b === u.host);
+    };
+    const refused = (b: string) => new Error(`The application page sent ${BRAND.name} to an address that isn't allowed (${b})`);
+    try {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    } catch (e) {
+      if (guard.blocked.length) throw refused(guard.blocked[0]);
+      throw e;
+    }
+    const b = landedBlocked();
+    if (b) throw refused(b);
     // Some boards show the posting with an Apply button that reveals the form.
     const apply = page.getByRole("button", { name: /^apply( for this job| now)?$/i }).or(page.getByRole("link", { name: /^apply( for this job| now)?$/i }));
     if (await apply.first().isVisible().catch(() => false)) await apply.first().click().catch(() => {});
@@ -149,6 +179,7 @@ export async function runFill(appId: string, mode: "test" | "submit"): Promise<F
   } finally {
     // A close that fails must not lose a report that says Submit was clicked (#1117).
     await browser.close().catch(() => {});
+    await guard.close().catch(() => {});
   }
 }
 
