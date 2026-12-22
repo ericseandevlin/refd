@@ -66,7 +66,6 @@ export async function updateFind(userId: string, id: string, p: FindPatch) {
 
 /** Manual add, to the active search's board (#8). Runs in the background; the board's run shows progress. */
 export async function addFindByUrl(userId: string, url: string) {
-  if (!await rateLimit(`add-url:${userId}`, 20, 24 * 3600_000)) throw new HttpError(429, "That's enough links for today.");
   const search = await getActiveSearch(userId);
   if (!search) throw new HttpError(409, "Create a search first.");
   // A kind without sources yet (rfp until SAM.gov lands, #8) can't be searched.
@@ -74,6 +73,8 @@ export async function addFindByUrl(userId: string, url: string) {
   const ai = await getAiConfig();
   if (ai.provider !== "agent" && !ai.model) throw new HttpError(503, "Adding links isn't set up yet: no AI model is configured.");
   if (await isRunning(userId)) throw new HttpError(409, `${BRAND.name} is already working. Try again in a minute.`);
+  // Counted last, as in searchNow: an add refused above read no link, so it must not use one of the day's 20 (#2885).
+  if (!await rateLimit(`add-url:${userId}`, 20, 24 * 3600_000)) throw new HttpError(429, "That's enough links for today.");
   await track(userId, "find_added");
   void addByUrl(search.id, url).catch((e) => {
     if (!(e instanceof BudgetError)) console.error("addByUrl", e);
