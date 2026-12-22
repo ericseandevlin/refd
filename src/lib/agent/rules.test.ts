@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRules, bareCompany, bracketFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { applyRules, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -1640,6 +1640,38 @@ describe("a bracket with a comma or dash in the title is dropped whole (#2714)",
     expect(bracketFingerprint("Acme", "Senior Product Designer (New York, NY)", "New York, NY")).not.toBe(k("Senior Product Designer (New York, NY)"));
     expect(bracketFingerprint("Acme", "Senior Product Designer (Remote)", "New York, NY")).toBe(k("Senior Product Designer (Remote)"));
     expect(bracketFingerprint("Acme", "Product Designer - JR12345", "New York, NY")).toBe(k("Product Designer - JR12345"));
+  });
+});
+
+describe("the company's name in the title is dropped (#2839)", () => {
+  const k = (t: string, c = "Acme") => fingerprint(c, t, "New York, NY");
+  it.each([
+    ["Senior Product Designer at Acme", "Acme"],
+    ["Senior Product Designer @ Acme", "Acme"],
+    ["Senior Product Designer @Acme", "Acme"],
+    ["Senior Product Designer - Acme", "Acme Inc."],
+    ["Senior Product Designer | Acme", "Acme"],
+    ["Senior Product Designer, Acme", "Acme"],
+    ["Acme - Senior Product Designer", "Acme"],
+    ["Acme | Senior Product Designer", "Acme"],
+    ["Acme: Senior Product Designer", "Acme"],
+    ["Senior Product Designer at The Home Depot", "The Home Depot"],
+    ["Senior Product Designer at Acme (New York, NY)", "Acme"],
+  ])("%s at %s is Senior Product Designer", (t, c) => {
+    expect(k(t, c)).toBe(k("Senior Product Designer", c));
+  });
+  it("keeps words that are not the whole company name", () => {
+    expect(k("Senior Product Designer at Acme Health")).not.toBe(k("Senior Product Designer"));
+    expect(k("Senior Product Designer, Payments")).not.toBe(k("Senior Product Designer"));
+    expect(k("Payments - Senior Product Designer")).not.toBe(k("Senior Product Designer"));
+    expect(k("Front-End Designer", "End")).not.toBe(k("Front Designer", "End"));
+  });
+  it("keeps a title that is only the company name", () => {
+    expect(k("Acme")).toBe(companyFingerprint("Acme", "Acme", "New York, NY"));
+  });
+  it("keeps the key from before #2839 for a posting saved under it", () => {
+    expect(companyFingerprint("Acme", "Senior Product Designer at Acme", "New York, NY")).not.toBe(k("Senior Product Designer at Acme"));
+    expect(companyFingerprint("Acme", "Senior Product Designer", "New York, NY")).toBe(k("Senior Product Designer"));
   });
 });
 

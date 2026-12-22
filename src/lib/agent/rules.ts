@@ -335,7 +335,26 @@ const withoutReqId = (title: string) => {
 // brackets go like round ones, so "Designer [Remote]" is "Designer (Remote)". fullTitle still keeps them to tell two jobs apart (#838).
 const withoutBrackets = (title: string) => title.replace(/\([^()]*\)|\[[^[\]]*\]/g, " ").replace(/\s+/g, " ").trim() || title;
 
-export const fingerprint = (company: string, title: string, location: string) => key(company, withoutBrackets(withoutReqId(title)), location, true);
+// The company's own name at the start or end of the title (#2839): "Product Designer at Acme", "Product Designer @ Acme",
+// "Acme - Product Designer" and "Acme | Product Designer" are "Product Designer" on the company's own board. Only the whole
+// name, set off by "at", "@", a spaced dash, a bar, a colon or a comma, so "Designer at Acme Health" for Acme keeps its words.
+const TRAILING_PART = /(?:\s+at\s+|\s*@\s*|\s+[-–—]\s+|\s*[|:,]\s*)([^@|:,–—]+?)\s*$/i;
+const LEADING_PART = /^\s*([^@|:,–—]+?)(?:\s+[-–—]\s+|\s*[|:]\s*)(?=\S)/;
+const withoutCompany = (title: string, company: string) => {
+  const own = normPart(true)(plainCompany(company));
+  if (!own) return title;
+  const same = (part: string) => normPart(true)(plainCompany(part)) === own;
+  const tail = title.match(TRAILING_PART);
+  let t = tail && same(tail[1]) ? title.slice(0, tail.index).trim() : title;
+  const head = t.match(LEADING_PART);
+  if (head && same(head[1])) t = t.slice(head[0].length).trim();
+  return t || title;
+};
+
+export const fingerprint = (company: string, title: string, location: string) => key(company, withoutCompany(withoutBrackets(withoutReqId(title)), company), location, true);
+
+/** The key stored from #2714 until #2839, with the company's name in the title kept: "Product Designer at Acme". */
+export const companyFingerprint = (company: string, title: string, location: string) => key(company, withoutBrackets(withoutReqId(title)), location, true);
 
 /**
  * The key stored from #2705 until #2714, with a bracket that holds a comma or a dash split ("designer new york") and a
