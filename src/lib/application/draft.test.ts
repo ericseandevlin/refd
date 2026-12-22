@@ -531,6 +531,32 @@ describe("newNumbers: a digit inside a word is not a number (#1393)", () => {
   });
 });
 
+describe("newNumbers: a name or stock phrase with a digit is not a number (#2853)", () => {
+  const master = "Led design for 8 products at Acme. Grew conversion 12%.";
+  it.each([
+    "I offer 24/7 support coverage.",
+    "I ran weekly 1:1 sessions with designers.",
+    "I ran one-on-one sessions with designers.",
+    "I built 3D product viewers.",
+    "Our app launched on 5G devices.",
+    "I met WCAG 2.1 AA on every screen.",
+    "I built in Next.js 15 and React 19.",
+    "I hold an ISO 27001 cert and passed SOC 2.",
+    "I took a 360-degree view.",
+    "I worked on iOS 17 widgets.",
+    "I designed Web 3.0 dapps.",
+    "I took Tier 1 support tickets.",
+    "I took the product from 0 to 1.",
+  ])("%s adds no number", (draft) => {
+    expect(newNumbers(master, draft)).toEqual([]);
+  });
+
+  it("still flags a real new number next to one", () => {
+    expect(newNumbers(master, "Cut Tier 1 tickets by 30% on React 19.")).toEqual(["30%"]);
+    expect(newNumbers(master, "Served 24/7 for 3 million users.")).toEqual(["3m"]);
+  });
+});
+
 describe("todayLine (#1662)", () => {
   it("gives the drafting prompts the month, so a role that runs to present is counted to today", () => {
     expect(todayLine(new Date("2026-11-29T15:00:00Z"))).toContain("Today is November 2026.");

@@ -7,6 +7,7 @@ import { storiesBlock } from "./stories";
 import { STRATEGY, suggestStrategy } from "./letterStrategy";
 import { BRAND } from "@/lib/brand";
 import { namesKeyword } from "./evidence";
+import { blankNamedNumbers } from "./numberNames";
 
 /**
  * Auto-apply step 3: draft every item (#40). Two model calls per application: the ATS resume, then
@@ -485,7 +486,9 @@ export function newNumbers(master: string, draft: string): string[] {
   const have = new Set([...nums(`${spelledToDigits(master)} ${multiples(master)}`)].map(short));
   // The master's "over 20" is "20+": a plain "20" in the draft says no more than that (#1148). The draft's "twelve designers"
   // is a count too, read the same way, so a made-up number spelled out is still flagged (#1931).
-  return [...nums(spelledToDigits(draft))].filter((n) => n && !years.has(n) && !have.has(short(n)) && !have.has(short(n) + "+"));
+  // A name or stock phrase with a digit states no figure: "24/7", "1:1s", "3D", "5G", "WCAG 2.1", "React 19", "SOC 2". The
+  // keyword step adds these from the posting, and each read as a made-up number (#2853).
+  return [...nums(blankNamedNumbers(spelledToDigits(draft)))].filter((n) => n && !years.has(n) && !have.has(short(n)) && !have.has(short(n) + "+"));
 }
 
 /** The resume's version note, as bullets: score, what was added where, each change, numbers to check. */
