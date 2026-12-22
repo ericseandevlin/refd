@@ -212,6 +212,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     return namesTopic(n.question, n.topic) ? null : UNNAMED;
   };
   const why0 = refusal(out.next);
+  let refusedOut = false;
   if (why0 !== null) {
     const n0 = out.next;
     console.info("[interview] refused", { type: n0.type, topic: n0.topic, why: why0 || "topic" });
@@ -220,6 +221,8 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     const tries: InterviewTurnOut["next"][] = [n0];
     let why = why0;
     let next: InterviewTurnOut["next"] = { type: "done", topic: "", question: "", why: "", closest: "" };
+    // Every try refused, as opposed to the model saying done (#2902).
+    let exhausted = true;
     // A new person's first question gets one more try: two refusals in a row left them with "every gap" and no question.
     for (let left = fresh ? 2 : 1; left > 0; left--) {
       const retry = firstAsk(await ask(refused, why || undefined));
@@ -227,6 +230,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
       // A try that still leans on "it" is asked anyway: a clumsy question beats none.
       if (w === null || w === UNNAMED) {
         next = retry.next;
+        exhausted = false;
         break;
       }
       console.info("[interview] refused again", { type: retry.next.type, topic: retry.next.topic, why: w || "topic" });
@@ -244,6 +248,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
       if (refusal(story) === null) next = story;
     }
     out = { facts: out.facts, backs: out.backs, next };
+    refusedOut = exhausted && next.type === "done";
   }
   // A question back always gets an answer and the same question again, even when the model won't write it.
   if (askedBack && out.next.type !== "follow_up") {
@@ -264,7 +269,12 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
   // Only once per topic, so the same line never comes twice in a row.
   if (answered && !answered.turn.parentId && isBareYes(answered.turn.answer ?? "") && followUpsLeft > 0 && out.next.type !== "follow_up") out.next = { type: "follow_up", topic: answered.root.topic, question: STORY_FOLLOW_UP, why: "", closest: "" };
   const n = out.next;
-  if (n.type === "done" || !n.question.trim()) return { note: DONE_NOTE };
+  if (n.type === "done" || !n.question.trim()) {
+    // Only refused questions after an answer: ask the way a reload does, as a new topic with nothing to follow, so
+    // "every gap" isn't said while gaps are left (#2902). The answer and its facts are saved above.
+    if (answered && refusedOut) return interviewStep(userId, null, focus);
+    return { note: DONE_NOTE };
+  }
   const follow = n.type === "follow_up" && answered;
   await db.insert(schema.interviewTurns).values({
     userId,
