@@ -30,7 +30,8 @@ function addressesOn(text: string, host: string): string[] {
   for (const m of text.matchAll(re)) {
     const one = bare(`${host}${m[1] ?? ""}`);
     out.push(one);
-    if (m[2] && m[1]) out.push(bare(`${one}${m[2]}`));
+    // Joined from the text as written: "linkedin.com/in/" then "janedoe" keeps its slash (#2877).
+    if (m[2] && m[1]) out.push(bare(`${host}${m[1]}${m[2]}`));
   }
   return out;
 }

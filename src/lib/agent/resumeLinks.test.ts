@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { checkLinks } from "./resumeLinks";
 
 describe("checkLinks (#2456)", () => {
+  it("keeps a link the PDF wraps right after a slash (#2877)", () => {
+    expect(checkLinks(["https://linkedin.com/in/janedoe"], "Jane Doe\nlinkedin.com/in/\njanedoe\nNew York")).toEqual(["https://linkedin.com/in/janedoe"]);
+    expect(checkLinks(["github.com/janedoe"], "github.com/\njanedoe")).toEqual(["github.com/janedoe"]);
+    // A dropped letter is still put back from the wrapped address.
+    expect(checkLinks(["https://linkedin.com/in/janedo"], "linkedin.com/in/\njanedoe")).toEqual(["https://linkedin.com/in/janedoe"]);
+  });
+
   it("takes the address the text wraps over two lines when the model dropped a letter", () => {
     const text = "Dana Okafor\nPittsburgh, PA | dana@example.com | github.com/dokafo\nr-example\n\nExperience";
     expect(checkLinks(["github.com/dokafo-example"], text)).toEqual(["github.com/dokafor-example"]);
