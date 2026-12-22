@@ -25,6 +25,11 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
   return data as T;
 }
 
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+/** The error to keep showing after a good save: none if it is the one the save's earlier refusal showed (#2898). */
+export const clearIfShown = (shown: string | null, stale: string | null) => (stale !== null && shown === stale ? null : shown);
+
 type Store = ReturnType<typeof useStoreValue> & { readOnly: boolean };
 const Ctx = createContext<Store | null>(null);
 
@@ -46,7 +51,7 @@ function useStoreValue(initial: AppState) {
   const refresh = useMemo(() => latestOnly(() => api<AppState>("/api/state"), setState), []);
 
   const fail = useCallback((e: unknown) => {
-    setError(e instanceof Error ? e.message : "Something went wrong");
+    setError(errorMessage(e));
     setTimeout(() => setError(null), 4000);
   }, []);
 
@@ -110,6 +115,8 @@ function useStoreValue(initial: AppState) {
     [fail],
   );
 
+  // The error the last refused profile save showed, so the next good save can take it down (#2898).
+  const profileError = useRef<string | null>(null);
   const pendingAnswers = useRef<Answers>({});
   const pendingClear = useRef<string[]>([]);
   const answerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -124,8 +131,12 @@ function useStoreValue(initial: AppState) {
       try {
         const r = await api<{ savedAt: string | null }>("/api/profile", { method: "PUT", json: { answers, clearAuto, save } });
         if (save) setState((s) => ({ ...s, profile: { ...s.profile, savedAt: r.savedAt } }));
+        const stale = profileError.current;
+        profileError.current = null;
+        setError((cur) => clearIfShown(cur, stale));
         return true;
       } catch (e) {
+        profileError.current = errorMessage(e);
         fail(e);
         return false;
       }
