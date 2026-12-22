@@ -111,6 +111,25 @@ export function fillField(prompt: string, inp: DraftInputs): Drafted | null {
 }
 
 /**
+ * The phone number on the resume's contact line fills a plain phone field. The drafting rules send every phone to a
+ * question, so a person was told "Your materials don't include a phone number. Your resume shows 612-555-0148"
+ * (walkthrough 12-22). Only the lines above the first section count, and only when they hold one number: with two, the
+ * person says which. "Home phone" or "Emergency contact phone" may be another number, so those are still asked.
+ */
+export function phoneFromResume(prompt: string, resume: string): Drafted | null {
+  const label = prompt.toLowerCase().replace(/\(\s*(?:required|optional)\s*\)/g, "").replace(/[*:]/g, "").trim();
+  if (!/^(?:(?:mobile|cell|primary|contact) )?(?:tele)?phone(?: number)?$|^(?:mobile|cell)(?: number)?$/.test(label)) return null;
+  const section = resume.search(/^##\s/m);
+  const top = resume.slice(0, section < 0 ? 400 : Math.min(section, 600));
+  const found = [...top.matchAll(/(?<![\w/.@-])(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)|\d{2,4})(?:[ .-]?\d{2,4}){2,4}(?![\w/@-])/g)].map((m) => m[0].trim()).filter((n) => {
+    const d = n.replace(/\D/g, "").length;
+    return d >= 10 && d <= 15;
+  });
+  if (new Set(found.map((n) => n.replace(/\D/g, ""))).size !== 1) return null;
+  return { content: found[0], note: "From your resume.", sources: ["resume"], question: null };
+}
+
+/**
  * The account holds one name, so a middle name or initial can't be read from it: "Maya Ortiz Reyes" may have no middle
  * name at all. A basic field is approved without review, so a model guess would go out unseen; ask instead (#2472).
  */
@@ -489,6 +508,28 @@ export function newNumbers(master: string, draft: string): string[] {
   // A name or stock phrase with a digit states no figure: "24/7", "1:1s", "3D", "5G", "WCAG 2.1", "React 19", "SOC 2". The
   // keyword step adds these from the posting, and each read as a made-up number (#2853).
   return [...nums(blankNamedNumbers(spelledToDigits(draft)))].filter((n) => n && !years.has(n) && !have.has(short(n)) && !have.has(short(n) + "+"));
+}
+
+/**
+ * A keyword hung on a master line with a small word, taken back off: "Lead the annual audit and single audit with external
+ * audits; no findings" (walkthrough 12-22, and three runs before it; the prompt rule did not hold). Only when the line
+ * without it is the master's own line word for word, and only when the keyword is still somewhere else in the resume, so
+ * no approved keyword is lost.
+ */
+export function dropPastedKeywords(md: string, master: string, terms: string[]): string {
+  const own = new Set(master.split("\n").map(tagKey).filter(Boolean));
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    for (const term of terms) {
+      if (!term.trim() || own.has(tagKey(lines[i]))) continue;
+      const words = term.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+      const bare = lines[i].replace(new RegExp(`,?\\s+(?:with|using|through|via|across|including|for|in|and)\\s+(?:the\\s+)?${words}(?![\\w+#-])`, "i"), "");
+      if (bare === lines[i] || !own.has(tagKey(bare))) continue;
+      const rest = [...lines.slice(0, i), bare, ...lines.slice(i + 1)].join("\n");
+      if (hasKeyword(rest, term)) lines[i] = bare;
+    }
+  }
+  return lines.join("\n");
 }
 
 /** The resume's version note, as bullets: score, what was added where, each change, numbers to check. */

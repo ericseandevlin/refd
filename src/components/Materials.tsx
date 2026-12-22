@@ -107,11 +107,14 @@ export function Materials() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [kindMenu, setKindMenu] = useState<string | null>(null);
+  const [resumeErr, setResumeErr] = useState<string | null>(null);
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (f) m.uploadResume(f);
+    if (!f) return;
+    setResumeErr(null);
+    void m.uploadResume(f).catch((x) => setResumeErr(x instanceof Error ? x.message : "Couldn't upload that file"));
   };
   const add = () => {
     const u = draft.trim();
@@ -150,6 +153,8 @@ export function Materials() {
               {rs === "scanning" ? "PDF or DOCX. Stops the scan below and uses the new file instead." : rs ? "PDF or DOCX. Replaces the one below and rescans your profile." : "PDF or DOCX"}
             </span>
           </label>
+
+          {resumeErr && <span role="alert" style={{ fontSize: font.base, color: color.brick }}>{resumeErr}</span>}
 
           {rs === "scanning" && resume && (
             <div style={{ padding: 14, borderRadius: 12, background: "#fff", border: `1.5px solid ${color.border}`, display: "flex", flexDirection: "column", gap: 10 }}>

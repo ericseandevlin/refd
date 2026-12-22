@@ -164,6 +164,7 @@ function useStoreValue(initial: AppState) {
   const materials = useMemo(
     () => ({
       async uploadResume(file: File) {
+        const before = stateRef.current.materials.resume;
         const fd = new FormData();
         fd.append("file", file);
         setState((s) => ({
@@ -176,9 +177,12 @@ function useStoreValue(initial: AppState) {
         try {
           await api("/api/materials/resume", { method: "POST", body: fd });
         } catch (e) {
-          fail(e);
+          throw new Error(errorMessage(e));
+        } finally {
+          // A failed upload throws to the page, which keeps the reason in view: a message that left after 4 seconds
+          // looked as if nothing was uploaded (walkthrough 12-22).
+          await refresh().catch(() => setState((s) => ({ ...s, materials: { ...s.materials, resume: before } })));
         }
-        await refresh().catch(() => {});
       },
       async deleteResume() {
         setState((s) => ({ ...s, materials: { ...s.materials, resume: null } }));

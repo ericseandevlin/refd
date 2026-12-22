@@ -111,7 +111,9 @@ export function Events() {
 
 
   return (
-    <div className="page-pad settings lk-page w-page" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    // The table needs 900 px, so the page is as wide as the review page and only the settings keep the narrow width:
+    // at 820 px the Cost column was cut off with empty page beside it (walkthrough 12-22).
+    <div className="page-pad settings lk-page" style={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: "var(--w-wide)" }}>
       <PageHead eyebrow="Networking" title="Events" intro="Meetups, talks and conferences in your field, found with each search." />
       {msg && (
         <div role={msg.ok ? "status" : "alert"} style={{ fontSize: font.base, color: msg.ok ? color.greenText : color.brick }}>
@@ -119,7 +121,7 @@ export function Events() {
         </div>
       )}
       {prefs && (
-        <>
+        <div className="w-page" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <Section>What to look for</Section>
           <Row title="Interests" help="Your first three go into each search.">
             <InterestPicker chosen={chosen} suggestions={suggestions} onToggle={toggle} onAdd={(add) => setInterests([...chosen, ...add])} />
@@ -135,7 +137,7 @@ export function Events() {
               <Seg opts={MILES.map((m) => [`${m} mi`, m] as [string, number])} cur={prefs.miles} pick={(v) => save({ ...prefs, miles: v }, "Saved.")} />
             </Row>
           )}
-        </>
+        </div>
       )}
 
       <Section>Events</Section>

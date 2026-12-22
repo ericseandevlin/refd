@@ -133,6 +133,33 @@ export const noDashes = (s: string) => s.replace(/\s*[\u2014\u2013]\s*/g, ", ").
  */
 export const readsGapAsAsk = (why: string) => /\basks? for (?:no|not|none)\b|\basks? for (?:a |an )?lack of\b/i.test(why);
 
+// Words that say nothing about which work it was, so they can't show the question is about something they told Lookout.
+const PLAIN_WORK = new Set(["work", "works", "tool", "tools", "system", "systems", "project", "projects", "company", "companies", "team", "teams", "role", "roles", "time", "part", "thing", "things", "that", "this", "your", "with", "from", "into", "other"]);
+// "the reporting tool you used", "For the 10-K work at a public company, what did you do", "your part in the 10-Q review".
+const TAKEN_AS_DONE = [
+  /\bthe ([^,.;:?]{3,80}?) (?:that )?you(?:'ve| have)? (?:used|did|ran|built|led|owned|handled|managed|worked (?:on|in|with))\b/gi,
+  /\bfor the ([^,.;:?]{3,80}), what (?:did|was|were) you/gi,
+  /\byour (?:part|role) in the ([^,.;:?]{3,80})/gi,
+];
+
+/**
+ * The question takes for granted work the person never mentioned: "For the 10-Q and 10-K work at a public company, what did
+ * you do quarterly?" to someone who has only worked at a nonprofit (walkthrough 12-22). It invites a made-up answer. The
+ * prompt already says never to assume, and that did not hold. Refused only when the work it names has two or more telling
+ * words and none of them is in the resume, the facts or this topic's answers, so a reworded detail still passes.
+ */
+export function presumesWork(question: string, known: string): boolean {
+  const words = (s: string) => s.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
+  const told = words(known).map((w) => w.slice(0, 5));
+  const have = new Set(told);
+  return TAKEN_AS_DONE.some((re) =>
+    [...question.matchAll(re)].some((m) => {
+      const telling = words(m[1]).filter((w) => (w.length >= 4 || /\d/.test(w)) && !PLAIN_WORK.has(w));
+      return telling.length >= 2 && telling.every((w) => !have.has(w.slice(0, 5)));
+    }),
+  );
+}
+
 export function asksWhatIsKnown(question: string, closest: string, known: string) {
   const c = closest.trim();
   if (c.length < 8 || !/\d/.test(c) || !/\b(how (many|much|big|large|long)|what (size|number|budget|percent))\b/i.test(question)) return false;

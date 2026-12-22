@@ -248,7 +248,7 @@ export function Drawer({
           </div>
           <div>
             <Label style={{ marginBottom: 8 }}>Stage</Label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
               {stageChoices(cfg.stages, state.user.autoApply, f.stage).stages.map((s) => {
                 const on = f.stage === s, ss = stageStyle(s);
                 return (

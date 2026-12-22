@@ -524,6 +524,19 @@ describe("one interview, opened from an application's keywords (#1485)", () => {
     expect(completeJSON).toHaveBeenCalledTimes(1);
   });
 
+  it("refuses a follow-up that takes unmentioned work for granted, and counts what the answers said as told (walkthrough 12-22)", async () => {
+    const { user } = await seedUser(ALL_ANSWERS);
+    replies = [ask("external filings", "Tell me about external filings you worked on.")];
+    let v = await openInterview(user.id);
+    replies = [
+      ask("external filings", "For the quarterly 10-Q preparation at a listed group, what did you do?", "follow_up"),
+      ask("external filings", "Tell me about the nonprofit statements you prepared: what was your part in the nonprofit statements review?", "follow_up"),
+    ];
+    v = await interviewView(user.id, (await act(user.id, v.current!.id, "answer", "I put together the nonprofit statements every year.")).note);
+    expect(v.current?.question).toContain("nonprofit statements");
+    expect(completeJSON.mock.calls.at(-1)![0].user).toContain("they never said they did this work");
+  });
+
   it("still asks a missing keyword when the model asks nothing", async () => {
     const { user } = await seedUser(ALL_ANSWERS);
     focus = ["run of show"];

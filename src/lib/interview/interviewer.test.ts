@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { closedTopics, isClosedTopic, presumesWork, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
 import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
@@ -267,5 +267,21 @@ describe("readsGapAsAsk (walkthrough 12-21)", () => {
   it("lets a real ask through", () => {
     expect(readsGapAsAsk("Top finds ask for consumer brand and retail work.")).toBe(false);
     expect(readsGapAsAsk("Act asks for notable packaging work.")).toBe(false);
+  });
+});
+
+describe("presumesWork (walkthrough 12-22)", () => {
+  const known = ["Senior Accountant, Northfield Community Health. Run month-end close for 4 entities in Sage Intacct. Review the work of 2 staff accountants.", "Prepared the annual financial statements and footnotes for the audit", "Every year I put together the statements for the audit."].join("\n");
+  it("catches a question that takes unmentioned work for granted", () => {
+    expect(presumesWork("You prepared the annual statements at Northfield. For the 10-Q and 10-K work at a public company, what did you do quarterly, and who reviewed your numbers?", known)).toBe(true);
+    expect(presumesWork("Tell me more about the reporting or consolidation tool you used at Northfield Community Health: which system, and what you did in it.", known)).toBe(true);
+    expect(presumesWork("What was your part in the investor relations roadshow?", known)).toBe(true);
+  });
+  it("lets through an open question and work they told Lookout about", () => {
+    expect(presumesWork("Tell me about a time you worked on 10-Q or 10-K filings, maybe at Northfield: where it was and your part.", known)).toBe(false);
+    expect(presumesWork("Tell me about the month-end close you ran: how many entities, and what changed?", known)).toBe(false);
+    expect(presumesWork("What was your part in the annual audit?", known)).toBe(false);
+    // One new word may be a rewording of what they said.
+    expect(presumesWork("Tell me about the checklist you built.", known)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags } from "./draft";
+import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags, dropPastedKeywords, phoneFromResume } from "./draft";
 
 const inp: DraftInputs = {
   name: "Maya Ortiz Reyes",
@@ -617,5 +617,38 @@ describe("resume layouts (#1326)", () => {
     // Everything else is the same drafting discipline.
     expect(hi).toContain("Keep the person's level of ownership exactly");
     expect(hi.length).toBeGreaterThan(RESUME_SYSTEM.length);
+  });
+});
+
+describe("phoneFromResume (walkthrough 12-22)", () => {
+  const top = (contact: string) => `# Ingrid Halvorsen, CPA\nSenior Accountant\n${contact}\n\n## Summary\nCall 555-000-1111 for references.\n### Clinic | March 2022 - Present`;
+  const md = top("Minneapolis, MN 55401 • 612-555-0148 • ingrid@example.com • linkedin.com/in/ingrid-6125550199");
+  it("fills a plain phone field from the contact line", () => {
+    for (const label of ["Phone", "Phone *", "Phone Number (required)", "Mobile phone", "Cell"]) expect(phoneFromResume(label, md)?.content).toBe("612-555-0148");
+    expect(phoneFromResume("Phone", top("(612) 555-0148 • ingrid@example.com"))?.content).toBe("(612) 555-0148");
+    expect(phoneFromResume("Phone", top("+44 20 7946 0958 • London"))?.content).toBe("+44 20 7946 0958");
+  });
+  it("leaves any other phone to the person", () => {
+    for (const label of ["Home phone", "Emergency contact phone", "Phone type", "Do you own a phone?", "Supervisor's phone number"]) expect(phoneFromResume(label, md)).toBeNull();
+  });
+  it("does not guess between two numbers, or read years and profile links as a phone", () => {
+    expect(phoneFromResume("Phone", top("612-555-0148 • 651-555-0100"))).toBeNull();
+    expect(phoneFromResume("Phone", top("2017 - 2019 • 2019 - 2022 • linkedin.com/in/ingrid-6125550199"))).toBeNull();
+    expect(phoneFromResume("Phone", top("Minneapolis, MN • ingrid@example.com"))).toBeNull();
+  });
+});
+
+describe("dropPastedKeywords (walkthrough 12-22)", () => {
+  const master = "- Lead the annual audit and single audit; no findings in 2024 or 2025\n- Reconciled 60 balance sheet accounts each month";
+  const pasted = "Accountant running month-end close and external audits.\n- Lead the annual audit and single audit with external audits; no findings in 2024 or 2025";
+  it("takes a pasted keyword back off the master's own line", () => {
+    expect(dropPastedKeywords(pasted, master, ["external audits"])).toBe("Accountant running month-end close and external audits.\n- Lead the annual audit and single audit; no findings in 2024 or 2025");
+  });
+  it("keeps the line when it is the keyword's only place, so no approved keyword is lost", () => {
+    const only = pasted.split("\n")[1];
+    expect(dropPastedKeywords(only, master, ["external audits"])).toBe(only);
+  });
+  it("keeps a keyword that is in the master, or in a line written another way", () => {
+    for (const md of ["Reconciliations.\n- Reconciled 60 balance sheet accounts each month with account reconciliations in Sage", master]) expect(dropPastedKeywords(md, master, ["account reconciliations", "single audit"])).toBe(md);
   });
 });
