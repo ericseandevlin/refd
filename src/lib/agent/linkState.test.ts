@@ -1533,3 +1533,31 @@ describe("classifyPage: we've closed this role, hiring completed, not hiring any
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("classifyPage: hiring finished, no longer considering, stopped receiving, on hold indefinitely, expired days ago (#2821)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "Hiring for this role has finished.",
+      "Recruiting has finished for this position.",
+      "We are no longer considering applications for this role.",
+      "We have stopped receiving applications for this role.",
+      "We've stopped taking applications for this position.",
+      "This position has been put on hold indefinitely.",
+      "This role is on hold indefinitely.",
+      "This job posting expired 3 days ago.",
+      "This listing expired a week ago.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "We are no longer considering applications from agencies.",
+      "We have stopped receiving applications by email; apply on this page.",
+      "This role is on hold until Q2.",
+      "Hiring for this role has finished its first round; final interviews are next week.",
+      "Once hiring for this role has finished, you will onboard in two weeks.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});

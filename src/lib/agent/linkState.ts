@@ -34,7 +34,8 @@ const CLOSED = [
   // or "no longer accepting applications via email; apply on this page" (#1027).
   // "No longer accepting new applications", "further" or "any" too (#2766).
   // "No longer taking applications", "receiving" or "reviewing" say the same (#2767).
-  /no longer ((?:accepting|taking|receiving|reviewing) (?:(?:new|further|any|more|additional) )?(applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
+  // "No longer considering applications" too (#2821).
+  /no longer ((?:accepting|taking|receiving|reviewing|considering) (?:(?:new|further|any|more|additional) )?(applications|applicants|candidates)\b(?! (from|via|by (e-?mail|mail|post|phone|fax)|through (e-?mail|mail|linkedin|indeed|recruiters?|agencies))\b))/i,
   // "Live" too: "This job is no longer live" (#1451).
   // Not "no longer available to candidates outside the US" or "for applicants who need a visa": who may apply changed, the
   // job did not end (#1589). "No longer available to apply" still closes.
@@ -66,8 +67,8 @@ const CLOSED = [
   // "This job post has expired", "This advert has expired" (#1279). "This job posting is expired", "This job opening has expired" (#1361).
   // The phrase must end there, or go on to a date: "customers whose job posting expired renew it" and "the listing has
   // expired items" are duties (#1516).
-  // "This job advertisement has expired" too (#2157).
-  /\b(job|posting|position|listing|vacancy|opportunity|role|advert|advertisement|opening|requisition)( ad| advert| advertisement| post| posting| opening)? (is |has )?(now )?expired\b(?![- ]?date\b)(?=\s*(?:[.!?,;:|)\n-]|$)|\s+(?:on|as of|since|and|or)\b)/i,
+  // "This job advertisement has expired" too (#2157). "This job posting expired 3 days ago" too (#2821).
+  /\b(job|posting|position|listing|vacancy|opportunity|role|advert|advertisement|opening|requisition)( ad| advert| advertisement| post| posting| opening)? (is |has )?(now )?expired\b(?![- ]?date\b)(?=\s*(?:[.!?,;:|)\n-]|$)|\s+(?:on|as of|since|and|or)\b|\s+(?:\d+|an?|one|two|three|a few|several)\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago\b)/i,
   // "The job you are trying to apply for is no longer available", "attempting to view" too (#1251). "Apply to" too (#1441).
   // Past tense too: "The position you tried to view has been removed", "The job posting you requested has been taken down" (#2309).
   // Any job noun: "The requisition you are looking for has been closed" (#2373).
@@ -185,18 +186,18 @@ const CLOSED = [
   /\b(?:this|the) (?:job|role|position|posting|opening|vacancy|requisition)(?: (?:posting|listing|post|ad))? is no longer (?:recruiting|hiring)\s*(?:[.!?\n]|$)/i,
   // "Hiring for this role has paused", "Recruiting for this position has ended", "Recruitment for this vacancy has now
   // closed", "Hiring is on hold for this role" (#1864). The job must be named, so "hiring is paused for our Berlin office" or
-  // "we paused hiring last year" stays open. "The hiring process for this role has ended" too (#2784).
-  /\b(hiring|recruiting|recruitment|the search)(?: process)? for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (is |has )?(now |currently )?(been )?(paused|(?:put |placed )?on hold|suspended|ended|concluded|closed|complete|completed)\b(?! to\b)/i,
+  // "we paused hiring last year" stays open. "The hiring process for this role has ended" too (#2784). "Finished" too, ending the sentence, so "has finished its first round" stays open (#2821).
+  /\b(hiring|recruiting|recruitment|the search)(?: process)? for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (is |has )?(now |currently )?(been )?(paused|(?:put |placed )?on hold|suspended|ended|concluded|closed|complete|completed|finished(?=\s*(?:[.!?\n]|$)))\b(?! to\b)/i,
   // "Hiring is closed for this role", "Recruiting is now closed for this position" too (#2743). "Hiring has been completed
   // for this role" too (#2803).
-  /\b(hiring|recruiting|recruitment) (?:(is|has been) (now |currently )?(paused|(?:put |placed )?on hold|suspended|closed|complete|completed|concluded)|has (now )?(ended|closed|concluded)) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
+  /\b(hiring|recruiting|recruitment) (?:(is|has been) (now |currently )?(paused|(?:put |placed )?on hold|suspended|closed|complete|completed|concluded)|has (now )?(ended|closed|concluded|finished)) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
   // "This position is no longer being recruited", "This role is no longer being advertised", ending the sentence, so "this
   // role is no longer being recruited through agencies" stays open (#2743).
   /\b(this|the) (job|position|posting|role|opening|vacancy|requisition)( listing| posting| post| ad)? (?:is|are) no longer being (?:recruited(?: for)?|advertised)\s*(?:[.!?\n]|$)/i,
   // "Expired job" or "Expired posting" alone on its line, as a banner (#2743). Singular only, so an "Expired jobs" tab stays open.
   /(?:^|\n)\s*expired (?:job|posting|listing|vacancy|position|job (?:posting|listing|ad))\s*[.!]?\s*(?:\n|$)/i,
-  // "This role is on hold", only as the end of the sentence (#1864). "Put" or "placed" on hold too (#2566).
-  /\b(this|the) (job|position|posting|role|opening|vacancy|requisition)( posting| post| ad)? (?:is (currently |now )?|has (?:now )?been (?:put |placed ))on hold\s*(?:[.!?\n]|$)/i,
+  // "This role is on hold", only as the end of the sentence (#1864). "Put" or "placed" on hold too (#2566), and "indefinitely" (#2821).
+  /\b(this|the) (job|position|posting|role|opening|vacancy|requisition)( posting| post| ad)? (?:is (currently |now )?|has (?:now )?been (?:put |placed ))on hold(?: indefinitely)?\s*(?:[.!?\n]|$)/i,
   // "This job is archived", "This job is paused", "This role has been paused", the same way. Only with "this", so a duty like
   // "make sure the job is archived" stays open, and "this role is paused until Q2" stays open too (#2559).
   /\bthis (job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? (?:is (currently |now )?(?:paused|archived)|has (?:now )?been paused)\s*(?:[.!?\n]|$)/i,
@@ -217,7 +218,8 @@ const CLOSED = [
   // "Applications are no longer open", ending the sentence, so "no longer open to agencies" stays open (#1887).
   /(?<!\b(?:paper|e-?mail(?:ed)?|mailed|faxed|posted|hard[- ]?copy|printed|walk-?in|in-?person)\s+)\bapplications (for this (job|role|position|posting|vacancy|opportunity|listing|opening) )?(are|is) no longer (open|available)\s*(?:[.!?\n]|$)/i,
   // "We have stopped accepting applications for this job", but not from agencies or by email, as above (#1458).
-  limited(/\b(have|has|we['’]ve) (now )?stopped accepting (applications|applicants|candidates)\b/i),
+  // "Stopped receiving", "taking" or "considering" too (#2821).
+  limited(/\b(have|has|we['’]ve) (now )?stopped (?:accepting|receiving|taking|considering) (applications|applicants|candidates)\b/i),
   // The same notice in German, French, Spanish, Italian, Dutch and Portuguese, as StepStone, jobs.ch, InfoJobs and the like
   // show it (#2587). The job must be the subject, with "this" or "the" before it, so "Visa-Sponsoring ist nicht mehr
   // verfügbar" and "Die Stelle ist ab sofort zu besetzen" (to be filled now) stay open.
