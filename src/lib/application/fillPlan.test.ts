@@ -1545,6 +1545,24 @@ describe("pickOne: intern, temp and perm short or long (#2745)", () => {
   });
 });
 
+describe("pickOne: a green card and permanent residence in any of their words (#2843)", () => {
+  it("picks the option written the other way", () => {
+    expect(pickOne("Green card holder", ["U.S. Citizen", "U.S. Permanent Resident", "H-1B"])).toBe(1);
+    expect(pickOne("Permanent resident", ["US Citizen", "Green Card", "Other"])).toBe(1);
+    expect(pickOne("I am a green card holder", ["Citizen", "Lawful Permanent Resident", "Visa holder"])).toBe(1);
+    expect(pickOne("LPR", ["U.S. citizen", "Green card holder"])).toBe(1);
+    expect(pickOne("Green card", ["Permanent Resident (LPR)", "Temporary visa"])).toBe(0);
+    expect(sameOption("Green card holder", ["U.S. Citizen", "U.S. Permanent Resident"])).toBe("U.S. Permanent Resident");
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("Green card holder", ["U.S. Citizen or Permanent Resident", "Other"])).toBe(-1);
+    expect(sameMeaning("Permanent", ["Permanent resident", "Temp"])).toBe(-1);
+    expect(sameMeaning("Green card", ["Not a permanent resident", "US citizen"])).toBe(-1);
+    expect(sameMeaning("US citizen", ["Green card holder", "H-1B"])).toBe(-1);
+    expect(sameMeaning("Green card", ["Permanent resident", "Green card holder"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a title word short or long (#2744)", () => {
   it("picks the option written the other way", () => {
     expect(pickOne("VP", ["Manager", "Director", "Vice President", "C-level"])).toBe(2);

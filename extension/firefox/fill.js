@@ -568,6 +568,10 @@
       // A US citizen in any of its words: "US citizen", "U.S. Citizen", "I am a US citizen", "United States citizen", "American
       // citizen", "Citizen of the United States" (#2720). Not "U.S. Citizen or Permanent Resident", nor "Non-US citizen".
       /^(?:(?:i am|i'm) (?:an? )?)?(?:(?:us|u s|usa|united states|american) citizen(?:ship)?|citizen of the (?:us|u s|usa|united states(?: of america)?))$/,
+      // A US permanent resident in any of its words: "Permanent resident", "U.S. Permanent Resident", "Lawful permanent resident",
+      // "LPR", "Green card", "Green card holder", "I am a green card holder" (#2843). Whole only, so "U.S. Citizen or Permanent
+      // Resident" and "Permanent" (#2745) stay out.
+      /^(?:(?:i am|i'm|i have|i hold) (?:an? )?)?(?:(?:us|u s|usa|united states) )?(?:(?:lawful )?permanent resident(?: \((?:lpr|green card)\))?|lpr|green ?card(?: holder)?(?: \((?:lpr|permanent resident)\))?)$/,
       // Not applicable in any of its words: "N/A", "Not applicable", "Does not apply" (#2721). A bare "NA" stays out: on a region
       // list it is North America.
       /^(?:n ?\/ ?a|not applicable|(?:does not|doesn't) apply)$/,
