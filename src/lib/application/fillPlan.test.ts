@@ -549,6 +549,11 @@ describe("CONFIRMATION (#692, #748, #762)", () => {
       "You applied for this role previously.",
       "Jobs you applied to",
       "If you applied for this role, check your email.",
+      // #2871: small print about other applications, not this one.
+      "Any application submitted without a cover letter will not be considered.",
+      "Each application received is reviewed by a person.",
+      "Every application submitted through an agency will be declined.",
+      "An application sent via email must include a portfolio.",
     ])
       expect(CONFIRMATION.test(t), t).toBe(false);
   });
