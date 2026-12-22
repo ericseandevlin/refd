@@ -520,14 +520,25 @@
     return levels.size === 1 ? [...levels][0] : null;
   }
 
-  /** Same as degreeOption in fillPlan.ts: the one option at the answer's degree level, on a list naming two or more levels (#2626). */
+  /**
+   * Same as degreeOption in fillPlan.ts: the one option at the answer's degree level, on a list naming two or more levels (#2626).
+   * Two options at that level pick the one of the answer's kind, arts or science: "Bachelor of Arts" is "BA" (#2815).
+   */
   function degreeOption(answer, labels) {
     const want = degreeOf(answer, true);
     if (!want) return -1;
     const levels = labels.map((l) => degreeOf(l));
     if (new Set(levels.filter(Boolean)).size < 2) return -1;
     const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
-    return hits.length === 1 ? hits[0] : -1;
+    if (hits.length === 1) return hits[0];
+    const kind = (t) => {
+      const s = norm(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");
+      const k = new Set(s.split(/[^a-z']+/).flatMap((w) => (/^(?:arts?|ba|ma|aa)$/.test(w) ? ["arts"] : /^(?:sciences?|bs|bsc|ms|msc)$/.test(w) ? ["science"] : [])));
+      return k.size === 1 ? [...k][0] : null;
+    };
+    const own = kind(answer);
+    const same = own ? hits.filter((i) => kind(labels[i]) === own) : [];
+    return same.length === 1 ? same[0] : -1;
   }
 
   /** Same as sameMeaning in fillPlan.ts: the one option that says what the answer says in other words (#2632). */

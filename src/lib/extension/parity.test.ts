@@ -346,6 +346,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same dropdown option for a degree of a kind (#2815)", () => {
+    const lists = [["BA", "BS", "MA"], ["Bachelor of Science", "Bachelor of Arts", "Master's"], ["BA", "BS", "MA", "MS", "PhD"], ["Bachelor of Arts", "Bachelor of Science", "Master of Arts", "Master of Science"], ["MA", "MS", "NY"], ["BS/BA", "BS", "MS"]];
+    const answers = ["Bachelor of Arts", "BS", "B.Sc.", "Master of Science", "MA", "Bachelor's degree", "BFA", "Bachelor of Science in Computer Science", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same dropdown option for a US time zone (#2640)", () => {
     const lists = [["Pacific Time (PT)", "Mountain Time (MT)", "Central Time (CT)", "Eastern Time (ET)"], ["PST", "CST", "EST", "AKST", "HST"], ["(GMT-05:00) Eastern Time (US & Canada)", "(GMT-08:00) Pacific Time (US & Canada)"], ["Eastern (UTC-5)", "Pacific (UTC-8)", "US/Central"], ["EST", "EDT", "PST"], ["Connecticut", "New York"]];
     const answers = ["ET", "EST", "Eastern", "Eastern Time", "Eastern Time (ET)", "America/New_York", "Pacific", "PT", "Central Standard Time", "Hawaii", "Alaska", "US/Mountain", "MT", "CT", ""];

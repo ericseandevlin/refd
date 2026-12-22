@@ -998,6 +998,24 @@ describe("pickOne: a named degree answer on options named by level (#2682)", () 
   });
 });
 
+describe("pickOne: two options at the answer's degree level pick the one of its kind (#2815)", () => {
+  it("matches arts to arts and science to science", () => {
+    expect(pickOne("Bachelor of Arts", ["BA", "BS", "MA"])).toBe(0);
+    expect(pickOne("BS", ["Bachelor of Science", "Bachelor of Arts", "Master's"])).toBe(0);
+    expect(pickOne("B.Sc.", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(1);
+    expect(pickOne("Master of Science", ["BA", "BS", "MA", "MS", "PhD"])).toBe(3);
+    expect(pickOne("MA", ["Bachelor of Arts", "Bachelor of Science", "Master of Arts", "Master of Science"])).toBe(2);
+    expect(pickOne("Bachelor of Science in Computer Science", ["BA", "BS", "MS"])).toBe(1);
+  });
+  it("still picks nothing for a plain level, a fine arts degree or a state list", () => {
+    expect(pickOne("Bachelor's degree", ["BA", "BS", "MA"])).toBe(-1);
+    expect(pickOne("Bachelor's degree", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(-1);
+    expect(pickOne("BFA", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(-1);
+    expect(pickOne("Master of Arts", ["MA", "MS", "NY"])).toBe(-1);
+    expect(pickOne("Bachelor of Arts", ["BS/BA", "BS", "MS"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a start-now answer in other words (#2632)", () => {
   it("picks the one option that says start now", () => {
     expect(pickOne("Immediately", ["ASAP", "Within 2 weeks", "Within a month"])).toBe(0);

@@ -516,7 +516,8 @@ export function degreeOf(t: string, named = false): string | null {
 /**
  * The one option at the answer's degree level, on a list that names two or more levels, or -1. "PhD" is "Doctorate (PhD)",
  * "Bachelor's degree" is "BS/BA" (#2626). A list with two options at that level ("Bachelor of Arts", "Bachelor of Science")
- * picks nothing, and a state list ("MA", "MS") is no degree list.
+ * picks the one of the answer's kind, so "Bachelor of Arts" is "BA" and "BS" is "Bachelor of Science" (#2815). A plain
+ * "Bachelor's degree" there still picks nothing, and a state list ("MA", "MS") is no degree list.
  */
 export function degreeOption(answer: string, labels: string[]): number {
   const want = degreeOf(answer, true);
@@ -524,7 +525,16 @@ export function degreeOption(answer: string, labels: string[]): number {
   const levels = labels.map((l) => degreeOf(l));
   if (new Set(levels.filter(Boolean)).size < 2) return -1;
   const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
-  return hits.length === 1 ? hits[0] : -1;
+  if (hits.length === 1) return hits[0];
+  // Arts or science, from the words or the letters: "Bachelor of Arts", "BA", "M.Sc." (#2815). "Fine arts" is neither.
+  const kind = (t: string) => {
+    const s = normChoice(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");
+    const k = new Set(s.split(/[^a-z']+/).flatMap((w) => (/^(?:arts?|ba|ma|aa)$/.test(w) ? ["arts"] : /^(?:sciences?|bs|bsc|ms|msc)$/.test(w) ? ["science"] : [])));
+    return k.size === 1 ? [...k][0] : null;
+  };
+  const own = kind(answer);
+  const same = own ? hits.filter((i) => kind(labels[i]) === own) : [];
+  return same.length === 1 ? same[0] : -1;
 }
 
 /**
