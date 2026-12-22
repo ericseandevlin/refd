@@ -455,6 +455,8 @@ function hiddenBySheet(attrs: string, vis: Visibility) {
   return vis.hidden.some((keys) => keys.every((k) => own.has(k)));
 }
 
+const CODE_BLOCK = /<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+
 /** Remove elements a human reader can't see. Only a scraper reads them, so they are never job content. */
 export function stripHidden(html: string): { html: string; hidden: string[] } {
   const hidden: string[] = [];
@@ -469,7 +471,9 @@ export function stripHidden(html: string): { html: string; hidden: string[] } {
     if (!how || (how === "white" && onDarkBackground(html, m.index, m.attrs, (sheet ??= styleSheet(html))))) continue;
     const close = closingTag(html, m.name, m.end);
     if (!close) continue;
-    const t = html.slice(m.end, close.start).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    // Script and style code is never read as words: its quoted strings ("chatbotInitScript", "?v=") are not planted
+    // words, and the trap check reports hidden text with quotes in it (#2894).
+    const t = html.slice(m.end, close.start).replace(CODE_BLOCK, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (t) hidden.push(t);
     out += `${html.slice(at, m.index)} `;
     at = close.end;
