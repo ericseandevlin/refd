@@ -1613,3 +1613,16 @@ describe("pickOne: a bare number does not start a decimal or thousands option (#
     expect(pickOne("5", ["Less than 5", "5+", "10+"])).toBe(1);
   });
 });
+
+describe("pickOne: a Yes or No option beats a bare Accept or Decline (#2881)", () => {
+  it("picks the option that starts with the answer", () => {
+    expect(pickOne("No", ["Yes, I will require sponsorship", "No, I will not require sponsorship", "Decline"])).toBe(1);
+    expect(pickOne("Yes", ["Yes, I am willing to relocate", "No", "Accept"])).toBe(0);
+  });
+  it("still reads Decline, Accept, Y and N when no option starts with the answer", () => {
+    expect(pickOne("No", ["Accept", "Decline"])).toBe(1);
+    expect(pickOne("Yes", ["I agree", "I disagree"])).toBe(0);
+    expect(pickOne("No", ["Y", "N"])).toBe(1);
+    expect(pickOne("No", ["None of the above", "N"])).toBe(1);
+  });
+});

@@ -687,13 +687,15 @@
     if (exact >= 0) return exact;
     // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
     // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
+    // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).
     const yn =
-      a === "yes" || a === "no"
+      (a === "yes" || a === "no") && !labels.some((l) => startsWord(a, norm(l)))
         ? labels.findIndex((l) => (a === "yes" ? /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/ : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/).test(norm(l)))
         : -1;
     if (yn >= 0) return yn;
-    // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650). Same rule as consentOption in fillPlan.ts.
-    const consent = consentOption(answer, labels);
+    // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650), but not over "Yes, I am willing" (#2881).
+    // Same rule as consentOption in fillPlan.ts.
+    const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
     if (consent >= 0) return consent;
     // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
     const place = placeOf(answer);

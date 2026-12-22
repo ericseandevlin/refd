@@ -279,6 +279,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same option for Yes or No beside a bare Accept or Decline (#2881)", () => {
+    const lists = [["Yes, I will require sponsorship", "No, I will not require sponsorship", "Decline"], ["Yes, I am willing to relocate", "No", "Accept"], ["Accept", "Decline"], ["Y", "N"], ["None of the above", "N"]];
+    const answers = ["Yes", "No", "Decline", "Accept", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same dropdown option for not applicable in other words (#2721)", () => {
     const lists = [["N/A", "Yes", "No"], ["Yes", "No", "Not applicable"], ["NA", "EMEA", "APAC"], ["Not applicable", "Does not apply", "Yes"], ["N / A", "Yes"]];
     const answers = ["Not applicable", "N/A", "n/a", "Does not apply", "Doesn't apply", "Not Applicable.", "NA", "No", ""];

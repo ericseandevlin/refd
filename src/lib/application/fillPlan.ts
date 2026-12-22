@@ -591,10 +591,11 @@ export function pickOne(answer: string, labels: string[]): number {
   if (exact >= 0) return exact;
   // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
   // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
-  const yn = a === "yes" || a === "no" ? labels.findIndex((l) => (a === "yes" ? YES_WORD : NO_WORD).test(norm(l))) : -1;
+  // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).
+  const yn = (a === "yes" || a === "no") && !labels.some((l) => startsWord(a, norm(l))) ? labels.findIndex((l) => (a === "yes" ? YES_WORD : NO_WORD).test(norm(l))) : -1;
   if (yn >= 0) return yn;
-  // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650).
-  const consent = consentOption(answer, labels);
+  // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650), but not over "Yes, I am willing" (#2881).
+  const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
   if (consent >= 0) return consent;
   // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
   const place = placeOf(answer);
