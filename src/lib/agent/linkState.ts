@@ -287,7 +287,10 @@ function saysClosed(r: RegExp, text: string) {
     const before = text.slice(0, m.index + (/^[.!?:;\n\s]*/.exec(m[0])?.[0].length ?? 0));
     const sentence = before.slice(lastOf(before, [".", "!", "?", "\n", ";"]) + 1);
     const clause = sentence.slice(lastOf(sentence, [",", ":"]) + 1);
-    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(text.slice(m.index + m[0].length)) || REOPENED.test(text.slice(m.index + m[0].length))) continue;
+    // The text after starts at the phrase's own end: many patterns take the full stop or line break with them, and the
+    // next sentence ("... no longer exists. If you are interested ...") then read as a condition on it (#2873).
+    const after = text.slice(m.index + m[0].replace(/[\s.!?]+$/, "").length);
+    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after)) continue;
     if (!CONDITION.test(sentence) && !NEAR_CONDITION.test(clause)) return true;
   }
   return false;

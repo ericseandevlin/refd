@@ -859,6 +859,18 @@ describe("classifyPage: a closed line with no full stop, then a new sentence (#1
   });
 });
 
+describe("classifyPage: a closed notice that takes its own full stop, then an If or When sentence (#2873)", () => {
+  it.each([
+    "This job no longer exists. If you are interested in other roles, visit our careers page.",
+    "This page cannot be found. If you typed the address, check the spelling.",
+    "Sorry, we couldn't find the job you were looking for. When new roles open, they show up here.",
+    "Position filled\nIf you are interested in other roles, see our careers page.",
+    "This job no longer exists. Similar roles are now open.",
+  ])("closes %j", (text) => {
+    expect(classifyPage(200, `TITLE: Product Designer | Acme\nTEXT:\n${text}`).state).toBe("gone");
+  });
+});
+
 describe("classifyPage: unavailable, not accepting new applications, and one-line banners (#1800)", () => {
   it.each([
     "This job is unavailable",
