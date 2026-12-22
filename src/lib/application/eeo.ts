@@ -113,8 +113,9 @@ const SYNONYMS: Record<string, RegExp> = {
   Man: /^(cis(gender)?[\s-]*)?(m[ae]n|male)\b|^\s*m\.?\s*$/i,
   "Non-binary": /non.?binary|genderqueer/i,
   "Heterosexual or straight": /heterosexual|straight/i,
-  Gay: /^gay\b/i,
-  Lesbian: /lesbian/i,
+  // An older form's "Homosexual" is the answer for both (#2915).
+  Gay: /^gay\b|^\s*homosexual\b/i,
+  Lesbian: /lesbian|^\s*homosexual\b/i,
   // A bare "Bi" too, the whole option only (#2822).
   "Bisexual or pansexual": /bisexual|pansexual|^\s*bi\s*$/i,
   Queer: /^queer\b/i,

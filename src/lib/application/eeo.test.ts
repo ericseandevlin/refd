@@ -658,3 +658,18 @@ describe("transgender No on 'Not transgender' or 'Cisgender', and a bare 'Bi' (#
     expect(matchOption("Bisexual or pansexual", ["Straight", "Biracial"])).toBeNull();
   });
 });
+
+describe("'Gay' and 'Lesbian' on an older form's 'Homosexual' (#2915)", () => {
+  const options = ["Heterosexual", "Homosexual", "Bisexual", "I don't wish to answer"];
+  it("picks Homosexual for Gay and for Lesbian", () => {
+    expect(matchOption("Gay", options)).toBe("Homosexual");
+    expect(matchOption("Lesbian", options)).toBe("Homosexual");
+    expect(matchOption("Gay", ["Homosexual", "Heterosexual"])).toBe("Homosexual");
+  });
+  it("keeps Heterosexual or straight off Homosexual, and Gay on a Gay option when one is listed", () => {
+    expect(matchOption("Heterosexual or straight", options)).toBe("Heterosexual");
+    expect(matchOption("Heterosexual or straight", ["Homosexual", "Bisexual"])).toBeNull();
+    expect(matchOption("Gay", ["Gay", "Lesbian", "Straight"])).toBe("Gay");
+    expect(matchOption("Lesbian", ["Gay", "Lesbian", "Straight"])).toBe("Lesbian");
+  });
+});
