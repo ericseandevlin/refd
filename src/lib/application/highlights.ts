@@ -11,8 +11,9 @@ import { parseDraft, span, type Span } from "./resumeLayout";
 /**
  * One role (or title under an employer) the master resume carries, with its date span when it has one. `employer`
  * marks a company heading with titles under it (#137): its dates count, but its text is a company, not a title (#2859).
+ * `sub` marks a title under such a heading: part of that employer's stint, not a stint of its own (#2863).
  */
-type Role = { title: string; at: Span | null; employer?: boolean };
+type Role = { title: string; at: Span | null; employer?: boolean; sub?: boolean };
 
 /** Words that name seniority or shape, not the work: "Senior" alone never makes two titles the same job. */
 const TITLE_STOP = new Set(["senior", "junior", "staff", "principal", "lead", "associate", "assistant", "deputy", "head", "chief", "sr", "jr", "ii", "iii", "level", "role", "team", "member", "fulltime", "parttime", "contract", "freelance"]);
@@ -57,7 +58,8 @@ export function rolesOf(master: string): Role[] {
     if (b.t === "section") return ((school = NOT_WORK.test(b.text)), []);
     if (school) return [];
     const role: Role = { title: b.text.split(",")[0]!.trim(), at: span(b.right) };
-    return [b.t === "role" && heads[i + 1]?.t === "subrole" ? { ...role, employer: true } : role];
+    if (b.t === "subrole") return [{ ...role, sub: true }];
+    return [heads[i + 1]?.t === "subrole" ? { ...role, employer: true } : role];
   });
 }
 
@@ -79,8 +81,23 @@ export function careerShape(master: string, now = new Date().getFullYear() * MON
   const titled = dated.filter((r) => !r.employer);
   const latest = titled.length ? titled.reduce((a, b) => (b.at.e > a.at.e ? b : a)) : null;
   const latestTitle = latest?.title ?? roles.find((r) => !r.employer)?.title ?? null;
-  // A short recent stint: under a year, and it ended within the last four years.
-  const shortStints = dated.some((r) => r.at.e !== Infinity && now - r.at.e <= 4 * MONTH && r.at.e - r.at.s < MONTH);
+  // A short recent stint: under a year, and it ended within the last four years. A stint is a job at one employer, so
+  // a promotion is not a short job: titles under an employer count through its span, or theirs together when the
+  // heading has no dates (#2863).
+  const stints: Span[] = [];
+  let open: { s: number; e: number } | null = null;
+  for (const r of roles) {
+    if (r.sub && open) {
+      if (r.at) open = { s: Math.min(open.s, r.at.s), e: Math.max(open.e, r.at.e) };
+      continue;
+    }
+    if (open && Number.isFinite(open.s)) stints.push({ ...open, from: "", to: "" });
+    open = null;
+    if (r.employer) open = r.at ? { s: r.at.s, e: r.at.e } : { s: Infinity, e: -Infinity };
+    else if (r.at && !r.sub) stints.push(r.at);
+  }
+  if (open && Number.isFinite(open.s)) stints.push({ ...open, from: "", to: "" });
+  const shortStints = stints.some((x) => x.e !== Infinity && now - x.e <= 4 * MONTH && x.e - x.s < MONTH);
   // A recent gap: over nine months with no role at all, between two stretches of work, ending within five years. Roles
   // are merged into the stretches they cover first, so the current role counts and an overlapping role fills a gap (#2860).
   const stretches: { s: number; e: number }[] = [];

@@ -119,6 +119,19 @@ describe("career shape from the master resume", () => {
     expect(careerShape(md).years).toBe(Math.round((today - (2020 * 12 + 1)) / 12));
   });
 
+  it("reads a promotion inside one company as one stint, not a short job (#2863)", () => {
+    const promoted = ["# A", "## Experience", "### Acme | Jan 2024 – Present", "#### Senior Designer | Dec 2024 – Present", "#### Designer | Jan 2024 – Nov 2024"].join("\n");
+    expect(careerShape(promoted, 2026 * 12 + 12).shortStints).toBe(false);
+    // The heading has no dates: its titles together are the stint.
+    const undated = ["# A", "## Experience", "### Acme", "#### Senior Designer | Dec 2024 – Dec 2025", "#### Designer | Jan 2024 – Nov 2024"].join("\n");
+    expect(careerShape(undated, 2026 * 12 + 12).shortStints).toBe(false);
+    // A short job at one employer is still short, titles or not.
+    const short = ["# A", "## Experience", "### Beta | Jan 2025 – Present", "#### Designer | Jan 2025 – Present", "### Acme | Feb 2024 – Nov 2024", "#### Lead | Jun 2024 – Nov 2024", "#### Designer | Feb 2024 – May 2024"].join("\n");
+    expect(careerShape(short, 2026 * 12 + 12).shortStints).toBe(true);
+    // Same field, different work, three years at one company: nothing calls for Highlights.
+    expect(suggestHighlights(promoted.replace("Senior Designer", "Senior Product Designer"), "Product Manager", rows(5)).suggested).toBe(false);
+  });
+
   it("tells the same job, the same field and a field change apart", () => {
     // Same job: one title's work words all sit in the other's.
     expect(sameKindOfJob("Senior Product Designer", "Lead Product Designer")).toBe(true);
