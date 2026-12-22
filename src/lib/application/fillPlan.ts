@@ -375,6 +375,20 @@ const SAME_MEANING: RegExp[] = [
   // "LPR", "Green card", "Green card holder", "I am a green card holder" (#2843). Whole only, so "U.S. Citizen or Permanent
   // Resident" and "Permanent" (#2745) stay out.
   /^(?:(?:i am|i'm|i have|i hold) (?:an? )?)?(?:(?:us|u s|usa|united states) )?(?:(?:lawful )?permanent resident(?: \((?:lpr|green card)\))?|lpr|green ?card(?: holder)?(?: \((?:lpr|permanent resident)\))?)$/,
+  // A month written long or short: "January" is "Jan", "September" is "Sep" or "Sept" (#2845). Whole only, so "March 2024"
+  // and "Mar - Apr" are left to the other rules.
+  /^(?:january|jan)$/,
+  /^(?:february|feb)$/,
+  /^(?:march|mar)$/,
+  /^(?:april|apr)$/,
+  /^(?:may|may)$/,
+  /^(?:june|jun)$/,
+  /^(?:july|jul)$/,
+  /^(?:august|aug)$/,
+  /^(?:september|sep|sept)$/,
+  /^(?:october|oct)$/,
+  /^(?:november|nov)$/,
+  /^(?:december|dec)$/,
   // Not applicable in any of its words: "N/A", "Not applicable", "Does not apply" (#2721). A bare "NA" stays out: on a region
   // list it is North America.
   /^(?:n ?\/ ?a|not applicable|(?:does not|doesn't) apply)$/,
@@ -395,7 +409,7 @@ const isContract = (t: string) => CONTRACT.test(normChoice(t).replace(/[.!]/g, "
 /**
  * The one option that says what the answer says in other words, or -1: "Immediately" is "ASAP" or "Available immediately"
  * (#2632), "Remote" is "Fully remote" and "On-site" is "In office" (#2633), "ET" is "Eastern Time" (#2640), "Prefer not to say" is
- * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843). Whole
+ * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843), "January" is "Jan" (#2845). Whole
  * answer and whole option only, and only one option may say it.
  */
 export function sameMeaning(answer: string, labels: string[]): number {

@@ -572,6 +572,20 @@
       // "LPR", "Green card", "Green card holder", "I am a green card holder" (#2843). Whole only, so "U.S. Citizen or Permanent
       // Resident" and "Permanent" (#2745) stay out.
       /^(?:(?:i am|i'm|i have|i hold) (?:an? )?)?(?:(?:us|u s|usa|united states) )?(?:(?:lawful )?permanent resident(?: \((?:lpr|green card)\))?|lpr|green ?card(?: holder)?(?: \((?:lpr|permanent resident)\))?)$/,
+      // A month written long or short: "January" is "Jan", "September" is "Sep" or "Sept" (#2845). Whole only, so "March 2024"
+      // and "Mar - Apr" are left to the other rules.
+      /^(?:january|jan)$/,
+      /^(?:february|feb)$/,
+      /^(?:march|mar)$/,
+      /^(?:april|apr)$/,
+      /^(?:may|may)$/,
+      /^(?:june|jun)$/,
+      /^(?:july|jul)$/,
+      /^(?:august|aug)$/,
+      /^(?:september|sep|sept)$/,
+      /^(?:october|oct)$/,
+      /^(?:november|nov)$/,
+      /^(?:december|dec)$/,
       // Not applicable in any of its words: "N/A", "Not applicable", "Does not apply" (#2721). A bare "NA" stays out: on a region
       // list it is North America.
       /^(?:n ?\/ ?a|not applicable|(?:does not|doesn't) apply)$/,

@@ -1563,6 +1563,25 @@ describe("pickOne: a green card and permanent residence in any of their words (#
   });
 });
 
+describe("pickOne: a month written long or short (#2845)", () => {
+  const short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const long = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  it("picks the option written the other way", () => {
+    expect(pickOne("January", short)).toBe(0);
+    expect(pickOne("Sept", long)).toBe(8);
+    expect(pickOne("Sept.", short)).toBe(8);
+    expect(pickOne("dec", ["Select month", ...long])).toBe(12);
+    expect(pickOne("March", ["Month", ...short])).toBe(3);
+    expect(sameOption("October", short)).toBe("Oct");
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("March 2024", short)).toBe(-1);
+    expect(sameMeaning("Jan", ["Jan", "January"])).toBe(-1);
+    expect(sameMeaning("Marketing", short)).toBe(-1);
+    expect(pickOne("May", long)).toBe(4);
+  });
+});
+
 describe("pickOne: a title word short or long (#2744)", () => {
   it("picks the option written the other way", () => {
     expect(pickOne("VP", ["Manager", "Director", "Vice President", "C-level"])).toBe(2);
