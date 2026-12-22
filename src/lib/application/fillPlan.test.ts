@@ -1060,6 +1060,19 @@ describe("pickOne: a work mode in other words (#2633)", () => {
   });
 });
 
+describe("pickOne: an old name in an option's brackets (#2818)", () => {
+  it("picks the option that names the answer as its former name", () => {
+    expect(pickOne("Twitter", ["LinkedIn", "X (formerly Twitter)", "Indeed"])).toBe(1);
+    expect(pickOne("Twitter", ["LinkedIn", "X (Formerly known as Twitter)"])).toBe(1);
+    expect(pickOne("Facebook", ["Meta (previously Facebook)", "Instagram"])).toBe(0);
+    expect(pickOne("Facebook", ["Meta (f.k.a. Facebook)", "Instagram"])).toBe(0);
+    expect(pickOne("Hired", ["LinkedIn", "Vettery (aka Hired)"])).toBe(1);
+  });
+  it("still picks nothing when two options name it", () => {
+    expect(pickOne("Twitter", ["X (formerly Twitter)", "Social media (Twitter, Facebook)"])).toBe(-1);
+  });
+});
+
 describe("pickOne: an answer listed in an option's parentheses (#2634)", () => {
   it("picks the one option that lists the answer", () => {
     expect(pickOne("LinkedIn", ["Job board (LinkedIn, Indeed, etc.)", "Referral", "Company website"])).toBe(0);

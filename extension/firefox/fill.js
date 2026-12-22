@@ -624,7 +624,7 @@
     if (a.length < 3 || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
     const items = (l) =>
       [...norm(l).matchAll(/\(([^()]*)\)/g)]
-        .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
+        .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like|(?:formerly|previously)(?: known as| called)?|f\.?k\.?a\.?|a\.?k\.?a\.?|also known as)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
         .map((t) => t.replace(/\b(?:etc|and more|and others)\.?$/, "").replace(/\.+$/, "").trim())
         .filter(Boolean);
     // Each side of a short "or" too: "Fluent" is "Native or fluent" (#2762).
