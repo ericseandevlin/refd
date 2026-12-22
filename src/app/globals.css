@@ -135,6 +135,10 @@ a[style*="border-radius"]:active { box-shadow: inset 0 0 0 999px rgb(128 120 108
   .setup-tile { padding: 16px 0; border-radius: 0; background: transparent; border-top: 1px solid rgba(255, 255, 255, 0.12); }
   .setup-tile.now { padding: 16px 14px; margin: 8px -14px; border-radius: 12px; border-top-color: transparent; }
   .setup-tile.now + .setup-tile { border-top-color: transparent; }
+  /* Tab rows fade at the right edge, so it shows that they scroll (Eric, 2026-12-20, ERI-3462). The room after the last
+     tab lets it scroll clear of the fade. */
+  .tab-fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .tab-fade::after { content: ""; flex: none; width: 24px; }
   .page-pad, .page-pad.settings { padding: 24px 16px 40px; }
   .set-grid { grid-template-columns: minmax(0, 1fr); }
 }

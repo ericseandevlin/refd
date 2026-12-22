@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Finished } from "./SearchPanel";
+import { Finished, showsAgain } from "./SearchPanel";
 import type { RunInfo } from "@/lib/types";
 
 const run = (over: Partial<RunInfo>): RunInfo => ({
@@ -37,5 +37,14 @@ describe("Finished (walkthrough 2026-12-13)", () => {
 
   it("announces nothing when it worked", () => {
     expect(html(run({ trigger: "manual", status: "done", error: null, added: 2 }))).not.toContain('role="alert"');
+  });
+});
+
+describe("showsAgain (ERI-3562)", () => {
+  it("shows a link's result once, and a search's every time", () => {
+    expect(showsAgain({ id: "r1", trigger: "url" }, "")).toBe(true);
+    expect(showsAgain({ id: "r1", trigger: "url" }, "r1")).toBe(false);
+    expect(showsAgain({ id: "r2", trigger: "url" }, "r1")).toBe(true);
+    expect(showsAgain({ id: "r1", trigger: "manual" }, "r1")).toBe(true);
   });
 });

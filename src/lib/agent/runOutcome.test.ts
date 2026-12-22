@@ -156,3 +156,12 @@ describe("linkFailure (walkthrough 12-17)", () => {
     expect(linkFailure(null)).toBe("Something went wrong.");
   });
 });
+
+describe("roles in another country (ERI-3562)", () => {
+  it("says they were left off, never that they are on the board", () => {
+    const t = { postings: 3, known: 0, dealbreaker: 0, belowFloor: 0, offLocation: 0, added: 0, otherCountry: 3 };
+    expect(dropLine(t)).toBe("Of the job posts: 3 in another country.");
+    expect(doneStep(t)).toContain("3 in another country");
+    expect(doneStep(t)).not.toContain("already on your board");
+  });
+});

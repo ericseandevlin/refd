@@ -72,7 +72,7 @@ export function buildTips(
   }
   // known also counts results skipped unread because they're on the board (#1125), so "most" is out of
   // everything the run matched, not just the pages it read (#1261).
-  const matched = t.known + t.added + t.dealbreaker + t.belowFloor;
+  const matched = t.known + t.added + t.dealbreaker + t.belowFloor + (t.otherCountry ?? 0);
   if (t.known >= Math.max(2, matched / 2)) {
     tips.push({ text: `Most of what matched is already on your board. New ${kind.noun.many} show up as they're posted.` });
   }

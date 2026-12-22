@@ -52,6 +52,16 @@ type Bul = { line: number; role: number; text: string; src: number };
 
 const short = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}…` : s);
 
+/**
+ * A note that only says how the page was laid out: "I placed the two titles under one company heading", "I used 'Senior
+ * Accountant' as the headline". Eric, 2026-12-20 (ERI-3462): drop them; real warnings stay, so any note with a doubt, a
+ * clash, something left out or something taken from LinkedIn is kept.
+ */
+export function layoutNote(note: string): boolean {
+  if (!/^I(?:'ve| have)? (?:placed|gave|put|split|took|used|listed|grouped|kept|set|treated|formatted|combined|joined)\b/i.test(note.trim())) return false;
+  return !/\b(?:could|may|might|either|not sure|unsure|uncertain|unclear|unplaced|undated|missing|conflicts?|differs?|different|guess(?:ed)?|assum\w+|linkedin|left out|dropped|no dates?|overlap\w*)\b|\b(?:can|could|did|does|do|was|is)(?:n't| not)\b/i.test(note);
+}
+
 export function finishMaster(raw: string, source: string): { md: string; uncertain: string[] } {
   const md = humanize(raw.trim());
   const { lines: src, lineOf } = index(source);

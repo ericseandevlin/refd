@@ -333,6 +333,8 @@ const Scored = z.object({
   reasons_gap: z.array(z.string()).describe("Up to 3 short, specific reasons it may not fit. Each one counts against the fit; never something the posting does not ask for (#1662)"),
   location_fit: z.boolean().describe("True if location and work mode fit the stated preferences (or none were given)"),
   dealbreaker: z.boolean().describe("True only if it clearly hits something the candidate ruled out"),
+  // Optional so the search agent's older answers still read (ERI-3562).
+  other_country: z.boolean().optional().describe("True only if the job must be done from a country other than the one the candidate lives or wants to work in, and they never said they would move there. False for a remote role they can do from their own country, and whenever either country is not clear"),
 });
 export const ScoredList = z.object({ finds: z.array(Scored) });
 /** currency: set only when the page's own pay read found a currency other than USD (#1095). */
@@ -786,6 +788,13 @@ export async function save(ctx: Context, finds: ScoredT[], via: "agent" | "manua
     );
     if (!ruled) {
       t.dealbreaker++;
+      cut.set(key, { title: f.title, sourceUrl: f.url, location: f.location });
+      continue;
+    }
+    // A role in another country is left off, unless they said they would move there (Eric, 2026-12-20, ERI-3562). Another
+    // city in their own country stays, marked down. A link the person adds still goes on.
+    if (f.other_country === true && via !== "manual") {
+      t.otherCountry = (t.otherCountry ?? 0) + 1;
       cut.set(key, { title: f.title, sourceUrl: f.url, location: f.location });
       continue;
     }

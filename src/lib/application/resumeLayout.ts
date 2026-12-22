@@ -89,7 +89,25 @@ export function parseDraft(md: string): Block[] {
     else out.push({ t: "text", text: strip(line) });
   }
   if (!seenSection) out.push(...orderHeader(header));
-  return datesOnce(out);
+  return headlineOnce(datesOnce(out));
+}
+
+const plainWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * A line under the name that is only the start of the summary goes: the resume said it twice, one above the other (Eric,
+ * 2026-12-20, ERI-3462). A short title ("Senior Accountant") stays, also when the summary starts with it.
+ */
+function headlineOnce(blocks: Block[]): Block[] {
+  const at = blocks.findIndex((b) => b.t === "section" && SUMMARY_HEADING.test(b.text));
+  if (at < 0) return blocks;
+  const end = blocks.findIndex((b, i) => i > at && b.t === "section");
+  const summary = plainWords(blocks.slice(at + 1, end < 0 ? undefined : end).map((b) => ("text" in b ? b.text : "")).join(" "));
+  return blocks.filter((b) => {
+    if (b.t !== "headline") return true;
+    const h = plainWords(b.text);
+    return h.split(" ").length < 6 || !summary.startsWith(h);
+  });
 }
 
 const sameSpan = (a?: string, b?: string) => !!a && !!b && a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();

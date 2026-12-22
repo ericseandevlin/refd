@@ -52,7 +52,7 @@ export function ProfileTabs() {
     // Drawn as tabs, not pills: one baseline, the open page underlined (#277).
     // Phone only: on desktop the sidebar lists the same pages (#1531).
     <div className="mob-only">
-    <div ref={row} role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
+    <div ref={row} className="tab-fade" role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
       {tabs.map(([href, label]) => {
         const on = path === href;
         return (

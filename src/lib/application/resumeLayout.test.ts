@@ -456,3 +456,13 @@ describe("span: the date forms the master rebuild keeps (#2883)", () => {
     expect(out.indexOf("Designer, New")).toBeLessThan(out.indexOf("Designer, Old"));
   });
 });
+
+describe("a headline that repeats the summary (ERI-3462)", () => {
+  const md = (headline: string) => `# Ana Ruiz\n${headline}\nana@example.com\n\n## Summary\nSenior accountant with 8 years in nonprofit accounting. Runs month-end close.\n\n## Experience\n### Clinic | 2022 - Present`;
+  it("goes when it is the start of the summary", () => {
+    expect(parseDraft(md("Senior accountant with 8 years in nonprofit accounting.")).some((b) => b.t === "headline")).toBe(false);
+  });
+  it("stays when it is a title or says something else", () => {
+    for (const h of ["Senior accountant", "Senior Accountant, CPA, nonprofit close and grants"]) expect(parseDraft(md(h)).find((b) => b.t === "headline")).toMatchObject({ text: h });
+  });
+});
