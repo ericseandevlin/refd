@@ -177,8 +177,9 @@ try {
     const firstFind = page.locator('[role="row"]').nth(1).getByRole("button", { name: /^(?!(?:Pin|Unpin|Archive|Restore): ).* at / }).first();
     if (await firstFind.count()) {
       await firstFind.click();
-      await page.getByRole("dialog").first().waitFor();
-      await snap("A find, opened", { status: 200, scope: '[role="dialog"]' });
+      // The detail is the slide-in dialog, or the pane docked beside the list on wide screens (#1331).
+      await page.locator('[role="dialog"], [data-find-pane]').first().waitFor();
+      await snap("A find, opened", { status: 200, scope: '[role="dialog"], [data-find-pane]' });
       await page.keyboard.press("Escape");
     } else findings.push({ kind: "dead-end", step: "Board", url: base + "/finds", detail: "The board has no find to open." });
 
