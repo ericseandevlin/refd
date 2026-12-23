@@ -273,7 +273,7 @@ export function Drawer({
           </div>
         </div>
         {state.user.autoApply && !f.archived && (
-          <div style={{ padding: "14px 26px 0", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ padding: "14px 26px", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             {f.application ? (
               (() => {
                 const st = applicationLabel(f.application.status, f.application.queuedBy);
