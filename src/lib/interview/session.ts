@@ -11,7 +11,7 @@ import { getActiveSearch } from "@/lib/searches";
 import type { FactKind, TurnOutcome } from "@/lib/db/schema";
 import { closedTopics, isClosedTopic, presumesWork, readsGapAsAsk, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
 import { backKeywords, declineKeywords, keywordQuestion, keywordsBacked, missingKeywords, storyQuestion, termsOf } from "./keywords";
-import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, topicKey, withPlace } from "./rules";
+import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, roleNotName, topicKey, withPlace } from "./rules";
 import { isAnswered, readSetupAnswer, setupFact, setupQuestionText, SETUP_WHY } from "./setup";
 import { BRAND } from "@/lib/brand";
 
@@ -181,7 +181,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     // A follow-up shows the model the earlier answers too; a fact it says again is not saved twice.
     const seen = new Set((await db.select({ text: schema.profileFacts.text }).from(schema.profileFacts).where(eq(schema.profileFacts.userId, userId))).map((f) => factKey(f.text)));
     const shareable: string[] = [];
-    for (const f of withPlace(out.facts)) {
+    for (const f of withPlace(out.facts.map((x) => ({ ...x, text: roleNotName(x.text) })))) {
       const key = factKey(f.text);
       if (!key || seen.has(key)) continue;
       seen.add(key);

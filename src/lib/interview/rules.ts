@@ -29,6 +29,18 @@ export function lockReason(text: string, kind: FactKind, f: FactFlags = {}): str
   return null;
 }
 
+const PERSON_ROLE = "manager|boss|supervisor|coworker|co-worker|colleague|teammate|mentor|director|foreman|principal|assistant|intern";
+const NAME = "(?:\\p{Lu}['\u2019])?\\p{Lu}\\p{Ll}+(?:[-'\u2019]\\p{Lu}\\p{Ll}+)*";
+// "my manager Monday" is a day, not a person.
+const NOT_NAME = "(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\\b|(?:January|February|March|April|May|June|July|August|September|October|November|December)\\b)";
+const ROLE_THEN_NAME = new RegExp(`\\b((?:[Mm]y|[Oo]ur) (?:[a-z][a-z-]* ){0,2}(?:${PERSON_ROLE})) ${NOT_NAME}${NAME}(?: ${NOT_NAME}${NAME})?(?![\\p{L}\\p{N}])`, "gu");
+
+/**
+ * People are stored by role, never by name (#2923): "my manager Dale" becomes "my manager". The prompt says so too, and
+ * that did not hold. Only a name right after "my" or "our" and a role goes, so a company or a tool is never cut.
+ */
+export const roleNotName = (text: string) => text.replace(ROLE_THEN_NAME, "$1");
+
 /** A topic as a key: lower case, plain words, so "F&B programs" and "f&b  programs" are one topic. */
 export const topicKey = (t: string) =>
   t
