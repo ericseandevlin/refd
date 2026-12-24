@@ -116,8 +116,9 @@ export function keepPresent(master: string, draft: string, now = new Date()): st
         : (starts.find((o) => o.name === name) ?? (ended.length ? undefined : starts[0]));
       // The last dash or word between the two dates: "2021 – Dec 2026", "2021 to Dec 2026" (#2263). A hyphen inside an ISO
       // date ("2026-12") is part of the date, not the dash between two (#2431).
-      // Nor is one inside a month and year: "Sep-2019 – Dec-2026" (#2462).
-      const sep = [...m[2].matchAll(/\s*(?:[–—]|(?<!\b(?:19|20)\d\d|[a-z])-|(?<![a-z])-(?!\d{1,2}\b)|\b(?:to|through|thru|until|till)\b)\s*/gi)].at(-1);
+      // Nor is one inside a month and year: "Sep-2019 – Dec-2026" (#2462). A hyphen between a year and "12/2026" is the
+      // dash: "03/2021-12/2026" (#2951).
+      const sep = [...m[2].matchAll(/\s*(?:[–—]|(?<!\b(?:19|20)\d\d|[a-z])-|(?<![a-z])-(?!\d{1,2}\b)|(?<=\b(?:19|20)\d\d)-(?=\d{1,2}\/(?:19|20)?\d\d\b)|\b(?:to|through|thru|until|till)\b)\s*/gi)].at(-1);
       if (!hit || !sep) return l;
       // A word that brings its own "to" ("to Present", "till date") takes the place of a "to" between the dates, and after a
       // dash goes without it: "Sep 2019 to Present", not "to to Present"; "2019 – date" (#2462).

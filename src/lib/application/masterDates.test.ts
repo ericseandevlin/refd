@@ -224,6 +224,14 @@ describe("keepPresent (walkthrough 12-08)", () => {
     expect(keepPresent("### Acme | NYC | 2021 - present", "### Acme | NYC | 2021-2026", dec)).toBe("### Acme | NYC | 2021-present");
   });
 
+  it("puts present back after a tight hyphen before a month/year end (#2951)", () => {
+    const dec = new Date("2026-12-08T12:00:00Z");
+    const m = "### Acme | NYC | 03/2021 – Present";
+    expect(keepPresent(m, "### Acme | NYC | 03/2021-12/2026", dec)).toBe("### Acme | NYC | 03/2021-Present");
+    expect(keepPresent(m, "### Acme | NYC | 3/2021-12/2026", dec)).toBe("### Acme | NYC | 3/2021-Present");
+    expect(keepPresent(m, "### Acme | NYC | 03/2021-11/2026", dec)).toBe("### Acme | NYC | 03/2021-11/2026");
+  });
+
   it("puts present back when the draft writes the dates with a word between them (#2263)", () => {
     expect(keepPresent(master, "#### Senior Litigation Paralegal | 2021 to Dec 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 to present");
     expect(keepPresent(master, "#### Senior Litigation Paralegal | 2021 through December 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 through present");
