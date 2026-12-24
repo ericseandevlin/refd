@@ -442,6 +442,17 @@ describe("runFill (#385)", () => {
     expect(numberIn("Since 2016", "", now)).toBe("2016");
   });
 
+  it('reads "No experience" as 0 on a years or months of experience question (#2973)', () => {
+    const answers = ["No experience", "No professional experience", "None", "None yet", "none.", "I don't have any", "I don't have any experience yet", "Not yet", "Never"];
+    for (const p of ["How many years of experience do you have with Go?", "Years of experience", "Experience (months)", "How many years have you used Figma?"])
+      expect(answers.map((t) => numberIn(t, p)), p).toEqual(answers.map(() => "0"));
+    // Not a count of experience, or not the whole answer: as before.
+    expect(numberIn("None", "Expected salary")).toBe("");
+    expect(numberIn("None", "Graduation year")).toBe("");
+    expect(numberIn("No experience with Go, but 5 years with Rust", "Years of experience with Go")).toBe("5");
+    expect(numberIn("Zero", "Years of experience")).toBe("0");
+  });
+
   it("reads a closed range of years as end minus start, not to today (#2319)", () => {
     const years = "How many years of experience do you have with React?";
     const now = new Date(2026, 11, 10);

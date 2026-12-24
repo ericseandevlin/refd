@@ -815,6 +815,8 @@
     if (/^\W*(?:less than|under|fewer than|below)\s+(?:1|one|an?)\s+(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i.test(String(t || ""))) return "";
     // No notice is 0 on a notice or start question: same as the worker (#2718).
     if (/\bnotice\b|\bhow soon\b|\bwhen (?:can|could) you (?:start|join|begin)\b/i.test(prompt) && /^\W*(?:immediate(?:ly)?(?: available| start)?|asap|a\.s\.a\.p\.?|as soon as possible|right away|now|none|zero|no notice(?: period| required| needed)?|available (?:immediately|now|right away)|(?:i )?(?:can )?start (?:immediately|now|right away))\W*$/i.test(String(t || ""))) return "0";
+    // No experience is 0 on a question that asks how long they have worked with something: same as the worker (#2973).
+    if (/\b(?:years?|yrs?|months?)\b.*\b(?:experience|worked|working|used|using)\b|\bexperience\b.*\b(?:years?|yrs?|months?)\b/i.test(prompt) && !/\b(?:what|which) year\b|\byear (?:of (?:birth|graduation|completion)|you (?:graduated|were born|finished|completed|started))\b|\b(?:graduation|grad|birth|completion|start|starting|degree|class) year\b/i.test(prompt) && /^\W*(?:none(?: yet| so far)?|no(?: professional| direct| prior| hands[- ]on| relevant| formal| real| work)? experience(?: yet| so far)?|no years|not any|not yet|never|i (?:do not|don't|have not|haven't) (?:have )?any(?: experience)?(?: yet)?)\W*$/i.test(String(t || ""))) return "0";
     if (!numberAnswer(t)) t = String(t || "").replace(/(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week)( and an? half)?\b/i, (_, u, half) => `${half ? "1.5" : "1"} ${u}`);
     const n = numberAnswer(t);
     const unitOf = (s) => {
