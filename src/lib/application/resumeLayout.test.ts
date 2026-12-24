@@ -46,6 +46,18 @@ describe("parseDraft", () => {
     expect(splitRole("Designer, Coach")).toEqual({ text: "Designer, Coach" });
   });
 
+  it("takes the mark before the dates off the role line (#2921)", () => {
+    expect(splitRole("Designer, Acme, New York, NY · Mar 2018 – Dec 2019")).toEqual({ text: "Designer, Acme, New York, NY", right: "Mar 2018 – Dec 2019" });
+    expect(splitRole("Designer • Beta Co • 2016 – 2018")).toEqual({ text: "Designer • Beta Co", right: "2016 – 2018" });
+    expect(splitRole("Designer / Gamma / 2014 - 2016")).toEqual({ text: "Designer / Gamma", right: "2014 - 2016" });
+    expect(splitRole("Designer – Delta – 2012 – 2014")).toEqual({ text: "Designer – Delta", right: "2012 – 2014" });
+    expect(splitRole("Designer - Delta - 2012 - 2014")).toEqual({ text: "Designer - Delta", right: "2012 - 2014" });
+    // A line that ends in a letter or a bracket keeps it.
+    expect(splitRole("Designer (Contract) 2012 – 2014")).toEqual({ text: "Designer (Contract)", right: "2012 – 2014" });
+    expect(splitRole("Designer, Acme 2012 – 2014")).toEqual({ text: "Designer, Acme", right: "2012 – 2014" });
+    expect(parseDraft("## Experience\n### Designer, Acme · Mar 2018 – Dec 2019\n- Did things").find((b) => b.t === "role")).toMatchObject({ text: "Designer, Acme", right: "Mar 2018 – Dec 2019" });
+  });
+
   it("splits short years and other open ends off role lines (#1997)", () => {
     for (const right of ["Jan '19 – Mar '21", "Mar’19 – Present", "2019 – Today", "2019 – Ongoing", "March 2019 – to date", "2019 – Till date", "2019 to date", "2019 till date", "2019 - until now"])
       expect(splitRole(`Designer, Acme | ${right}`)).toEqual({ text: "Designer, Acme", right });

@@ -45,7 +45,8 @@ export function splitRole(line: string): { text: string; right?: string } {
   const parts = line.split(/\s+\|\s+/);
   if (parts.length > 1 && DATE.test(parts[parts.length - 1])) return { text: parts.slice(0, -1).join(" | "), right: parts[parts.length - 1] };
   const m = line.match(new RegExp(`^(.*?)[,\\s]+(${DATE.source})$`, "i"));
-  if (m && m[1].trim()) return { text: m[1].replace(/[,|]\s*$/, "").trim(), right: m[2].trim() };
+  // The mark before the dates goes with them: a comma or pipe, and a "·", "•", "/" or dash too (#2921).
+  if (m && m[1].trim()) return { text: m[1].replace(/\s*[,|·•/\p{Pd}]\s*$/u, "").trim(), right: m[2].trim() };
   return { text: line };
 }
 
