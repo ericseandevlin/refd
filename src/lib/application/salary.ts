@@ -144,9 +144,10 @@ const SALARY_ASK = {
 const PAST_PAY =
   /\b(current|previous|prior|last|most recent|present)\b[^.?!]{0,20}\b(salary|compensation|comp|pay|base|wages?|ote|on[\s-]?target earnings|remuneration|ctc)\b(?!(\s+(salary|compensation|pay))?\s+(expectations?|requirements?)\b)|\b(salary|compensation|comp|pay|wage|remuneration|ctc) history\b|\b(salary|compensation|comp|pay|wages?|remuneration|ctc)\b[^.?!]{0,25}\b(current|previous|prior|last) (job|role|position|employer)\b/i;
 // "Are you comfortable with the posted salary range?" wants yes or no, not a number (#687).
-// "Would you share your salary expectations?" is still an ask.
+// "Would you share your salary expectations?" is still an ask. "Does the salary match / fit / sit within your
+// expectations?" is a check too (#2945).
 const YES_NO = /^\W*(are|is|does|do|would|will|can)\b/i;
-const ABOUT_THEIR_RANGE = /\b(range|posted|listed|stated|above|acceptable|comfortable|work for you|align|meets?)\b/i;
+const ABOUT_THEIR_RANGE = /\b(range|posted|listed|stated|above|acceptable|comfortable|work for you|align|meets?|match(es)?|within|fits?|in line with)\b/i;
 // "What" asks for the number only right before the pay word: "What salary...", not "What questions do you have about
 // compensation?" (#1069). "Target", "targeting", "seeking" and "looking for" likewise only near the pay word (#1437).
 const PAY_WORD = "(salary|compensation|comp|remuneration|ctc|pay|rate|wages?)";

@@ -444,6 +444,19 @@ describe("isSalaryQuestion", () => {
       expect(isSalaryQuestion(q)).toBe(false);
   });
 
+  it("leaves out yes/no checks that say match, within, fit or in line with (#2945)", () => {
+    for (const q of [
+      "Does the salary match your expectations?",
+      "Is the compensation within your expectations?",
+      "Does a salary of $140,000 - $160,000 fit your expectations?",
+      "Is this pay in line with your expectations?",
+    ]) {
+      expect(isSalaryQuestion(q)).toBe(false);
+      expect(asksOnlyPay(q)).toBe(false);
+    }
+    for (const q of ["What are your salary expectations?", "Would you share your salary expectations?", "Expected salary within the next year"]) expect(isSalaryQuestion(q)).toBe(true);
+  });
+
   it("still sees asks phrased as a yes/no or with other words (#687)", () => {
     for (const q of ["Would you share your salary expectations?", "Can you tell us your desired compensation?", "Wage expectations", "How much do you expect to earn?", "What is your expected salary range?"])
       expect(isSalaryQuestion(q)).toBe(true);
