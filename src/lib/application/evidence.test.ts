@@ -24,6 +24,16 @@ describe("keyword evidence (#121)", () => {
     expect(plan).toEqual([{ term: "React" }, { term: "TypeScript", cite: "TypeScript, Figma" }]);
   });
 
+  it("skips a cut-off summary glued to the next sentence when the posting has a clean one (#2939)", () => {
+    const page = "TITLE: Nurse Manager | Board\nTEXT:\nThe nurse manager is key to the success of this position.vide support for clinical nursing and customer service on the unit.\nAbout the role\nProvide support for clinical nursing and customer service on the unit.";
+    expect(postingSnippet(page, "customer service")).toBe("Provide support for clinical nursing and customer service on the unit.");
+    // Only glued matches: the first one is still shown.
+    expect(postingSnippet("Lead the success of this position.vide customer service.", "customer service")).toBe("Lead the success of this position.vide customer service.");
+    // A web address or a file name is not a glued sentence.
+    expect(postingSnippet("Apply at acme.com for customer service roles.\nGreat customer service matters.", "customer service")).toBe("Apply at acme.com for customer service roles.");
+    expect(postingSnippet("Build customer service tools in vue.js daily.\nOwn customer service.", "customer service")).toBe("Build customer service tools in vue.js daily.");
+  });
+
   it("shows the posting sentence each keyword came from, never the facts header", () => {
     expect(postingSnippet(posting, "React")).toBe("You will build design systems with React and TypeScript.");
     expect(postingSnippet(posting, "accessibility audits")).toBe("Partner with product on accessibility audits.");

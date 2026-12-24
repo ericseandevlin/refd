@@ -84,19 +84,27 @@ export function cleanPostingText(posting: string) {
   ).replace(/\n\s*\n+/g, "\n");
 }
 
+// Two sentences run together with no space: a lowercase word, its dot, then a lowercase word ("position.vide", #2939).
+// Not a web address or file name ("acme.com", "vue.js", "jobs.lever.co/acme") and not "e.g." (one letter before the dot).
+const GLUED = /(?<![\w./@-])[a-z]{2,}\.(?!(?:com|org|net|io|co|ai|gov|edu|us|uk|js|ts|py|pdf|html?)\b)[a-z]{2,}(?![\w/@.-])/;
+
 /** The posting sentence a keyword came from. */
 export function postingSnippet(posting: string, term: string) {
   const text = cleanPostingText(posting);
   // The page's own title, without the site: "Nurse Educator - Critical Care at Billings Clinic in Billings, Montana" (#1662).
   const title = /^TITLE:\s*(.+)$/m.exec(text)?.[1].split(" | ")[0].trim();
-  const find = (t: string) =>
-    t
+  const find = (t: string) => {
+    const hits = t
       // "U.S. GAAP" and "e.g. NetSuite" are one sentence: a lone letter or a short abbreviation before the dot ends none (#1662).
       .split(/\n+|(?<=[.!?])(?<!(?:^|[^A-Za-z])[A-Za-z]\.)(?<!\b(?:e\.g|i\.e|etc|Inc|Co|Ltd|Jr|Sr|vs|approx|incl)\.)\s+/)
       .map((s) => s.trim().replace(/^[•·*-]\s*/, ""))
       // The page title line ("TITLE: Sales Manager at Path Robotics | Dreamwork") is Lookout's, not the posting's (#1662),
       // and so is the page's header that repeats it under TEXT ("... in Billings, Montana | Dreamwork Home · Billings Clinic").
-      .find((s) => s && !/^(TITLE|TEXT|Role|Company|Location|Work mode|Pay range on file):/.test(s) && !(title && title.length > 12 && s.startsWith(title)) && hasKeyword(s, term));
+      .filter((s) => s && !/^(TITLE|TEXT|Role|Company|Location|Work mode|Pay range on file):/.test(s) && !(title && title.length > 12 && s.startsWith(title)) && hasKeyword(s, term));
+    // A page that repeats a cut-off summary glues it to the next sentence ("this position.vide support"); the same
+    // sentence clean lower in the posting is the better quote (#2939). Only when every match is glued is the first one used.
+    return hits.find((s) => !GLUED.test(s)) ?? hits[0];
+  };
   // A posting wrapped at a fixed width breaks a term over two lines ("using change\nmanagement strategies"), so a term no
   // single line holds is looked for again with those breaks joined; a break before a bullet or a blank line still ends it (#1662).
   const hit = find(text) ?? find(text.replace(/[ \t]*\n(?![ \t]*(?:[•·*-]|\n))[ \t]*/g, " "));
