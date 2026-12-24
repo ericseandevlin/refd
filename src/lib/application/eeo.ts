@@ -40,6 +40,9 @@ const OTHER_PERSON = new RegExp(
   "i",
 );
 
+// "Transgender", or a bare "trans" ("Do you identify as trans?"), not a prefix such as "trans-inclusive" (#2954).
+const TRANS = /transgender|\btrans\b(?![-'’])/;
+
 /** Which category a form question asks about, or null when it isn't an EEO question we know. */
 export function classify(prompt: string): EeoCategory | null {
   const p = prompt.toLowerCase();
@@ -52,8 +55,8 @@ export function classify(prompt: string): EeoCategory | null {
   const asked = p.replace(/\([^)]*\)/g, " ").replace(/\b(e\.g\.|such as|for example)[^?]*/g, " ");
   // "Transgender or non-binary?" asks more than the transgender answer: a non-binary person who is not transgender is a
   // Yes. Ask the person; their answer is kept by its wording (#2552).
-  if (/transgender/.test(asked) && /non[\s-]?binary|\bgender[\s-]?(?:non[\s-]?conforming|queer|diverse|expansive|fluid)\b|\bgenderqueer\b/.test(asked)) return null;
-  if (/transgender/.test(asked)) return "transgender";
+  if (TRANS.test(asked) && /non[\s-]?binary|\bgender[\s-]?(?:non[\s-]?conforming|queer|diverse|expansive|fluid)\b|\bgenderqueer\b/.test(asked)) return null;
+  if (TRANS.test(asked)) return "transgender";
   // "Which best describes your sexuality?" and "Sexual identity" ask orientation too (#2321).
   if (/sexual orientation|\bsexuality\b|\bsexual identity\b/.test(p)) return "orientation";
   // "Sex assigned at birth", "Birth sex" and "Biological sex" are not gender identity, and "Is your gender identity the
@@ -134,13 +137,16 @@ const SYNONYMS: Record<string, RegExp> = {
   "Two or more races": MULTIRACIAL,
   // "Non-Veteran" and "Nonveteran" too, but not "Non-Protected Veteran" (#1736).
   // "Never served in the military" and "I have never served" too (#2293).
-  "Not a veteran": /\bnot\b[^.]*veteran|^no\b|i am not|^\s*non[\s-]*veteran\b|\bnever served\b/i,
+  // "I have not served in the military" too (#2954).
+  "Not a veteran": /\bnot\b[^.]*veteran|^no\b|i am not|^\s*non[\s-]*veteran\b|\bnever served\b|\bha(?:ve|s)(?: not|n['’]t) served\b/i,
   Veteran: /^yes|i am a veteran|identify as one or more|protected veteran/i,
   // "I do not identify as transgender" is No and "I identify as transgender" is Yes (#2292). "I identify as cisgender" is
   // neither: Yes needs the word transgender or trans after it.
   // "Not transgender" and a bare "Cisgender" or "Cis" are No to the transgender question too (#2822), as #2376 reads cisgender.
-  No: /^no\b|do not have|don.?t have|^not (hispanic|latin|trans(?:gender)?\b)|^non[\s-]*(hispanic|latin)|\b(?:do not|don.?t) (?:self-)?identify as\b|^\s*cis(?:gender)?\s*$/i,
-  Yes: /^yes\b|i have a|^(hispanic|latin)|^(?:i (?:self-)?identify as (?:an? )?)?trans(?:gender)?\b/i,
+  // "Not disabled" and "Person without (a) disability" are No to the disability question, "Disabled" and "Person with
+  // (a) disability" Yes (#2954).
+  No: /^no\b|do not have|don.?t have|^\s*not disabled\b|^\s*(?:an?\s+)?(?:(?:person|individual)\s+)?without\s+(?:an?\s+)?disabilit|^not (hispanic|latin|trans(?:gender)?\b)|^non[\s-]*(hispanic|latin)|\b(?:do not|don.?t) (?:self-)?identify as\b|^\s*cis(?:gender)?\s*$/i,
+  Yes: /^yes\b|i have a|^\s*disabled\b|^\s*(?:an?\s+)?(?:(?:person|individual)\s+)?with\s+(?:an?\s+)?disabilit|^(hispanic|latin)|^(?:i (?:self-)?identify as (?:an? )?)?trans(?:gender)?\b/i,
 };
 
 // Options worded as a sentence, "I identify as a woman" or "I am Asian": the answer is what follows (#1432).

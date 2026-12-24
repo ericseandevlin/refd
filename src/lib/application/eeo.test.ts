@@ -673,3 +673,35 @@ describe("'Gay' and 'Lesbian' on an older form's 'Homosexual' (#2915)", () => {
     expect(matchOption("Lesbian", ["Gay", "Lesbian", "Straight"])).toBe("Lesbian");
   });
 });
+
+describe("'Disabled', 'Person without a disability', 'I have not served' and a bare 'trans' (#2954)", () => {
+  const short = ["Disabled", "Not disabled", "Prefer not to say"];
+  const person = ["Person with disability", "Person without disability", "Prefer not to say"];
+  it("reads Disabled and Not disabled, each on its own side", () => {
+    expect(matchOption("No", short)).toBe("Not disabled");
+    expect(matchOption("Yes", short)).toBe("Disabled");
+    expect(matchOption("Yes", ["Not disabled", "Disabled"])).toBe("Disabled");
+  });
+  it("reads a person with or without a disability, each on its own side", () => {
+    expect(matchOption("No", person)).toBe("Person without disability");
+    expect(matchOption("Yes", person)).toBe("Person with disability");
+    expect(matchOption("No", ["A person with a disability", "A person without a disability"])).toBe("A person without a disability");
+    expect(matchOption("Yes", ["Without a disability", "With a disability"])).toBe("With a disability");
+  });
+  it("fills the disability question from the profile", () => {
+    const p: EeoProfile = { ...emptyEeo(), answers: { disability: "No" } };
+    expect(resolve(p, "Disability", short)).toBe("Not disabled");
+  });
+  it("reads I have not served as Not a veteran, never as Veteran", () => {
+    const options = ["I have not served in the military", "I have served", "Prefer not to say"];
+    expect(matchOption("Not a veteran", options)).toBe("I have not served in the military");
+    expect(matchOption("Not a veteran", ["I haven't served", "I am a veteran"])).toBe("I haven't served");
+    expect(matchOption("Veteran", options)).toBeNull();
+  });
+  it("classifies a bare trans as the transgender question, but not a word that starts with it", () => {
+    expect(classify("Do you identify as trans?")).toBe("transgender");
+    expect(classify("Are you trans?")).toBe("transgender");
+    expect(classify("Do you identify as trans or non-binary?")).toBeNull();
+    expect(classify("Are you willing to work at a trans-inclusive employer?")).toBeNull();
+  });
+});
