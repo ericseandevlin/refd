@@ -1687,3 +1687,31 @@ describe("jobSiteQuery (walkthrough 12-18)", () => {
     for (const q of ["Controller site:myworkdayjobs.com", "Controller site:greenhouse.io", "Workday analyst jobs Denver", "site:workday.community"]) expect(jobSiteQuery(q)).toBe(q);
   });
 });
+
+describe("listPage: UKG, Cornerstone, SuccessFactors, ADP, Paycor and Comeet boards (#2953)", () => {
+  const uuid = "1234abcd-1234-1234-1234-123456789abc";
+  it("drops each board home", () => {
+    for (const u of [
+      `https://recruiting.ultipro.com/ACM1000ACME/JobBoard/${uuid}/`,
+      `https://recruiting2.ultipro.com/ACM1000ACME/JobBoard/${uuid}?q=designer`,
+      "https://acme.csod.com/ux/ats/careersite/1/home?c=acme",
+      "https://career5.successfactors.com/career?company=acme",
+      "https://career5.successfactors.eu/careers?company=acme&career_ns=job_listing_summary",
+      `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${uuid}&ccId=19000101_000001&lang=en_US`,
+      "https://recruitingbypaycor.com/career/CareerHome.action?clientId=8a7883c6abc",
+      "https://www.comeet.com/jobs/acme/12.345",
+    ])
+      expect(listPage(u), u).toBe(true);
+  });
+  it("keeps each posting", () => {
+    for (const u of [
+      `https://recruiting.ultipro.com/ACM1000ACME/JobBoard/${uuid}/OpportunityDetail?opportunityId=${uuid}`,
+      "https://acme.csod.com/ux/ats/careersite/1/home/requisition/123?c=acme",
+      "https://career5.successfactors.com/career?company=acme&career_ns=job_listing&career_job_req_id=12345",
+      `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${uuid}&jobId=512345&lang=en_US`,
+      "https://recruitingbypaycor.com/career/JobIntroduction.action?clientId=8a7883c6abc&id=8a78abcd",
+      "https://www.comeet.com/jobs/acme/12.345/product-designer/AB.CDE",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+});

@@ -885,6 +885,27 @@ const ATS_MORE = /(^|\.)(smartrecruiters\.com|workable\.com|teamtailor\.com|icim
 const NAMES_ID = /\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 // Paylocity's board for one company is /Recruiting/Jobs/All/<company id>.
 const PAYLOCITY_BOARD = /(^|\.)paylocity\.com\/recruiting\/jobs\/all(\/|$)/i;
+// Board homes on ATS hosts whose postings carry the job in a path part or a query pair the board lacks (#2953): UKG's
+// /<tenant>/JobBoard/<board>/ (postings .../OpportunityDetail?opportunityId=), Cornerstone's /ux/ats/careersite/<n>/home
+// (postings .../home/requisition/<id>), SuccessFactors' /career with no career_job_req_id, ADP Workforce Now's
+// recruitment.html with no jobId, Paycor's CareerHome.action, and Comeet's /jobs/<company>/<code> (postings add a slug and
+// a position code).
+const ATS_BOARD: [RegExp, RegExp, RegExp?][] = [
+  [/(^|\.)ultipro\.com$/i, /^\/[^/]+\/jobboard\/[^/]+\/?$/i],
+  [/(^|\.)csod\.com$/i, /^\/ux\/ats\/careersite\/\d+\/home\/?$/i],
+  [/(^|\.)successfactors\.(?:com|eu)$/i, /^\/careers?\/?$/i, /^career_?job_?req_?id$/i],
+  [/^(?:workforcenow|myjobs)\.adp\.com$/i, /\/recruitment\.html$/i, /^job_?id$/i],
+  [/(^|\.)recruitingbypaycor\.com$/i, /^\/career\/careerhome\.action$/i],
+  [/(^|\.)comeet\.com$/i, /^\/jobs\/[^/]+\/[^/]+\/?$/i],
+];
+const atsBoard = (url: URL) =>
+  ATS_BOARD.some(
+    ([h, path, job]) =>
+      h.test(url.hostname) &&
+      path.test(url.pathname) &&
+      !(job && url.search.slice(1).split("&").some((p) => job.test(pairName(p)) && /=./.test(p))),
+  );
+
 // ATS hosts whose postings sit under one path part (#1812, #1856): BambooHR /careers/<id>, Recruitee /o/<slug>, Personio
 // /job/<id>, JazzHR /apply/<code>/<slug>, Jobvite /<company>/job/<id>. Any other address there is the company's board.
 const ATS_POSTING: [RegExp, RegExp][] = [
@@ -1006,6 +1027,7 @@ export function listPage(u: string): boolean {
   if (jobsSearch(url) || areaPage(url) || rootSearch(url)) return true;
   const { pathname, search } = url;
   if (PAYLOCITY_BOARD.test(host + pathname)) return true;
+  if (atsBoard(url)) return true;
   const ats = ATS_POSTING.find(([h]) => h.test(host));
   if (ats) return !ats[1].test(pathname);
   return ATS_MORE.test(host) && !/^jobs\.workable\.com$/i.test(host) && !NAMES_ID.test(pathname + search);

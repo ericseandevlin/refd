@@ -1646,3 +1646,10 @@ describe("classifyPage: contractions, and applications not being accepted or pau
       expect(classifyPage(200, page(line)).state, line).toBe("open");
   });
 });
+
+describe("sentToBoardHome: a closed UKG posting sent up to its board (#2953)", () => {
+  it("reads the redirect as gone", () => {
+    const board = "https://recruiting.ultipro.com/ACM1000ACME/JobBoard/1234abcd-1234-1234-1234-123456789abc";
+    expect(sentToBoardHome(`${board}/OpportunityDetail?opportunityId=bbbbbbbb-1234-1234-1234-123456789abc`, `${board}/`)).toBe(true);
+  });
+});
