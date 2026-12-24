@@ -830,7 +830,8 @@
     // A closed range is end minus start and a year beside another count is blank: same as the worker (#2319).
     if (asked && n && !/[$€£¥₹]/.test(t)) {
       const mon = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
-      const since = given ? null : t.match(new RegExp(`\\b(?:since|from|start(?:ed|ing)(?: in)?|began(?: in)?|beginning(?: in)?)\\s+(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i"));
+      // A year to now, "2016 - present", is the same as "Since 2016": same as the worker (#2972).
+      const since = given ? null : (t.match(new RegExp(`\\b(?:since|from|start(?:ed|ing)(?: in)?|began(?: in)?|beginning(?: in)?)\\s+(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i")) || t.match(new RegExp(`\\b(?:${mon}\\s+)?((?:19|20)\\d\\d)\\s*(?:[-–—]|\\b(?:to|until|till|through|thru)\\b)\\s*(?:the\\s+)?(?:present|now|today|current(?:ly)?|date)\\b`, "i")));
       const until = since ? t.slice(since.index + since[0].length).match(new RegExp(`(?:^\\s*[-–—]\\s*|\\b(?:to|until|till|through|thru|left(?: in)?|end(?:ed|ing)?(?: in)?|stopped(?: in)?)\\s+)(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i")) : null;
       const month = (m) => (m ? ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m.slice(0, 3).toLowerCase()) : -1);
       const from = month(since && since[1]), to = until ? month(until[1]) : now.getMonth();

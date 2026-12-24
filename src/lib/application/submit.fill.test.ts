@@ -453,6 +453,18 @@ describe("runFill (#385)", () => {
     expect(numberIn("Zero", "Years of experience")).toBe("0");
   });
 
+  it('reads a year to now, "2016 - present", as the years since then (#2972)', () => {
+    const years = "How many years of experience do you have with React?";
+    const now = new Date(2026, 11, 10);
+    const answers = ["2016 - present", "2016 to present", "2016–Present", "2016-now", "2016 – today", "2016 to date", "Jan 2016 - Present", "March 2019 - present"];
+    expect(answers.map((t) => numberIn(t, years, now))).toEqual(["10", "10", "10", "10", "10", "10", "10.9", "7.8"]);
+    expect(numberIn("2016 - present", "Months of experience", now)).toBe("120");
+    // A count written with it keeps its number, a closed range is still end minus start, and a calendar year field takes the year.
+    expect(numberIn("8 years (2016-present)", years, now)).toBe("8");
+    expect(numberIn("From 2016-2020", years, now)).toBe("4");
+    expect(numberIn("2016 - present", "Graduation year", now)).toBe("2016");
+  });
+
   it("reads a closed range of years as end minus start, not to today (#2319)", () => {
     const years = "How many years of experience do you have with React?";
     const now = new Date(2026, 11, 10);
