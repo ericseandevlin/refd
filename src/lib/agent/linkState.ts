@@ -129,8 +129,11 @@ const CLOSED = [
   /(?:\bpage not found|\b404\b.{0,40}(not found|doesn.t exist))(?=\s*(?:[.!?,;:|)\n-]|$))/i,
   // Stock closed-job pages (#1427): "This job no longer exists", "The job you are looking for does not exist", "Sorry, this
   // job is not available". Only as the end of the sentence, so "a role that doesn't exist yet" or "this role is not
-  // available for visa sponsorship" stay open.
-  /\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)?\b[^.!?\n]{0,40}?\b(no longer exists?|does(?:n['’]t| not) exist)( anymore| any longer)?\s*(?:[.!?\n]|$)/i,
+  // available for visa sponsorship" stay open. "This job does not exist or has been removed" too (#2976).
+  /\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)?\b[^.!?\n]{0,40}?\b(no longer exists?|does(?:n['’]t| not) exist)( anymore| any longer)?(?:,? or (?:has been|was|may have been|might have been) (?:removed|deleted|filled|closed|taken down|expired))?\s*(?:[.!?\n]|$)/i,
+  // A heading on its own line: "Position Filled", as "Job Closed" above. Only the whole line, so "Position filled by an
+  // internal candidate" in a posting stays open (#2976).
+  /(?:^|\n)[^\S\n]*(?:job|position|role|vacancy|opening)(?: has been| is)?(?: now)? filled[^\S\n]*[.!]?[^\S\n]*(?:\n|$)/i,
   // Not "sponsorship for this role is not available": the job must be the subject, as above (#2608).
   /(?<!\b(?:for|of|to|on|with|in|about) )\b(this|the) (job|position|posting|role|opening|listing|vacancy)( you(['’]re| are) looking for)? is (currently )?not available( any ?more)?\s*(?:[.!?\n]|$)/i,
   // "This job is not open for applications." Only as the end of the sentence, so "not open for applications until March"

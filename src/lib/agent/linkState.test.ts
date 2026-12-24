@@ -647,6 +647,15 @@ describe("classifyPage: duties about other jobs closing are not the posting clos
     expect(classifyPage(200, "TITLE: Acme\n\nTEXT:\nJob Closed").state).toBe("gone");
     expect(classifyPage(200, "TITLE: Acme\n\nTEXT:\nThis position has been filled.").state).toBe("gone");
   });
+
+  it("reads 'does not exist or has been removed' and a 'Position Filled' line as gone (#2976)", () => {
+    const body = "Senior Product Designer. You will own design systems and research. Requirements: 5 years of product design.";
+    for (const notice of ["This job does not exist or has been removed.", "This job doesn't exist or was removed", "The position no longer exists, or has been filled.", "Position Filled", "Job filled.", "This role is now filled"])
+      expect(classifyPage(200, `TITLE: Acme\n\nTEXT:\n${notice}\n${body}`).state, notice).toBe("gone");
+    // Not a whole line, or not the job: a live posting.
+    for (const duty of ["Position filled by an internal candidate in 2024, now reopened.", "Every role filled within 30 days is a win.", "Make sure each job is filled\nby Friday? No: this one is open."])
+      expect(classifyPage(200, `TITLE: Acme\n\nTEXT:\n${body}\n${duty}\n${body}`).state, duty).toBe("open");
+  });
 });
 
 describe("classifyPage: a job that changed work mode or city is still open (#1494)", () => {
