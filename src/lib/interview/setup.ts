@@ -82,7 +82,9 @@ export function setupFact(q: Question, a: ProfileAnswers): { text: string; kind:
     // "Charlotte NC;;; Raleigh,," reads "Charlotte NC, Raleigh" (walkthrough 2026-12-13): stray separators never reach a fact.
     const area = str(a[q.areaKey]).split(/\s*[;,]+\s*/).filter(Boolean).join(", ");
     if (!modes.length && !area) return null;
-    return { text: [modes.length && `Works ${modes.join(" or ").toLowerCase()}`, area && `in ${area}`].filter(Boolean).join(" "), kind: "next_role" };
+    // Three types read "hybrid, remote or on-site", not "hybrid or remote or on-site" (#2932).
+    const list = [modes.slice(0, -1).join(", "), modes.at(-1)].filter(Boolean).join(" or ").toLowerCase();
+    return { text: [modes.length && `Works ${list}`, area && `in ${area}`].filter(Boolean).join(" "), kind: "next_role" };
   }
   const v = str(a[q.key]);
   if (!v || isNothing(v)) return null;
