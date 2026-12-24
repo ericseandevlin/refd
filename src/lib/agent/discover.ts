@@ -285,14 +285,22 @@ export function replacements(hits: { url: string }[], picked: string[], failed: 
   return hits.map((h) => h.url).filter((u) => !taken.has(u) && !dead.has(host(u))).slice(0, failed.length);
 }
 
-/** failed: collects the URLs that gave no readable page, so the run can read others in their place (#1662). */
-async function fetchAll(urls: string[], report?: Report, failed?: string[]): Promise<Page[]> {
+/**
+ * failed: collects the URLs that gave no readable page, so the run can read others in their place (#1662). from and span:
+ * the part of the progress bar this read fills, so reading replacements never sends it back (#2963). label: the log line.
+ */
+async function fetchAll(
+  urls: string[],
+  report?: Report,
+  failed?: string[],
+  { from = 40, span = 35, label = (h: string) => `Reading ${h}` }: { from?: number; span?: number; label?: (host: string) => string } = {},
+): Promise<Page[]> {
   const out: Page[] = [];
   const queue = [...urls];
   let done = 0;
   const worker = async () => {
     for (let u = queue.shift(); u; u = queue.shift()) {
-      await report?.(40 + (35 * done) / urls.length, `Reading ${host(u)}`);
+      await report?.(from + (span * done) / urls.length, label(host(u)));
       done++;
       try {
         const { url, html } = await fetchPage(u);
@@ -877,10 +885,11 @@ export async function discover(searchId: string, trigger: "scheduled" | "manual"
     await report(37, `Found ${hits.length} new results. Picking the most promising`);
     const picks = await pickHits(ctx, hits, usage);
     const failed: string[] = [];
-    const opened = await fetchAll(picks.map((h) => h.url), report, failed);
+    // The picks fill 40% to 65% of the bar and any replacements 65% to 75%, so the bar only moves forward (#2963).
+    const opened = await fetchAll(picks.map((h) => h.url), report, failed, { span: 25 });
     // Picks that would not open are replaced once from the results nobody picked (#1662).
     const more = replacements(hits, picks.map((h) => h.url), failed);
-    if (more.length) opened.push(...(await fetchAll(more, report)));
+    if (more.length) opened.push(...(await fetchAll(more, report, undefined, { from: 65, span: 10, label: (h) => `Reading ${h} in place of a page that would not open` })));
     const landed = uniquePages(opened, ctx.knownUrls);
     const pages = landed.pages;
     await report(75, `Read ${pages.length} ${pages.length === 1 ? "page" : "pages"}`);

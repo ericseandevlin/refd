@@ -21,8 +21,11 @@ const assertBudget = vi.fn(async (userId: string) => void userId);
 vi.mock("@/lib/ai/runs", async (orig) => {
   const m = await orig<typeof import("@/lib/ai/runs")>();
   const startBudgetedRun: typeof m.startBudgetedRun = async (userId, trigger, opts) => (await assertBudget(userId), m.startRun(userId, trigger, opts));
-  return { ...m, assertBudget, startBudgetedRun };
+  // Every progress call, in order, so a test can check the bar only moves forward (#2963).
+  const progress: typeof m.progress = async (runId, pct, step, opts) => (steps.push({ pct, step }), m.progress(runId, pct, step, opts));
+  return { ...m, assertBudget, startBudgetedRun, progress };
 });
+const steps: { pct: number; step: string }[] = [];
 let searchProfile: schema.SearchProfile | null = null;
 vi.mock("./searchProfile", async (orig) => ({ ...(await orig<typeof import("./searchProfile")>()), ensureSearchProfile: async () => ({ profile: searchProfile, rebuilt: false }) }));
 const autoQueue = vi.fn(async () => {});
@@ -129,6 +132,7 @@ beforeEach(async () => {
   replies.queries = () => ({ queries: ["design systems lead", "design systems lead site:greenhouse.io"] });
   replies.score = scoreReply;
   for (const m of [webSearch, fetchPage, completeJSON, autoQueue, discoverRfp]) m.mockClear();
+  steps.length = 0;
   assertBudget.mockReset();
   assertBudget.mockResolvedValue(undefined);
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -152,6 +156,12 @@ describe("discover (#379)", () => {
     expect(fetchPage.mock.calls.map((c) => c[0])).toEqual([...dead.map((h) => h.url), ...jobs([0, 1, 2, 3, 4]), ...jobs([5, 6, 7])]);
     expect(r).toMatchObject({ found: 8, added: 8 });
     expect((await runRow()).report).toMatchObject({ picked: 8, read: 8, unopened: 3 });
+    // The bar never moves back while it reads the replacements, and their lines say what they are (#2963).
+    const pcts = steps.map((x) => x.pct);
+    expect(pcts).toEqual([...pcts].sort((a, b) => a - b));
+    const reads = steps.filter((x) => x.step.startsWith("Reading jobs.example.com") || x.step.startsWith("Reading gone.example.com"));
+    expect(reads.map((x) => x.step)).toEqual([...Array(8).fill("").map((_, i) => `Reading ${i < 3 ? "gone" : "jobs"}.example.com`), ...Array(3).fill("Reading jobs.example.com in place of a page that would not open")]);
+    expect(reads.at(-1)!.pct).toBeLessThan(75);
   });
 
   it("fills a short pick list from the results nobody picked, other sites first (#1662)", () => {
