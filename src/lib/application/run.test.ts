@@ -738,6 +738,78 @@ describe("cover letter strategies written once (#1484)", () => {
   });
 });
 
+describe("cover letters when the model fails (#2968)", () => {
+  const byStrategy = (c: { user: string }) => {
+    const s = /Cover letter strategy: (lead with proof|match the asks|why this team)/.exec(c.user)?.[1] ?? "none";
+    return { items: [{ index: 0, content: `Dear team, ${s}.`, sources: ["resume"], question: "", note: "" }] };
+  };
+  const letterOf = async (id: string) => (await itemsOf(id)).find((i) => i.kind === "cover_letter")!;
+  const letterCalls = () => completeJSON.mock.calls.filter((c) => c[0].name === "apply-letter").length;
+
+  it("keeps the letter and its stored strategies, counts the spend and throws when every strategy fails on a redraft", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    const before = await getApp(app.id);
+    replies["apply-letter"] = () => {
+      throw new Error("model down");
+    };
+    completeJSON.mockClear();
+
+    await expect(redraftLetter(app.id, undefined, letter.id)).rejects.toThrow("model down");
+
+    const a = await getApp(app.id);
+    expect(letterCalls()).toBe(3);
+    expect(a.report.usd).toBeCloseTo((before.report.usd ?? 0) + 0.01 * completeJSON.mock.calls.length);
+    expect(a.report.letters).toEqual(before.report.letters);
+    expect(a.status).toBe(before.status);
+    expect((await letterOf(app.id)).versions).toHaveLength(1);
+  });
+
+  it("keeps the strategies that came back when one fails in the background, and logs the failure", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    const r = (await getApp(app.id)).report;
+    // A draft from before #1484: only the letter on screen, nothing stored.
+    await db.update(schema.applications).set({ report: { ...r, letters: undefined } }).where(eq(schema.applications.id, app.id));
+    replies["apply-letter"] = (c) => {
+      if (c.user.includes("why this team")) throw new Error("model down");
+      return byStrategy(c);
+    };
+    const logged = vi.mocked(console.error);
+    logged.mockClear();
+
+    await fillLetters(app.id);
+    await lettersWritten();
+
+    const set = (await getApp(app.id)).report.letters![letter.id];
+    expect(Object.keys(set.drafts).sort()).toEqual(["match", "proof"]);
+    expect(set.drafts.why).toBeUndefined();
+    // Still marked as writing, so the next poll waits instead of trying again at once.
+    expect(set.writing).toBeTruthy();
+    expect(logged).toHaveBeenCalledWith("[apply] letter strategy", "why", expect.objectContaining({ message: "model down" }));
+  });
+
+  it("redrafts a Greenhouse letter without the full description when the job API fails", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    pages.delete(GH_API);
+    completeJSON.mockClear();
+
+    await redraftLetter(app.id, undefined, letter.id);
+
+    expect(letterCalls()).toBe(3);
+    const after = await letterOf(app.id);
+    expect(after.versions).toHaveLength(2);
+    expect(after.versions[1].content).toBe("Dear team, lead with proof.");
+  });
+});
+
 describe("embedded Greenhouse boards and Ashby outages (#438)", () => {
   const PAGE = "https://careers.analytical-engines.com/jobs?gh_jid=123";
   const api = (board: string) => `https://boards-api.greenhouse.io/v1/boards/${board}/jobs/123?questions=true&pay_transparency=true`;
