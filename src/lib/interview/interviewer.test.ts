@@ -46,6 +46,9 @@ describe("shortWhy (#1449)", () => {
     // A fact keeps where it happened, so a draft puts it under the right job (#1662).
     expect(INTERVIEW_SYSTEM).toContain('"At Buckeye Fluid Systems, ran the pilot on one line"');
     expect(INTERVIEW_SYSTEM).toContain("naming it is not confidential");
+    // namesPerson is per fact: a fact about no one is not locked because the answer named someone elsewhere (#2931).
+    expect(INTERVIEW_SYSTEM).toContain("Set namesPerson true on a fact that is about a person the answer named");
+    expect(INTERVIEW_SYSTEM).not.toContain("Set namesPerson true if the answer named a person");
     expect(INTERVIEW_SYSTEM).toMatch(/Bad: ".*nothing in your resume clearly shows it\."/);
     expect(INTERVIEW_SYSTEM).toContain('Good: "4 of your top 5 finds ask for B2B SaaS or enterprise product experience."');
   });
