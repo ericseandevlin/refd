@@ -311,8 +311,12 @@ export function Finds() {
               )}
             </div>
             {/* The comp column is hidden beside the pane, so its header switch moves to the toolbar (#1331). */}
+            {/* Without the column header beside it, the switch says what it does in words, not only in a tooltip (#2938). */}
             {docked && cfg.board.columns.some((c) => c.key === "comp") && (
-              <Switch small on={compOnly} onClick={() => setCompOnly((v) => !v)} tip={compOnly ? "Only roles with comp posted (on)" : "Only roles with comp posted"} />
+              <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: font.base, fontWeight: 600, color: color.ink, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <Switch small on={compOnly} onClick={() => setCompOnly((v) => !v)} tip={compOnly ? "Only roles with comp posted (on)" : "Only roles with comp posted"} />
+                {cfg.board.columns.find((c) => c.key === "comp")!.label} posted only
+              </label>
             )}
             <div className="wide-only" style={{ marginLeft: "auto", fontSize: font.base, color: color.t2 }}>{docked ? "↑ ↓ move between finds" : "Click a row for details · click a stage to change it"}</div>
           </div>
