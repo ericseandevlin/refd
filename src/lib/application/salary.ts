@@ -490,8 +490,13 @@ export function askCurrency(prompt: string): string | null {
   prompt = prompt.replace(DOLLAR_CODE, " ").replace(new RegExp(String.raw`(?<![\w$€£])k(?=(?:${K_CODES})\b|[€$£])`, "gi"), " ");
   const found = ASK_CURRENCY.filter(([re]) => re.test(prompt)).map(([re, code]) => code || prompt.match(re)![0].toUpperCase());
   if (!found.length) return null;
+  // A bare "$" in a question that names another dollar or peso is that one, not US dollars: "Salary expectations (AUD)?
+  // e.g. $150,000" (#2947). US dollars named in words or code still win.
+  const otherDollar = found.find((c) => DOLLAR_CODES.split("|").includes(c.toLowerCase()));
+  if (otherDollar && !US_NAMED.test(prompt)) return otherDollar;
   return found.includes("USD") ? "USD" : found[0];
 }
+const US_NAMED = /\b(?:usd|us\$|u\.?s\.? dollars?)(?![a-z])/i;
 
 // 260 working days a year, the same rule discovery uses to read a day rate on a posting (#1187).
 const PER: Record<Per, { n: number; how: string; per: string }> = {

@@ -1357,6 +1357,18 @@ describe("askCurrency: won, rupiah, riyals, shillings and other currencies named
   });
 });
 
+describe("askCurrency: a bare $ in an example beside another dollar is that dollar (#2947)", () => {
+  it.each([
+    ["What are your salary expectations (AUD)? e.g. $150,000 + super", "AUD"],
+    ["Salary expectations in CAD, e.g. $120,000", "CAD"],
+    ["Expected salary (NZD), e.g. $95,000", "NZD"],
+    ["Expected salary in Singapore dollars, e.g. $8,000 a month", "SGD"],
+    ["Expected salary (USD or CAD), e.g. $120,000", "USD"],
+    ["Expected salary in U.S. dollars? Our Canadian roles pay in CAD, e.g. $120,000", "USD"],
+    ["Expected salary, e.g. $120,000", "USD"],
+  ])("%s -> %s", (q, code) => expect(askCurrency(q)).toBe(code));
+});
+
 describe("askCurrency: a dollar sign after the country's name, NT$ and RM (#2570)", () => {
   it.each([
     ["Expected salary in Canadian $?", "CAD"],
