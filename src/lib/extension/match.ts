@@ -33,6 +33,15 @@ export function jobKey(raw: string | null | undefined): string | null {
   // Rippling (#1901): ats.rippling.com/[<locale>/]<company>/jobs/<uuid>, the form at .../apply. The UUID names the job.
   const rippling = /(^|\.)rippling\.com$/.test(host) && u.pathname.match(new RegExp(`^(?:/[a-z]{2}(?:-[a-z]{2})?)?/[^/]+/jobs/(${UUID.source})(?:/apply)?/?$`, "i"))?.[1];
   if (rippling) return `rippling:${rippling.toLowerCase()}`;
+  // Pinpoint (#2955): <company>.pinpointhq.com/[<locale>/]postings/<id>, the form at .../applications/new. A locale may come
+  // first or not, so the host and the posting ID name the job.
+  const pinpoint = /(^|\.)pinpointhq\.com$/.test(host) && u.pathname.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/postings\/([^/]+)(?:\/applications\/new)?\/?$/i)?.[1];
+  if (pinpoint) return `pinpoint:${host}:${safeDecode(pinpoint).toLowerCase()}`;
+  // Eightfold (#2955): <company>.eightfold.ai/careers/job/<pid> and /careers?pid=<pid>, the form at /careers/apply?pid=<pid>.
+  const eightfold =
+    /(^|\.)eightfold\.ai$/.test(host) &&
+    (u.pathname.match(/^\/careers\/job\/(\d+)\/?$/i)?.[1] ?? (/^\/careers(?:\/apply)?\/?$/i.test(u.pathname) ? u.searchParams.get("pid")?.match(/^\d+$/)?.[0] : undefined));
+  if (eightfold) return `eightfold:${host}:${eightfold}`;
   // Workday (#622): the form is at .../job/<location>/<title>_R123/apply/applyManually, with or without a locale prefix.
   // A title that starts with "Apply" ("Apply-Engineer_R5") is the job, not the apply step (1107).
   // wdN.myworkdaysite.com/recruiting/<tenant>/... serves many employers, so the tenant joins the key (#666).

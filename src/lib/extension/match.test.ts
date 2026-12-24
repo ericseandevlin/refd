@@ -492,3 +492,26 @@ describe("hashRoute (#2136)", () => {
     expect(h("https://x.com/careers")).toBe("");
   });
 });
+
+describe("Pinpoint with or without a locale, and Eightfold's two job addresses (#2955)", () => {
+  const a = "1234abcd-1234-1234-1234-123456789abc";
+  const b = "bbbbbbbb-1234-1234-1234-123456789abc";
+  it("matches a Pinpoint posting and its form, with or without a locale", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/en/postings/${a}/applications/new`], [`https://acme.pinpointhq.com/postings/${a}`])).toBe(true);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/en-GB/postings/${a}`])).toBe(true);
+  });
+  it("keeps two Pinpoint postings, or two employers, apart", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/postings/${b}`])).toBe(false);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://beta.pinpointhq.com/postings/${a}`])).toBe(false);
+  });
+  it("matches Eightfold's /careers/job/<pid>, ?pid= and the apply form", () => {
+    const job = "https://acme.eightfold.ai/careers/job/563362123";
+    expect(sameJob([job], ["https://acme.eightfold.ai/careers?pid=563362123&domain=acme.com"])).toBe(true);
+    expect(sameJob(["https://acme.eightfold.ai/careers/apply?pid=563362123"], [job])).toBe(true);
+  });
+  it("keeps two Eightfold jobs, or two employers, apart, and the board stays a board", () => {
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://acme.eightfold.ai/careers?pid=563362124"])).toBe(false);
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://beta.eightfold.ai/careers/job/563362123"])).toBe(false);
+    expect(jobKey("https://acme.eightfold.ai/careers?query=designer")).toMatch(/^url:/);
+  });
+});
