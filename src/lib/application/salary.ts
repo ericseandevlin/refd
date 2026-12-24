@@ -343,6 +343,9 @@ function periodIn(prompt: string): "year" | Per | null {
   // "Annual" on another thing is not the pay period: "monthly salary (excluding annual bonus)", "annual 13th month",
   // "2,000 hours annually" (#1565). "Annual salary (paid monthly)" is still yearly.
   prompt = prompt.replace(/\bannual(ly)?\s+(bonus(es)?|raises?|reviews?|leave|13th|holidays?|vacation|pto|incentives?|increases?|performance|hours?)\b|\b(hours?|hrs?)\s+(annually|yearly)\b/gi, " ");
+  // How many salaries a year are paid is not the ask's period: "Expected monthly salary (paid 13 times a year)",
+  // "14 salaries per year", "in 14 payments a year" (#2946).
+  prompt = prompt.replace(/\b(?:1[2-6]|twelve|thirteen|fourteen|fifteen|sixteen)\s+(?:monthly\s+)?(?:times|salaries|salary payments|payments|pays|paychecks|instal{1,2}ments|wages)\s+(?:a|per|each|every)\s+(?:year|annum)\b/gi, " ");
   // "a year-end bonus" and "a year-long contract" are not a yearly ask (#1060).
   // "/yr" after a space or "(" has no word boundary before the slash (#1121).
   if (/(\b(annual(ly)?|yearly|per (year|annum)|a year)|\/\s?y(ea)?r)\b(?!-)/i.test(prompt)) return "year";

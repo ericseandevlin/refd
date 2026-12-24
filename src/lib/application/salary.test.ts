@@ -551,6 +551,18 @@ describe("isSalaryQuestion (#1192)", () => {
     expect(askPer("What hourly rate would you accept?")).toBe("hour");
     expect(askPer("How much do you expect to be paid per month?")).toBe("month");
   });
+
+  it("reads a monthly ask that says how many salaries a year as monthly (#2946)", () => {
+    for (const q of [
+      "Expected monthly salary (paid 13 times a year)",
+      "Expected monthly gross salary (14 salaries per year)",
+      "Desired monthly pay, in 14 payments a year",
+      "Monthly salary expectation (fourteen salaries per annum)",
+    ])
+      expect(askPer(q)).toBe("month");
+    expect(askPer("Expected annual salary (paid in 14 instalments)")).toBeNull();
+    expect(askPer("Desired salary per year")).toBeNull();
+  });
 });
 
 describe("isSalaryQuestion (#718)", () => {
