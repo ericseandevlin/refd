@@ -586,6 +586,12 @@ describe("ANSWERS_SYSTEM cover letter (#1662)", () => {
     // and switching strategy asked again after the person had answered in the revise box.
     expect(ANSWERS_SYSTEM).toContain("never leave the letter empty to ask about them");
   });
+
+  it("never adds a lesson or trait the materials don't state (#2959)", () => {
+    // Walkthrough 12-24: "That work taught me to explain new steps clearly to people who are busy and tired."
+    expect(ANSWERS_SYSTEM).toContain("never add what the work taught the person");
+    expect(ANSWERS_SYSTEM).toContain('"That work taught me to..."');
+  });
 });
 
 describe("dropKeywordTags (walkthrough 12-20)", () => {
