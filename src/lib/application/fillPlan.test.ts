@@ -1228,6 +1228,20 @@ describe("pickOne: an unfinished degree never picks the finished one (#3037)", (
   });
 });
 
+describe("pickOne: JD and MD on a professional degree option (#3039)", () => {
+  const levels = ["Bachelor's Degree", "Master's Degree", "Doctorate (PhD, EdD)", "Professional Degree (JD, MD)", "Other"];
+  it("picks the option that lists them", () => {
+    for (const a of ["JD", "MD", "J.D.", "M.D.", "Juris Doctor", "Doctor of Medicine", "jd"]) expect(pickOne(a, levels), a).toBe(3);
+    expect(pickOne("JD", ["Bachelor's", "Professional degree (e.g. J.D., M.D., DDS)"])).toBe(1);
+    expect(pickOne("MD", ["Bachelor's", "JD/MD", "PhD"])).toBe(1);
+  });
+  it("leaves other short answers alone", () => {
+    expect(listedIn("US", ["Other (US, CA)", "Europe"])).toBe(-1);
+    expect(listedIn("JD", ["Bachelor's", "Master's"])).toBe(-1);
+    expect(listedIn("MD", ["Professional (JD, MD)", "Maryland (MD)"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a degree named by its years (#2776)", () => {
   const workday = ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"];
   it("reads a 4-year degree as a bachelor's and a 2-year degree as an associate's", () => {

@@ -647,8 +647,15 @@
    * names it on one side of a slash outside brackets (#2638).
    */
   function listedIn(answer, labels) {
+    // "JD", "MD", "Juris Doctor" and "Doctor of Medicine" are the JD or MD in "Professional Degree (JD, MD)" (#3039). Same as fillPlan.ts.
+    const pro = (t) => {
+      const s = t.replace(/\./g, "").trim();
+      return /^(?:jd|juris doctor(?:ate)?)$/.test(s) ? "jd" : /^(?:md|doctor of medicine)$/.test(s) ? "md" : null;
+    };
     const a = norm(answer).replace(/\.$/, "");
-    if (a.length < 3 || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+    const degree = pro(a);
+    if ((a.length < 3 && !degree) || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+    const holds = (xs) => xs.includes(a) || (!!degree && xs.some((x) => pro(x) === degree));
     const items = (l) =>
       [...norm(l).matchAll(/\(([^()]*)\)/g)]
         .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like|(?:formerly|previously)(?: known as| called)?|f\.?k\.?a\.?|a\.?k\.?a\.?|also known as)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
@@ -667,7 +674,7 @@
       const parts = (l || "").replace(/\([^()]*\)/g, " ").split(/\s[‐‑‒–—―-]\s|:\s/);
       return parts.length > 1 ? parts.map((s) => norm(s).replace(/\.+$/, "").trim()).filter(Boolean) : [];
     };
-    const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) || marked(l).includes(a) ? [i] : []));
+    const hits = labels.flatMap((l, i) => (holds(items(l)) || holds(sides(l)) || holds(marked(l)) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;
   }
 
