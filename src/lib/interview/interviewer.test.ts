@@ -49,6 +49,9 @@ describe("shortWhy (#1449)", () => {
     // namesPerson is per fact: a fact about no one is not locked because the answer named someone elsewhere (#2931).
     expect(INTERVIEW_SYSTEM).toContain("Set namesPerson true on a fact that is about a person the answer named");
     expect(INTERVIEW_SYSTEM).not.toContain("Set namesPerson true if the answer named a person");
+    // Pushback the person won over is a result, not a complaint (#3017).
+    expect(INTERVIEW_SYSTEM).toContain("Someone's doubt or pushback the person won over is a result, not a complaint");
+    expect(INTERVIEW_SYSTEM).toContain('"Got the bedside handoff checklist approved after my medical director initially pushed back" is complaint false');
     expect(INTERVIEW_SYSTEM).toMatch(/Bad: ".*nothing in your resume clearly shows it\."/);
     expect(INTERVIEW_SYSTEM).toContain('Good: "4 of your top 5 finds ask for B2B SaaS or enterprise product experience."');
   });
