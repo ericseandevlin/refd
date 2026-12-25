@@ -1117,6 +1117,29 @@ describe("salary asks: OTE, on-target earnings and weekly or monthly rates (#172
   });
 });
 
+describe("'What is your hourly rate?' and 'What's your rate?' wording (#3043)", () => {
+  it.each([
+    ["What is your rate per hour?", "hour"],
+    ["What's your rate per hour?", "hour"],
+    ["What is your hourly rate?", "hour"],
+    ["What’s your hourly rate (USD)?", "hour"],
+    ["What is your day rate?", "day"],
+    ["What is your day-rate?", "day"],
+  ])("reads %s as a pay ask", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each([
+    "What is your rate?",
+    "What is your current hourly rate?",
+    "What's your current salary?",
+    "What was your response rate per month?",
+    "What's your experience with compensation tools?",
+  ])("does not read %s as an ask", (q) => {
+    expect(isSalaryQuestion(q)).toBe(false);
+  });
+});
+
 describe("salary asks: remuneration and CTC (#1753)", () => {
   it.each([
     "Remuneration expectations",

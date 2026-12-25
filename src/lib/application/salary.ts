@@ -151,7 +151,9 @@ const ABOUT_THEIR_RANGE = /\b(range|posted|listed|stated|above|acceptable|comfor
 // "What" asks for the number only right before the pay word: "What salary...", not "What questions do you have about
 // compensation?" (#1069). "Target", "targeting", "seeking" and "looking for" likewise only near the pay word (#1437).
 const PAY_WORD = "(salary|compensation|comp|remuneration|ctc|pay|rate|wages?)";
-const WHAT_PAY = new RegExp(`\\bwhat (\\w+ ){0,2}${PAY_WORD}\\b`, "i");
+// "What's your rate per hour?" and "What is your hourly rate?" too: "what's", and a period word right before the pay word
+// (#3043). Not "What was your response rate per month?".
+const WHAT_PAY = new RegExp(`\\bwhat(?:['’]s)? (\\w+ ){0,2}(?:(?:hourly|daily|day|weekly|monthly|annual|yearly|base|bill)[\\s-])?${PAY_WORD}\\b`, "i");
 const SEEK_PAY = new RegExp(
   `\\btarget (\\w+ )?${PAY_WORD}\\b|\\b(looking for|seek\\w*|targeting)\\W+(\\w+\\W+){0,4}?${PAY_WORD}\\b|\\b${PAY_WORD}\\W+(\\w+\\W+){0,4}?(looking for|seek\\w*|targeting)\\b`,
   "i",
