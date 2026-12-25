@@ -364,7 +364,22 @@ const rankFirst = (t: string) => {
   return m ? `${m[2]} ${m[1]}${m[3] ?? ""}` : t;
 };
 
+// Compound words written open, hyphened or closed (#3049): "Front-End Engineer" on one site is "Frontend Engineer" on
+// another. Hyphen and space already key the same; these are written closed so all three do.
+const COMPOUND = /\b(front|back|co|e|on|cyber|dev|data|web)[\s-]+(end|founder|commerce|call|security|ops|base|site)\b/gi;
+const PAIRS = new Set(["front end", "back end", "co founder", "e commerce", "on call", "cyber security", "dev ops", "data base", "web site"]);
+const closedCompounds = (t: string) =>
+  t
+    .replace(/\bfull[\s-]+stack\b/gi, "fullstack")
+    .replace(COMPOUND, (m, a: string, b: string) => (PAIRS.has(`${a} ${b}`.toLowerCase()) ? `${a}${b}` : m));
+
 export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c))), location, true);
+};
+
+/** The key stored from #3020 until #3049, with compound words keyed as written: "Front-End" apart from "Frontend". */
+export const openCompoundFingerprint = (company: string, title: string, location: string) => {
   const c = ampAsAnd(company);
   return key(c, rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)), location, true);
 };

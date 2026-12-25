@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ampFingerprint, applyRules, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { ampFingerprint, applyRules, openCompoundFingerprint, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -1750,6 +1750,35 @@ describe("a level after the role goes first (#3020)", () => {
   it("keeps the key from before #3020 for a posting saved under it", () => {
     expect(rankLastFingerprint("Acme", "Product Designer, Senior", "Austin, TX")).not.toBe(k("Product Designer, Senior"));
     expect(rankLastFingerprint("Acme", "Senior Product Designer", "Austin, TX")).toBe(k("Senior Product Designer"));
+  });
+});
+
+describe("compound words key the same open, hyphened or closed (#3049)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Austin, TX");
+  it.each([
+    ["Front-End Engineer", "Frontend Engineer"],
+    ["Front End Engineer", "Frontend Engineer"],
+    ["Senior Back-end Engineer", "Senior Backend Engineer"],
+    ["Full-Stack Developer", "Fullstack Developer"],
+    ["Full Stack Developer", "Fullstack Developer"],
+    ["Co-founder in Residence", "Cofounder in Residence"],
+    ["E-commerce Manager", "eCommerce Manager"],
+    ["On-call Engineer", "Oncall Engineer"],
+    ["Cyber Security Analyst", "Cybersecurity Analyst"],
+    ["Dev Ops Engineer", "DevOps Engineer"],
+    ["Data Base Administrator", "Database Administrator"],
+    ["Web Site Manager", "Website Manager"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("leaves other words apart", () => {
+    expect(k("Data Engineer")).not.toBe(k("Database Engineer"));
+    expect(k("Web Designer")).not.toBe(k("Website Designer"));
+    expect(k("Back Office Manager")).not.toBe(k("Backoffice Manager"));
+  });
+  it("keeps the key from before #3049 for a posting saved under it", () => {
+    expect(openCompoundFingerprint("Acme", "Front-End Engineer", "Austin, TX")).not.toBe(k("Front-End Engineer"));
+    expect(openCompoundFingerprint("Acme", "Product Designer", "Austin, TX")).toBe(k("Product Designer"));
   });
 });
 
