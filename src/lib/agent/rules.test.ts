@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ampFingerprint, applyRules, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { ampFingerprint, applyRules, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -1725,6 +1725,31 @@ describe("'&' is 'and' (#3019)", () => {
   it("keeps the key from before #3019 for a posting saved under it", () => {
     expect(ampFingerprint("Procter & Gamble", "UX Designer", "New York, NY")).not.toBe(k("Procter & Gamble"));
     expect(ampFingerprint("Acme", "UX Designer", "New York, NY")).toBe(k("Acme"));
+  });
+});
+
+describe("a level after the role goes first (#3020)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Austin, TX");
+  it.each([
+    ["Product Designer, Senior", "Senior Product Designer"],
+    ["Product Designer - Senior", "Senior Product Designer"],
+    ["Product Designer, Sr.", "Senior Product Designer"],
+    ["Product Designer | Staff", "Staff Product Designer"],
+    ["Product Designer, Principal", "Principal Product Designer"],
+    ["Product Designer – Junior", "Junior Product Designer"],
+    ["Product Designer, Payments, Senior", "Senior Product Designer, Payments"],
+    ["Product Designer, Senior - Remote", "Senior Product Designer - Remote"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("keeps a level word that is part of another word group", () => {
+    expect(k("Designer, Senior Living")).not.toBe(k("Senior Designer Living"));
+    expect(k("Designer, Senior Living")).toBe(rankLastFingerprint("Acme", "Designer, Senior Living", "Austin, TX"));
+    expect(k("Chief of Staff")).toBe(rankLastFingerprint("Acme", "Chief of Staff", "Austin, TX"));
+  });
+  it("keeps the key from before #3020 for a posting saved under it", () => {
+    expect(rankLastFingerprint("Acme", "Product Designer, Senior", "Austin, TX")).not.toBe(k("Product Designer, Senior"));
+    expect(rankLastFingerprint("Acme", "Senior Product Designer", "Austin, TX")).toBe(k("Senior Product Designer"));
   });
 });
 

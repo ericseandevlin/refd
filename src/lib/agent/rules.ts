@@ -355,7 +355,22 @@ const withoutCompany = (title: string, company: string) => {
 // Designer" is "Research and Development Designer". "AT&T" is "AT and T". Before, the key read "&" as a space.
 const ampAsAnd = (s: string) => s.replace(/\s*&\s*/g, " and ").trim();
 
+// A level written after the role (#3020): "Product Designer, Senior" and "Product Designer - Staff" on an ATS page are
+// "Senior Product Designer" and "Staff Product Designer" on LinkedIn. Only a level that is a whole part of the title, after
+// a comma or a spaced dash, so "Designer, Senior Living" keeps its words. What follows the level stays where it was.
+const TRAILING_RANK = /^(.*?\S)\s*(?:,|\s[-–—|]\s)\s*(senior|sr\.?|snr\.?|staff|principal|junior|jr\.?)\s*((?:,|\s[-–—|]\s).*)?$/i;
+const rankFirst = (t: string) => {
+  const m = t.match(TRAILING_RANK);
+  return m ? `${m[2]} ${m[1]}${m[3] ?? ""}` : t;
+};
+
 export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)), location, true);
+};
+
+/** The key stored from #3019 until #3020, with a level after the role kept there: "Product Designer, Senior". */
+export const rankLastFingerprint = (company: string, title: string, location: string) => {
   const c = ampAsAnd(company);
   return key(c, withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c), location, true);
 };
