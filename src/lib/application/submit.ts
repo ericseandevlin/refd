@@ -687,7 +687,9 @@ export function numberIn(t: string, prompt: string, now = new Date()) {
   // No experience is 0 on a question that asks how long they have worked with something (#2973): "None" or "No
   // experience" on "Years of experience with Go" filled nothing, though "Zero" filled 0. Only when that is the whole answer.
   if (EXPERIENCE_ASK.test(prompt) && !CALENDAR_YEAR.test(prompt) && NO_EXPERIENCE.test(String(t || ""))) return "0";
-  if (!numberAnswer(t)) t = String(t || "").replace(A_YEAR, (_, u: string, half: string | undefined) => `${half ? "1.5" : "1"} ${u}`);
+  // "Half an hour" is 0.5 hours, before "an hour" reads as 1 (#3077).
+  t = String(t || "").replace(HALF_HOUR, "0.5 hours");
+  if (!numberAnswer(t)) t = t.replace(A_YEAR, (_, u: string, half: string | undefined) => `${half ? "1.5" : "1"} ${u}`);
   const n = numberAnswer(t);
   const unitOf = (s: string) => {
     const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(years?|yrs?|months?|mos?|weeks?|wks?|days?)\b/i);
@@ -711,6 +713,14 @@ export function numberIn(t: string, prompt: string, now = new Date()) {
     if (years >= 0 && years < 80) return String(Math.round(years * perYear[asked] * 10) / 10);
     if (/^(?:19|20)\d\d$/.test(n) && !COUNT_FIRST.test(t)) return "";
   }
+  // Hours and minutes convert between themselves (#3077): "1 hour" on "Maximum commute (minutes)" is 60, "1 hour 30 minutes"
+  // 90, and "90 minutes" on a question in hours 1.5. Never to or from a calendar unit, so "40 hours" on a days question stays 40.
+  const clock = clockOf(prompt), said = clockOf(t);
+  if (n && clock && said && clock !== said && !given && !/[$€£¥₹]/.test(t) && Number(n) < 1000) {
+    const hm = said === "h" ? t.match(HOURS_MINUTES) : null;
+    const mins = hm && Number(hm[1]) === Number(n) ? Number(hm[2]) : 0;
+    return String(said === "h" ? Math.round(Number(n) * 60 + mins) : Math.round((Number(n) / 60) * 10) / 10);
+  }
   if (!n || !given || /[$€£¥₹]/.test(t) || Number(n) >= 1000) return n;
   // Months after the years count: "8 years and 6 months" is 8.5, not 8 (#2314).
   const ym = given === "y" ? t.match(YEARS_MONTHS) : null;
@@ -730,7 +740,14 @@ const EXPERIENCE_ASK = /\b(?:years?|yrs?|months?)\b.*\b(?:experience|worked|work
 const NO_EXPERIENCE =
   /^\W*(?:none(?: yet| so far)?|no(?: professional| direct| prior| hands[- ]on| relevant| formal| real| work)? experience(?: yet| so far)?|no years|not any|not yet|never|i (?:do not|don't|have not|haven't) (?:have )?any(?: experience)?(?: yet)?)\W*$/i;
 const UNDER_ONE = /^\W*(?:less than|under|fewer than|below)\s+(?:1|one|an?)\s+(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i;
-const A_YEAR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week)( and an? half)?\b/i;
+const A_YEAR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week|hour)( and an? half)?\b/i;
+const HALF_HOUR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\bhalf an? hour\b/i;
+const HOURS_MINUTES = /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b[\s,]*(?:and\s+)?(\d{1,2})\s*(?:minutes?|mins?)\b/i;
+/** A clock unit in the text, "h" or "min", not after "per", "a" or "/": "Maximum commute (minutes)" is min, "40 hours a week" h. */
+const clockOf = (s: string) => {
+  const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(hours?|hrs?|minutes?|mins?)\b/i);
+  return m ? (/^h/i.test(m[1]) ? "h" : "min") : null;
+};
 const YEARS_MONTHS = /^(.*?(?:years?|yrs?))\b[\s,]*(?:and\s+)?([^\s,]+(?:[\s-][a-z]+)?)\s*(?:months?|mos?)\b/i;
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

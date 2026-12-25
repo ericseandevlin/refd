@@ -453,6 +453,20 @@ describe("runFill (#385)", () => {
     expect(numberIn("Zero", "Years of experience")).toBe("0");
   });
 
+  it("reads hours on a minutes question as minutes, and the reverse (#3077)", () => {
+    const mins = "Maximum commute (minutes)";
+    const answers = ["1 hour", "1.5 hours", "An hour", "an hour and a half", "Half an hour", "2 hrs", "1 hour 30 minutes", "1 hr, 15 mins", "45 minutes", "45"];
+    expect(answers.map((t) => numberIn(t, mins))).toEqual(["60", "90", "60", "90", "30", "120", "90", "75", "45", "45"]);
+    expect(numberIn("90 minutes", "Commute time (hours)")).toBe("1.5");
+    expect(numberIn("30 mins", "How many hours can you travel?")).toBe("0.5");
+    // Same unit, a rate, money or a calendar unit: as before.
+    expect(numberIn("40 hours", "How many hours per week can you work?")).toBe("40");
+    expect(numberIn("40 hours", "Notice period (days)")).toBe("40");
+    expect(numberIn("$30 an hour", "Expected pay (per hour)")).toBe("30");
+    expect(numberIn("65 words per minute", "Typing speed (words per minute)")).toBe("65");
+    expect(numberIn("2 weeks", mins)).toBe("2");
+  });
+
   it('reads a year to now, "2016 - present", as the years since then (#2972)', () => {
     const years = "How many years of experience do you have with React?";
     const now = new Date(2026, 11, 10);
