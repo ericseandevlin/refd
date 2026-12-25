@@ -1701,6 +1701,26 @@ describe("pickOne: a month written long or short (#2845)", () => {
   });
 });
 
+describe("pickOne: a shift by its order, as a word or a number (#3075)", () => {
+  const shifts = ["1st shift", "2nd shift", "3rd shift"];
+  it("picks the option written the other way", () => {
+    expect(pickOne("Second shift", shifts)).toBe(1);
+    expect(pickOne("Third shift", shifts)).toBe(2);
+    expect(pickOne("First", shifts)).toBe(0);
+    expect(pickOne("2nd", ["First Shift", "Second Shift", "Third Shift"])).toBe(1);
+    expect(pickOne("Second shift", ["Shift 1", "Shift 2", "Shift 3"])).toBe(1);
+    expect(pickOne("third shift", ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)", "3rd Shift (11pm - 7am)"])).toBe(2);
+    expect(pickRadio("Second shift", shifts)).toEqual(["2nd shift"]);
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("Second shift", ["Day", "Night"])).toBe(-1);
+    expect(sameMeaning("Second shift", ["2nd shift", "Second shift (3pm - 11pm)"])).toBe(-1);
+    expect(sameMeaning("Swing shift", shifts)).toBe(-1);
+    expect(sameMeaning("Second", ["2nd choice", "3rd choice"])).toBe(-1);
+    expect(pickOne("Any", [...shifts, "Any"])).toBe(3);
+  });
+});
+
 describe("pickOne: a title word short or long (#2744)", () => {
   it("picks the option written the other way", () => {
     expect(pickOne("VP", ["Manager", "Director", "Vice President", "C-level"])).toBe(2);

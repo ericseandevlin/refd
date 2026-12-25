@@ -440,6 +440,11 @@ const SAME_MEANING: RegExp[] = [
   /^(?:temp|temporary)(?: (?:role|position|job|work|employment|basis))?$/,
   /^(?:perm|permanent)(?: (?:role|position|job|employment|basis))?$/,
   CONTRACT,
+  // A shift by its order, as a word or a number: "Second shift" is "2nd shift", "Shift 2" and "2nd Shift (3pm - 11pm)" (#3075).
+  // "Swing" and "graveyard" stay out: which number they are varies by employer.
+  /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
+  /^(?:(?:2nd|second)(?: shift)?|shift (?:2|two))(?: \([^()]*\))?$/,
+  /^(?:(?:3rd|third)(?: shift)?|shift (?:3|three))(?: \([^()]*\))?$/,
 ];
 
 // "Contract-to-hire", "Contract to perm", "Temp-to-perm", "Temporary to permanent": a trial that turns into a job, not contract work (#2726).
@@ -449,7 +454,7 @@ const isContract = (t: string) => CONTRACT.test(normChoice(t).replace(/[.!]/g, "
 /**
  * The one option that says what the answer says in other words, or -1: "Immediately" is "ASAP" or "Available immediately"
  * (#2632), "Remote" is "Fully remote" and "On-site" is "In office" (#2633), "ET" is "Eastern Time" (#2640), "Prefer not to say" is
- * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843), "January" is "Jan" (#2845). Whole
+ * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843), "January" is "Jan" (#2845), "Second shift" is "2nd shift" (#3075). Whole
  * answer and whole option only, and only one option may say it.
  */
 export function sameMeaning(answer: string, labels: string[]): number {

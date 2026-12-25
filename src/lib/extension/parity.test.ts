@@ -306,6 +306,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same shift written as a word or a number (#3075)", () => {
+    const lists = [["1st shift", "2nd shift", "3rd shift"], ["First Shift", "Second Shift", "Third Shift"], ["Shift 1", "Shift 2", "Shift 3"], ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)"], ["2nd shift", "Second shift (3pm - 11pm)"], ["2nd choice", "3rd choice"], ["Day", "Night", "Any"]];
+    const answers = ["Second shift", "Third shift", "First", "2nd", "Shift two", "third shift", "Swing shift", "Any", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same dropdown option for contract work in other words (#2722)", () => {
     const lists = [["Full-time", "Part-time", "Contractor / Freelance"], ["Full-time", "Contract"], ["Full-time", "Contract or freelance"], ["Employee", "Contract - Freelance"], ["Full-time", "Contract-to-hire"], ["Contract", "Freelance", "Full-time"], ["W-2", "Contractor"]];
     const answers = ["Contract", "Contractor", "Freelance", "Freelancer", "Independent contractor", "Contract role", "1099", "Contract-to-hire", "Full-time", ""];

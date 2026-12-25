@@ -606,6 +606,10 @@
     /^(?:intern|internship)(?: (?:role|position|program|programme))?$/,
     /^(?:temp|temporary)(?: (?:role|position|job|work|employment|basis))?$/,
     /^(?:perm|permanent)(?: (?:role|position|job|employment|basis))?$/,
+    // A shift by its order, as a word or a number: "Second shift" is "2nd shift", "Shift 2" and "2nd Shift (3pm - 11pm)" (#3075).
+    /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
+    /^(?:(?:2nd|second)(?: shift)?|shift (?:2|two))(?: \([^()]*\))?$/,
+    /^(?:(?:3rd|third)(?: shift)?|shift (?:3|three))(?: \([^()]*\))?$/,
     ];
     const plain = (t) => norm(t).replace(/[.!]/g, "").trim();
     const group = GROUPS.find((re) => re.test(plain(answer)));
