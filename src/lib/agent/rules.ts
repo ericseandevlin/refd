@@ -351,7 +351,17 @@ const withoutCompany = (title: string, company: string) => {
   return t || title;
 };
 
-export const fingerprint = (company: string, title: string, location: string) => key(company, withoutCompany(withoutBrackets(withoutReqId(title)), company), location, true);
+// "&" is "and" (#3019): "Procter & Gamble" on one site is "Procter and Gamble" on another, and "Research & Development
+// Designer" is "Research and Development Designer". "AT&T" is "AT and T". Before, the key read "&" as a space.
+const ampAsAnd = (s: string) => s.replace(/\s*&\s*/g, " and ").trim();
+
+export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c), location, true);
+};
+
+/** The key stored from #2839 until #3019, with "&" read as a space: "Procter & Gamble" keyed as "procter gamble". */
+export const ampFingerprint = (company: string, title: string, location: string) => key(company, withoutCompany(withoutBrackets(withoutReqId(title)), company), location, true);
 
 /** The key stored from #2714 until #2839, with the company's name in the title kept: "Product Designer at Acme". */
 export const companyFingerprint = (company: string, title: string, location: string) => key(company, withoutBrackets(withoutReqId(title)), location, true);

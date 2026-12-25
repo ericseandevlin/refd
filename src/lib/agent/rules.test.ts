@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRules, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { ampFingerprint, applyRules, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -1702,6 +1702,29 @@ describe("the company's name in the title is dropped (#2839)", () => {
   it("keeps the key from before #2839 for a posting saved under it", () => {
     expect(companyFingerprint("Acme", "Senior Product Designer at Acme", "New York, NY")).not.toBe(k("Senior Product Designer at Acme"));
     expect(companyFingerprint("Acme", "Senior Product Designer", "New York, NY")).toBe(k("Senior Product Designer"));
+  });
+});
+
+describe("'&' is 'and' (#3019)", () => {
+  const k = (c: string, t = "UX Designer") => fingerprint(c, t, "New York, NY");
+  it.each([
+    ["Procter & Gamble", "Procter and Gamble"],
+    ["Ernst & Young", "Ernst and Young"],
+    ["AT&T", "AT and T"],
+    ["Johnson&Johnson", "Johnson and Johnson"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("reads it in the title too", () => {
+    expect(k("Acme", "Research & Development Designer")).toBe(k("Acme", "Research and Development Designer"));
+  });
+  it("still drops '& Co.' and the company's name in the title", () => {
+    expect(k("Acme & Co.")).toBe(k("Acme"));
+    expect(k("Procter & Gamble", "UX Designer at Procter & Gamble")).toBe(k("Procter and Gamble"));
+  });
+  it("keeps the key from before #3019 for a posting saved under it", () => {
+    expect(ampFingerprint("Procter & Gamble", "UX Designer", "New York, NY")).not.toBe(k("Procter & Gamble"));
+    expect(ampFingerprint("Acme", "UX Designer", "New York, NY")).toBe(k("Acme"));
   });
 });
 
