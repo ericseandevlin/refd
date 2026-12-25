@@ -563,6 +563,29 @@ describe("newNumbers: a name or stock phrase with a digit is not a number (#2853
   });
 });
 
+describe("newNumbers: one figure in another spelling is not new (#3005)", () => {
+  it.each([
+    ["Managed a $2bn portfolio.", "Managed a $2B portfolio."],
+    ["Managed a $2B portfolio.", "Managed a $2 bln portfolio."],
+    ["Raised EUR 4mn.", "Raised EUR 4M."],
+    ["Grew 3x.", "Grew 3×."],
+    ["Grew 3 ×.", "Grew 3x."],
+    ["Lifted conversion 12.0%.", "Lifted conversion 12%."],
+    ["Saved $1.50 per order.", "Saved $1.5 per order."],
+    ["Grew 25%-30%.", "Grew 25-30%."],
+    ["Grew 25-30%.", "Grew 25% to 30%."],
+  ])("%s -> %s", (master, draft) => {
+    expect(newNumbers(master, draft)).toEqual([]);
+  });
+
+  it("still flags a different figure", () => {
+    expect(newNumbers("Grew 12.0%.", "Grew 12.5%.")).toEqual(["12.5%"]);
+    expect(newNumbers("Grew 25%-30%.", "Grew 25-35%.")).toEqual(["35%"]);
+    expect(newNumbers("Managed $2bn.", "Managed $3B.")).toEqual(["$3b"]);
+    expect(newNumbers("Saved 1,000 hours.", "Saved 10,000 hours.")).toEqual(["10000"]);
+  });
+});
+
 describe("todayLine (#1662)", () => {
   it("gives the drafting prompts the month, so a role that runs to present is counted to today", () => {
     expect(todayLine(new Date("2026-11-29T15:00:00Z"))).toContain("Today is November 2026.");

@@ -473,6 +473,11 @@ export function newNumbers(master: string, draft: string): string[] {
       .replace(/\b(?:0?[1-9]|1[0-2])\/(?:19|20)\d\d\b/g, " ")
       // "USD 2M", "US$2M", "3 million dollars" and "300,000 USD" are "$2M", "$3 million" and "$300,000" (#2276).
       .replace(/\b(?:USD\s*|US\$\s*)(?=\d)/gi, "$$")
+      // "$2bn" is "$2B", "3×" is "3x", and "25%-30%" is "25-30%" (#3005).
+      .replace(/(\d)\s*(?:bn|bln)\b/gi, "$1b")
+      .replace(/(\d)\s*(?:mn|mln)\b/gi, "$1m")
+      .replace(/(\d)\s*×/g, "$1x")
+      .replace(/(\d[\d,.]*)\s*%\s*(-|–|—|to)\s*(?=\d[\d,.]*\s*%)/gi, "$1$2")
       .replace(/(?<![\d$.,])(\d[\d,.]*(?:\s*(?:thousand|million|billion|mm|k|m|b)\b)?)\s*(?:US\s+)?(?:dollars?|USD)\b/gi, "$$$1")
       // British "per cent" is "percent" (#1798).
       .replace(/(\d)\s*(thousand|million|billion|percent|per cent)\b/gi, (_, d: string, u: string) => d + UNIT[u.toLowerCase().replace(" ", "")])
@@ -485,7 +490,8 @@ export function newNumbers(master: string, draft: string): string[] {
     // A "+" may follow a unit too: "50K+" is "50k+", the way "over 50,000" is "50,000+", so the two meet (#1611).
     return new Set(
       (s.match(/(?<![a-z\d])\$?\d[\d,.]*(?:\s(?:%|mm|k|m|b|x)(?![a-z\d&]|-\d)|(?:%|mm|k|m|b|x)(?![a-z\d&]))?(?:\s?\+)?/gi) ?? []).map((n) =>
-        n.toLowerCase().replace(/[,\s]/g, "").replace(/\.$/, "").replace(/mm(\+?)$/, "m$1"),
+        // "12.0%" is "12%" and "1.50" is "1.5" (#3005).
+        n.toLowerCase().replace(/[,\s]/g, "").replace(/\.$/, "").replace(/mm(\+?)$/, "m$1").replace(/(\.\d*?)0+(?=\D*$)/, "$1").replace(/\.(?=\D*$)/, ""),
       ),
     );
   };
