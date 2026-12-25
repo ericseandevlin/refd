@@ -669,10 +669,15 @@ export function remoteFirst(location: string) {
   return `Remote, ${place}${i < 0 ? "" : location.slice(i)}`;
 }
 
-/** "anywhere in the us" and "within the united states" name a known place once their filler goes (#1466); anything else stays as it is. */
+/**
+ * "anywhere in the us" and "within the united states" name a known place once their filler goes (#1466); anything else stays as it is.
+ * A state named with a word around it is that state: "Washington State", "State of Washington", "Province of Quebec" (#2989).
+ */
 const withPlace = (p: string) => {
   const t = p.replace(/^(?:anywhere )?(?:in |within |across |throughout )?(?:the )?(?=\S)/, "");
-  return known(t) ? t : p;
+  if (known(t)) return t;
+  const s = t.replace(/^(?:state|province|commonwealth) of (?=\S)/, "").replace(/(?<=\S) (?:state|province)$/, "");
+  return s !== t && STATES.has(s) ? s : p;
 };
 
 // A coast, part of the country or time zone after a known place: "US - East Coast", "United States, Eastern Time",

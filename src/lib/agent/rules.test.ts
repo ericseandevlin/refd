@@ -691,6 +691,21 @@ describe("placesDiffer (#1285)", () => {
     expect(placeId("Fort Wayne, IN")).toBe("us-in");
     expect(placeId("Remote, Anywhere in LATAM")).toBe("anywhere in latam");
   });
+
+  it("reads a state named with a word around it: 'Washington State' and 'State of Washington' are WA (#2989)", () => {
+    expect(placesDiffer("Seattle, WA", "Seattle, Washington State")).toBe(false);
+    expect(placesDiffer("Albany, NY", "Albany, New York State")).toBe(false);
+    expect(placesDiffer("Olympia, WA", "Olympia, State of Washington")).toBe(false);
+    expect(placesDiffer("Boston, MA", "Boston, Commonwealth of Massachusetts")).toBe(false);
+    expect(placesDiffer("Montreal, QC", "Montreal, Province of Quebec")).toBe(false);
+    expect(placesDiffer("Seattle, WA", "Seattle, Washington State, USA")).toBe(false);
+    expect(placesDiffer("Portland, OR", "Portland, Maine State")).toBe(true);
+    expect(placeId("Seattle, Washington State")).toBe("us-wa");
+    expect(placeId("Spokane, Washington State (Hybrid)")).toBe("us-wa");
+    // Washington, DC stays DC, and a word that names no state stays as it is.
+    expect(placeId("Washington, DC")).toBe("us-dc");
+    expect(placeId("Lagos, Lagos State")).toBe("lagos state");
+  });
   it("keeps one place written two ways as one", () => {
     expect(placesDiffer("New York, NY", "New York, New York")).toBe(false);
     expect(placesDiffer("New York, NY (hybrid)", "New York, NY 10001, USA")).toBe(false);
