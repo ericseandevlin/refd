@@ -327,9 +327,9 @@ const NO_WORD = /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't
 // A long consent option: "I consent to Deliveroo retaining my CV", "I do not agree to the terms" (#2650), and "I have read
 // and agree", "I have read and understood the privacy policy" (#2709).
 // A short yes or no in other words, read only from an answer (#3083): "I do", "I will", "Of course" are yes; "I don't", "I won't",
-// "Definitely not" are no. Never matched against options, so the consent and negation rules stay as they were.
-const SAID_YES = /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct)[.!]?$/;
-const SAID_NO = /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah)[.!]?$/;
+// "Definitely not" are no. "Sure" is yes, and "Not at this time", "Not currently", "Never" and "Not yet" are no (#3087). Never matched against options, so the consent and negation rules stay as they were.
+const SAID_YES = /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct|sure|affirmative)[.!]?$/;
+const SAID_NO = /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah|never|not (?:yet|now|currently|presently|right now|at (?:this time|the moment|present|the present time))|not (?:now|currently|at this time)?,? (?:or|nor) in the future)[.!]?$/;
 const LONG_YES = /^(?:i )?(?:(?:have )?read,? and )?(?:agree|accept|consent|acknowledge|understand|understood)\b/;
 const LONG_NO = /^(?:i )?(?:(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|disagree|decline)\b/;
 

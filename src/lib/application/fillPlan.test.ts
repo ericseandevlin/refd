@@ -1385,6 +1385,26 @@ describe("pickOne: a short yes or no in other words on Yes and No (#3083)", () =
   });
 });
 
+describe("pickOne: 'Not at this time', 'Never' and 'Sure' on Yes and No (#3087)", () => {
+  const yes = ["Sure", "Sure!", "Affirmative", "Yes, sure"];
+  const no = ["Not at this time", "Not at this time.", "Not right now", "Not currently", "Not presently", "Not at the moment", "Not now", "Not yet", "Never", "Not now or in the future", "Not now, or in the future", "Not now nor in the future", "Not currently or in the future", "No, never", "No, not currently"];
+  it.each(yes)("reads %s as Yes", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(0);
+    expect(pickOne(a, ["Y", "N"])).toBe(0);
+  });
+  it.each(no)("reads %s as No", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(1);
+    expect(pickOne(a, ["True", "False"])).toBe(1);
+  });
+  it("keeps an option that says it, and an answer that says both", () => {
+    expect(pickOne("Not at this time", ["Yes", "Not at this time", "No"])).toBe(1);
+    expect(pickOne("Not yet", ["Not yet, but within a year", "No"])).toBe(0);
+    expect(consentSaid("Yes, never")).toBeNull();
+    expect(consentSaid("Not sure")).toBeNull();
+    expect(consentSaid("Not in the future")).toBeNull();
+  });
+});
+
 describe("pickOne: a Yes or No answer on long consent options (#2650)", () => {
   it("picks the long consent option beside its no", () => {
     const deliveroo = ["I consent to Deliveroo retaining my CV", "I do not consent"];

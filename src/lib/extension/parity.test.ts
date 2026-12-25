@@ -318,6 +318,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("reads the same 'Not at this time', 'Never' and 'Sure' (#3087)", () => {
+    const lists = [["Yes", "No"], ["Y", "N"], ["True", "False"], ["Yes", "Not at this time", "No"], ["Not yet, but within a year", "No"], ["I will require sponsorship", "I will not require sponsorship"]];
+    const answers = ["Sure", "Affirmative", "Not at this time", "Not currently", "Not yet", "Never", "Not now or in the future", "No, never", "Yes, never", "Not sure", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same shift written as a word or a number (#3075)", () => {
     const lists = [["1st shift", "2nd shift", "3rd shift"], ["First Shift", "Second Shift", "Third Shift"], ["Shift 1", "Shift 2", "Shift 3"], ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)"], ["2nd shift", "Second shift (3pm - 11pm)"], ["2nd choice", "3rd choice"], ["Day", "Night", "Any"]];
     const answers = ["Second shift", "Third shift", "First", "2nd", "Shift two", "third shift", "Swing shift", "Any", ""];

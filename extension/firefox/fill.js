@@ -722,14 +722,14 @@
    * The index of the one option a dropdown answer means: exact text, then the pickOptions rule, then the long-label
    * match (first 80 characters). A plain prefix put "No" on "None of the above" (#644). Same rule as pickOne in fillPlan.ts (#695).
    */
-  /** The Yes or No a saved consent answer means, or null: "I agree" is yes, "No, I decline" is no. "I do" and "Of course" are yes, "I don't" and "Definitely not" no (#3083). Same rule as consentSaid in fillPlan.ts (#3032). */
+  /** The Yes or No a saved consent answer means, or null: "I agree" is yes, "No, I decline" is no. "I do" and "Of course" are yes, "I don't" and "Definitely not" no (#3083), "Not at this time" and "Never" no (#3087). Same rule as consentSaid in fillPlan.ts (#3032). */
   function consentSaid(answer) {
     const a = norm(answer);
     const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
     const w = m ? m[2] : a;
-    const side = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/.test(w) || /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct)[.!]?$/.test(w)
+    const side = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/.test(w) || /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct|sure|affirmative)[.!]?$/.test(w)
       ? "yes"
-      : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/.test(w) || /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah)[.!]?$/.test(w)
+      : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/.test(w) || /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah|never|not (?:yet|now|currently|presently|right now|at (?:this time|the moment|present|the present time))|not (?:now|currently|at this time)?,? (?:or|nor) in the future)[.!]?$/.test(w)
         ? "no"
         : null;
     return side && (!m || m[1] === side) ? side : null;
