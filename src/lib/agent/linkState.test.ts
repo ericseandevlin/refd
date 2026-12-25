@@ -1692,6 +1692,27 @@ describe("a deadline still ahead is not a closed notice (#2978)", () => {
   });
 });
 
+describe("a day with no year after a notice that already happened is past (#2983)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "This job closed on January 5.",
+    "This posting expired on 5 January.",
+    "This position was filled on January 3.",
+    "Applications closed on 5 January.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+  it.each([
+    "Applications are closed at 11:59pm on January 30.",
+    "Applications are now closed on 30 January.",
+    "This job closed on January 5, 2027.",
+    "This posting expired on 2027-01-05.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
 describe("applications closed in a month and year (#2980)", () => {
   const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
   it.each(["Applications closed in November 2026.", "Application closed in Nov. 2026.", "Applications closed in September, 2026."])("closed: %s", (s) => {

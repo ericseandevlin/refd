@@ -304,8 +304,11 @@ const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 const NUMERIC_DAY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/;
 const MONTH_YEAR = new RegExp(String.raw`\b${MONTH}\s+(\d{4})\b`, "i");
 
-/** A day named in the text ("30 January 2027", "January 30", "2027-01-30"). With no year, the one nearest to now. */
-function namedDay(text: string, now: Date): Date | null {
+/**
+ * A day named in the text ("30 January 2027", "January 30", "2027-01-30"). With no year, the one nearest to now, or null
+ * when nearest is false.
+ */
+function namedDay(text: string, now: Date, nearest = true): Date | null {
   let y: number | null, mo: number, d: number;
   const iso = ISO_DAY.exec(text), dm = DAY_MONTH.exec(text), md = MONTH_DAY.exec(text);
   if (iso) [y, mo, d] = [Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])];
@@ -327,6 +330,7 @@ function namedDay(text: string, now: Date): Date | null {
   }
   if (mo < 0 || mo > 11 || d < 1 || d > 31) return null;
   if (y !== null) return new Date(Date.UTC(y, mo, d, 23, 59));
+  if (!nearest) return null;
   const year = now.getUTCFullYear();
   const days = [year - 1, year, year + 1].map((yy) => new Date(Date.UTC(yy, mo, d, 23, 59)));
   return days.reduce((a, b) => (Math.abs(b.getTime() - now.getTime()) < Math.abs(a.getTime() - now.getTime()) ? b : a));
@@ -336,9 +340,13 @@ function namedDay(text: string, now: Date): Date | null {
 // (#2978). The date must come right after the phrase, in the same sentence, and be later than today.
 // A full stop inside an abbreviation ("Jan. 30", "11:59 p.m.") does not end the sentence; one before a capital does.
 const DEADLINE_AFTER = /^\s*(?:[Oo]n|[Aa]t|[Bb]y|[Aa]s of|[Ff]rom|[Aa]fter|[Ii]n|(?:at the )?[Ee]nd of)\b(?:[^.!?\n;]|\.(?!\s+[A-Z]|\s*$)){0,60}/;
-function futureDeadline(after: string, now: Date) {
+// A day with no year is a deadline only after "is closed" or "are closed". "This job closed on January 5", "expired on 5
+// January" and "no longer available as of 2 January" say it already happened: in late December the nearest January 5 is
+// ahead, and the closed posting stayed on the board (#2983).
+const SCHEDULED = /\b(?:is|are)\s+(?:now\s+)?closed\s*$/i;
+function futureDeadline(phrase: string, after: string, now: Date) {
   const m = DEADLINE_AFTER.exec(after);
-  const day = m && namedDay(m[0], now);
+  const day = m && namedDay(m[0], now, SCHEDULED.test(phrase));
   return !!day && day.getTime() > now.getTime();
 }
 
@@ -357,7 +365,7 @@ function saysClosed(r: RegExp, text: string, now: Date) {
     // The text after starts at the phrase's own end: many patterns take the full stop or line break with them, and the
     // next sentence ("... no longer exists. If you are interested ...") then read as a condition on it (#2873).
     const after = text.slice(m.index + m[0].replace(/[\s.!?]+$/, "").length);
-    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after) || futureDeadline(after, now)) continue;
+    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after) || futureDeadline(m[0], after, now)) continue;
     if (!CONDITION.test(sentence) && !NEAR_CONDITION.test(clause)) return true;
   }
   return false;
