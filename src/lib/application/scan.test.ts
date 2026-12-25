@@ -212,6 +212,28 @@ describe("parseGreenhouse", () => {
     expect(parseGreenhouse(job).hasEeo).toBe(false);
   });
 
+  it("reads an EEO list worded as a question ('What is your gender?', 'Protected Veteran Status') as EEO (#3053)", () => {
+    const sel = (label: string) => ({ label, required: false, fields: [{ type: "multi_value_single_select", values: [{ label: "Yes" }, { label: "No" }, { label: "Decline to self-identify" }] }] });
+    const eeo = [
+      "What is your gender?",
+      "How would you describe your gender identity?",
+      "Protected Veteran Status",
+      "Are you a protected veteran?",
+      "Disability",
+      "Do you have a disability?",
+      "Are you Hispanic or Latino?",
+      "Please select your race",
+    ];
+    const other = ["Do you require visa sponsorship?", "Do you have a disability that requires an accommodation for the interview?"];
+    const r = parseGreenhouse({ ...job, questions: [...eeo, ...other].map(sel) });
+    const kind = (p: string) => r.items.find((i) => i.prompt === p)?.kind;
+    for (const p of eeo) expect(kind(p), p).toBe("eeo");
+    for (const p of other) expect(kind(p), p).toBe("answer");
+    expect(r.hasEeo).toBe(true);
+    // A text box that names a category is not a list to pick from: it stays the employer's question.
+    expect(parseGreenhouse({ ...job, questions: [{ label: "What is your gender?", required: false, fields: [{ type: "input_text" }] }] }).items[0].kind).toBe("answer");
+  });
+
   it("writes pay in other currencies without a dollar sign (#633)", () => {
     const r = parseGreenhouse({ ...job, content: "<p>x</p>", pay_input_ranges: [{ min_cents: 8000000, max_cents: 10000000, currency_type: "EUR", title: null }] });
     expect(r.postingHtml).toBe("<p>Pay: 80,000 – 100,000 EUR</p><p>x</p>");
@@ -264,6 +286,33 @@ describe("parseAshby", () => {
     },
   };
 
+  it("reads an Ashby yes/no or list asking an EEO question outside the EEO section as EEO (#3053)", () => {
+    const r = parseAshby({
+      data: {
+        jobPosting: {
+          applicationForm: {
+            sections: [
+              {
+                title: null,
+                fieldEntries: [
+                  { isRequired: true, field: { type: "Boolean", title: "Do you have a disability?" } },
+                  { isRequired: false, field: { type: "ValueSelect", title: "What is your gender?", selectableValues: [{ label: "Woman" }, { label: "Man" }, { label: "Decline" }] } },
+                  { isRequired: true, field: { type: "Boolean", title: "Are you authorized to work in the US?" } },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(r.items.map((i) => [i.kind, i.prompt, i.options])).toEqual([
+      ["eeo", "Do you have a disability?", ["Yes", "No"]],
+      ["eeo", "What is your gender?", ["Woman", "Man", "Decline"]],
+      ["answer", "Are you authorized to work in the US?", ["Yes", "No"]],
+    ]);
+    expect(r.hasEeo).toBe(true);
+  });
+
   it("maps Ashby types and skips the EEO section", () => {
     const r = parseAshby(res);
     expect(r.items.map((i) => [i.kind, i.prompt, i.fieldType])).toEqual([
@@ -283,6 +332,19 @@ describe("parseAshby", () => {
 });
 
 describe("fromPage and withBasics", () => {
+  it("marks an EEO list the model listed anyway as EEO, so it is never drafted (#3053)", () => {
+    const page = fromPage({
+      hasForm: true,
+      hasEeo: false,
+      howToApply: "",
+      items: [
+        { prompt: "Are you a protected veteran?", required: false, fieldType: "select", options: ["Yes", "No", "Decline"] },
+        { prompt: "Why do you want this job?", required: true, fieldType: "textarea", options: [] },
+      ],
+    });
+    expect(page.items.map((i) => i.kind)).toEqual(["eeo", "answer"]);
+    expect(page.hasEeo).toBe(true);
+  });
   it("always has a resume and a cover letter, without duplicates", () => {
     const page = fromPage({
       hasForm: true,
