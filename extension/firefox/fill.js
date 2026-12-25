@@ -821,7 +821,12 @@
         (_, tens, unit, alone) => String(tens ? (tensW.indexOf(tens.toLowerCase()) + 2) * 10 + (unit ? units.indexOf(unit.toLowerCase()) : 0) : units.indexOf(alone.toLowerCase())),
       )
       // Halves, dozens and decades: "Two and a half years" is 2.5, "a dozen" 12, "a decade" 10: same as the worker (#2270).
-      .replace(/\bhalf an? dozen\b/gi, "6")
+      // A half of a decade or dozen before the decade itself: "half a decade" is 5, "a decade and a half" 15, "one and a half
+      // decades" 15, "a dozen and a half" 18 (#3034). Read after it, "a decade" was already 10 and the half went to 10.
+      .replace(/\b(?:one[\s-])?half (?:an?|of an?) decade\b/gi, "5")
+      .replace(/\b(?:an?|1) (decade|dozen) and an? half\b/gi, (_, u) => (/^dec/i.test(u) ? "15" : "18"))
+      .replace(/(?<![\d.,])(\d{1,2})(?:\.5|\s+and\s+an?\s+half|\s?½) (decade|dozen)s?\b/gi, (_, n, u) => String((+n + 0.5) * (/^dec/i.test(u) ? 10 : 12)))
+      .replace(/\bhalf (?:an?|of an?) dozen\b/gi, "6")
       .replace(/\b(?:an?|1) dozen\b/gi, "12")
       .replace(/\b(?:an?|1) decade\b/gi, "10")
       .replace(/(?<![\d.,])(\d{1,2}) decades\b/gi, (_, n) => String(+n * 10))

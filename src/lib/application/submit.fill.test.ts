@@ -495,6 +495,14 @@ describe("runFill (#385)", () => {
     expect(["Dozens of projects", "decades of experience", "5 years and 3 months", "Between 150 and 170k"].map(numberAnswer)).toEqual(["", "", "5", "150000"]);
   });
 
+  it("reads a half of a decade or a dozen (#3034)", () => {
+    const t = ["Half a decade", "Over half a decade", "half of a decade", "A decade and a half", "One and a half decades", "Two and a half decades", "1.5 decades", "2½ decades", "A dozen and a half", "1.5 dozen", "half of a dozen"];
+    expect(t.map(numberAnswer)).toEqual(["5", "5", "5", "15", "15", "25", "15", "25", "18", "18", "6"]);
+    expect(numberIn("Half a decade", "How many years of experience do you have?")).toBe("5");
+    // A plain decade and dozen read as before.
+    expect(["a decade", "two decades", "a dozen", "half a dozen", "decades of experience"].map(numberAnswer)).toEqual(["10", "20", "12", "6", ""]);
+  });
+
   it("reads a half written with a slash (#2716)", () => {
     expect(["8 1/2 years", "1 1/2 years", "8-1/2 years", "1/2 year", "8 1/2"].map(numberAnswer)).toEqual(["8.5", "1.5", "8.5", "0.5", "8.5"]);
     expect(numberIn("8 1/2 years", "How many years of experience do you have?")).toBe("8.5");
