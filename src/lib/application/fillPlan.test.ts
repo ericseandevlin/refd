@@ -1644,3 +1644,17 @@ describe("pickOne: a Yes or No option beats a bare Accept or Decline (#2881)", (
     expect(pickOne("No", ["None of the above", "N"])).toBe(1);
   });
 });
+
+describe("a doctorate in words picks its level (#2987)", () => {
+  const list = ["High School", "Bachelor's Degree", "Master's Degree", "Doctorate"];
+  it.each(["Doctor of Philosophy", "Doctor of Philosophy in HCI", "Doctor of Education", "Doctor of Psychology", "Doctor of Business Administration", "Doctor of Nursing Practice"])("%s is Doctorate", (a) => {
+    expect(degreeOption(a, list)).toBe(3);
+  });
+  it("PhD picks a Doctor of Philosophy option", () => {
+    expect(degreeOption("PhD", ["Bachelor's Degree", "Master's Degree", "Doctor of Philosophy"])).toBe(2);
+    expect(degreeOf("Doctor of Philosophy (PhD)")).toBe("doctorate");
+  });
+  it.each(["Doctor of Medicine", "Juris Doctor", "Doctor of Philosophy candidate"])("%s picks nothing", (a) => {
+    expect(degreeOption(a, list)).toBe(-1);
+  });
+});

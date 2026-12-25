@@ -358,6 +358,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same dropdown option for a doctorate in words (#2987)", () => {
+    const lists = [["High School", "Bachelor's Degree", "Master's Degree", "Doctorate"], ["Bachelor's Degree", "Master's Degree", "Doctor of Philosophy"], ["Bachelor's", "Master's", "Doctor of Medicine", "Juris Doctor"]];
+    const answers = ["Doctor of Philosophy", "Doctor of Philosophy in HCI", "PhD", "Doctor of Education", "Doctor of Business Administration", "Doctor of Medicine", "Juris Doctor", "Doctor of Philosophy candidate", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same dropdown option for a degree of a kind (#2815)", () => {
     const lists = [["BA", "BS", "MA"], ["Bachelor of Science", "Bachelor of Arts", "Master's"], ["BA", "BS", "MA", "MS", "PhD"], ["Bachelor of Arts", "Bachelor of Science", "Master of Arts", "Master of Science"], ["MA", "MS", "NY"], ["BS/BA", "BS", "MS"]];
     const answers = ["Bachelor of Arts", "BS", "B.Sc.", "Master of Science", "MA", "Bachelor's degree", "BFA", "Bachelor of Science in Computer Science", ""];

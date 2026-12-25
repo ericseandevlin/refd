@@ -517,6 +517,8 @@ const NAMED_DEGREES: [string, RegExp][] = [
   ["doctorate", /^(?:edd|psyd|dba|dnp)$/],
 ];
 
+const DOCTOR_OF: Record<string, string> = { philosophy: "phd", education: "edd", psychology: "psyd", "business administration": "dba", "nursing practice": "dnp" };
+
 /**
  * The one degree level a text names: "PhD" and "Doctorate (PhD)" are doctorate, "BS/BA" is bachelor (#2626), "GED" is high
  * school (#2645). With named set, a named degree counts too: "MBA" is master (#2682).
@@ -529,7 +531,10 @@ export function degreeOf(t: string, named = false): string | null {
     .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool")
     // A 4-year degree is a bachelor's and a 2-year degree an associate's, as Workday lists them (#2776). Only before "degree",
     // "college" or "university", so "4 years" of experience is no degree.
-    .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"));
+    .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"))
+    // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987). Doctor of
+    // Medicine and Juris Doctor stay out, as NAMED_DEGREES leaves MD and JD.
+    .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f: string) => DOCTOR_OF[f]);
   if (DEGREE_UNFINISHED.test(s)) return null;
   const known = named ? [...DEGREE_LEVELS, ...NAMED_DEGREES] : DEGREE_LEVELS;
   const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));

@@ -507,6 +507,7 @@
       ["doctorate", /^(?:edd|psyd|dba|dnp)$/],
     ];
     const known = named ? [...LEVELS, ...NAMED] : LEVELS;
+    const DOCTOR_OF = { philosophy: "phd", education: "edd", psychology: "psyd", "business administration": "dba", "nursing practice": "dnp" };
     // "High school", "Secondary school" and "HS diploma" are one word here; "Post-secondary" is not high school (#2645).
     const s = norm(t)
       .replace(/\./g, "")
@@ -514,7 +515,9 @@
       .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool")
       // A 4-year degree is a bachelor's and a 2-year degree an associate's, as Workday lists them (#2776). Only before "degree",
       // "college" or "university", so "4 years" of experience is no degree.
-      .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"));
+      .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"))
+      // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987).
+      .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f) => DOCTOR_OF[f]);
     if (/\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd)\b/.test(s)) return null;
     const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
     return levels.size === 1 ? [...levels][0] : null;
