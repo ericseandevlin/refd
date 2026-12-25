@@ -1400,6 +1400,9 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://acme.jobs.personio.de/job/123456",
       "https://acme.jobs.personio.de/job/123456?language=en&display=en",
       "https://acme.applytojob.com/apply/AbC123xYz/Product-Designer",
+      // JazzHR's other link to the same posting, and Personio's .com domain (#3013).
+      "https://acme.applytojob.com/apply/jobs/details/AbC123xYz",
+      "https://acme.jobs.personio.com/job/123456",
       "https://jobs.jobvite.com/acme/job/oAbC123x",
       "https://jobs.jobvite.com/acme/job/oAbC123x/apply",
       // Jobvite's /careers/ form of the same posting (#2848).

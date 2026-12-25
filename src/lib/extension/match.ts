@@ -122,8 +122,14 @@ export function jobKey(raw: string | null | undefined): string | null {
       (/^(?:\/[a-z]{2}(?:[-_][a-z]{2})?)?\/careers\/(?:jobdetail|applicationmethods)\/?$/i.test(u.pathname) ? u.searchParams.get("jobId")?.match(/^\d+$/)?.[0] : undefined));
   if (avature) return `avature:${host}:${avature}`;
   // JazzHR (#1870): one job is <company>.applytojob.com/apply/<code>/<Title-Slug> and also /apply/<code>. The code names it.
-  const jazz = /(^|\.)applytojob\.com$/.test(host) && u.pathname.match(/^\/apply\/([0-9a-z]{6,})(?:\/[^/]*)?\/?$/i)?.[1];
+  // It is also linked as /apply/jobs/details/<code> (#3013).
+  const jazz = /(^|\.)applytojob\.com$/.test(host) && u.pathname.match(/^\/apply\/(?:jobs\/details\/)?([0-9a-z]{6,})(?:\/[^/]*)?\/?$/i)?.[1];
   if (jazz) return `jazzhr:${host}:${jazz.toLowerCase()}`;
+  // Personio (#3013): a company's board answers at <company>.jobs.personio.de and .com alike, /job/<id> on both. The
+  // company and the ID name the job, whichever domain the link used.
+  const personio = host.match(/^([^.]+)\.jobs\.personio\.(?:de|com)$/)?.[1];
+  const personioJob = personio && u.pathname.match(/^\/job\/(\d+)(?:\/apply)?\/?$/i)?.[1];
+  if (personioJob) return `personio:${personio}:${personioJob}`;
   // Jobvite (#2848): jobs.jobvite.com/<company>/job/<code> and /careers/<company>/job/<code>, the form at .../apply, and the
   // old app.jobvite.com/CompanyJobs/Careers.aspx?c=<company code>&j=<code>. The code names the job on its own.
   const jobvite =
