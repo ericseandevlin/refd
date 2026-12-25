@@ -190,6 +190,16 @@ export function testForms(term: string): string[] {
 }
 
 /**
+ * "X certification" as "X certified", and "X certified" as "X certification" (#3064): "CPR certified" backs "CPR
+ * certification". Only the last word, after at least one other word, so "Certified" alone stays exact.
+ */
+export function certifiedForms(term: string): string[] {
+  const m = /^(.*\S\s+)(certified|certifications?)$/i.exec(term.trim());
+  if (!m) return [];
+  return /^certified$/i.test(m[2]) ? [`${m[1]}certification`, `${m[1]}certifications`] : [`${m[1]}certified`];
+}
+
+/**
  * An acronym of three capitals or more in the other number (#2535): "APIs" for "API", "KPI" for "KPIs", "REST APIs" for
  * "REST API". Only as the last word and only with a lowercase "s", so "AWS" and "SaaS" stay exact, and never two letters,
  * so "IT" is not "its". Null for any other keyword.
@@ -222,6 +232,8 @@ export function namesKeyword(line: string, term: string) {
   // The act and the thing: "ran usability tests" backs "usability testing", and "usability testing" backs "usability tests"
   // (#2528). Only the last word, and only after at least one other word, so "Testing" alone stays exact.
   if (testForms(term).some((t) => hasKeyword(line, t))) return true;
+  // The certification and the certified person: "CPR certified" backs "CPR certification" (#3064).
+  if (certifiedForms(term).some((t) => hasKeyword(line, t))) return true;
   // An acronym in the other number: "built REST APIs" backs "REST API", and "an API" backs "APIs" (#2535).
   const acronym = acronymNumber(term);
   if (acronym && hasKeyword(line, acronym)) return true;

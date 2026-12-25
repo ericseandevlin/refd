@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationReport } from "@/lib/db/schema";
-import { KEYWORD_PLAN_SYSTEM, acronymNumber, namesKeyword, otherNumber, partsSupport, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
+import { KEYWORD_PLAN_SYSTEM, acronymNumber, certifiedForms,namesKeyword, otherNumber, partsSupport, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
 import { upsertNote } from "./skills";
 
 const posting = `Role: Design Engineer
@@ -291,6 +291,21 @@ describe("a keyword with a second name in brackets (#1662)", () => {
   it("is not backed by one name alone", () => {
     expect(namesKeyword("Wrote SQL reports", "SQL (advanced)")).toBe(false);
     expect(namesKeyword("Booked the ASC 340-40 entry", "capitalized sales commissions (ASC 340-40)")).toBe(false);
+  });
+});
+
+describe("a certification keyword and the certified person (#3064)", () => {
+  it("backs either form with the other", () => {
+    expect(namesKeyword("CPR certified since 2019", "CPR certification")).toBe(true);
+    expect(namesKeyword("CPR certification, 2024", "CPR certified")).toBe(true);
+    expect(namesKeyword("PMP certified project manager", "PMP Certification")).toBe(true);
+    expect(namesKeyword("Forklift certification (reach, sit-down)", "forklift certified")).toBe(true);
+    expect(namesKeyword("Forklift certified trainer", "forklift certifications")).toBe(true);
+  });
+  it("needs the same words before it", () => {
+    expect(namesKeyword("CPR certified since 2019", "forklift certification")).toBe(false);
+    expect(namesKeyword("Board certified", "certification")).toBe(false);
+    expect(certifiedForms("Certified")).toEqual([]);
   });
 });
 
