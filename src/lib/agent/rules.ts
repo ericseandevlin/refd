@@ -373,7 +373,27 @@ const closedCompounds = (t: string) =>
     .replace(/\bfull[\s-]+stack\b/gi, "fullstack")
     .replace(COMPOUND, (m, a: string, b: string) => (PAIRS.has(`${a} ${b}`.toLowerCase()) ? `${a}${b}` : m));
 
+// Clinical titles and "Assoc." written short on one site and long on another (#3057): "RN - ICU" is "Registered Nurse - ICU",
+// "CNA" is "Certified Nursing Assistant". Whole words only. "PA-C" and "Eng" stay as written: too many meanings.
+const CLINICAL: Record<string, string> = {
+  rn: "Registered Nurse",
+  lpn: "Licensed Practical Nurse",
+  lvn: "Licensed Vocational Nurse",
+  cna: "Certified Nursing Assistant",
+  np: "Nurse Practitioner",
+  aprn: "Advanced Practice Registered Nurse",
+  crna: "Certified Registered Nurse Anesthetist",
+  assoc: "Associate",
+};
+const spelledOut = (t: string) => t.replace(/\b(rn|lpn|lvn|cna|np|aprn|crna|assoc)\b\.?/gi, (_, w: string) => CLINICAL[w.toLowerCase()]);
+
 export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, spelledOut(closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)))), location, true);
+};
+
+/** The key stored from #3049 until #3057, with "RN", "CNA" and "Assoc." keyed as written, apart from the words they stand for. */
+export const shortTitleFingerprint = (company: string, title: string, location: string) => {
   const c = ampAsAnd(company);
   return key(c, closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c))), location, true);
 };
