@@ -292,11 +292,58 @@ const OTHER_POSTING = /\b(?:previous|prior|earlier|original|former|old|older|las
 // role was closed in 2023 and is now open again" (#2251). Not "and will not be reopened".
 const REOPENED = /^(?:(?!\b(?:not|never)\b|n['’]t\b)[^.!?\n;])*?\b(?:re-?opened|open again|back open|(?:is|are) now open|now open(?:ed)? (?:again|for applications))\b/i;
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;
+const DAY_MONTH = new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH}(?:,?\s+(\d{4}))?\b`, "i");
+const MONTH_DAY = new RegExp(String.raw`\b${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "i");
+const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/;
+const NUMERIC_DAY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/;
+const MONTH_YEAR = new RegExp(String.raw`\b${MONTH}\s+(\d{4})\b`, "i");
+
+/** A day named in the text ("30 January 2027", "January 30", "2027-01-30"). With no year, the one nearest to now. */
+function namedDay(text: string, now: Date): Date | null {
+  let y: number | null, mo: number, d: number;
+  const iso = ISO_DAY.exec(text), dm = DAY_MONTH.exec(text), md = MONTH_DAY.exec(text);
+  if (iso) [y, mo, d] = [Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])];
+  else if (dm) [y, mo, d] = [dm[3] ? Number(dm[3]) : null, MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])];
+  else if (md) [y, mo, d] = [md[3] ? Number(md[3]) : null, MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])];
+  else {
+    // "01/31/2027" or "31/01/2027": the earlier of the readings that make a date, so a deadline is never read later than
+    // it may be.
+    const num = NUMERIC_DAY.exec(text);
+    if (num) {
+      const [a, b, yy] = [Number(num[1]), Number(num[2]), Number(num[3])];
+      const reads = [[a, b], [b, a]].filter(([m, dd]) => m >= 1 && m <= 12 && dd >= 1 && dd <= 31).map(([m, dd]) => Date.UTC(yy, m - 1, dd, 23, 59));
+      return reads.length ? new Date(Math.min(...reads)) : null;
+    }
+    // "end of January 2027", "in February 2027": the month's last day.
+    const my = MONTH_YEAR.exec(text);
+    if (!my) return null;
+    return new Date(Date.UTC(Number(my[2]), MONTHS.indexOf(my[1].slice(0, 3).toLowerCase()) + 1, 0, 23, 59));
+  }
+  if (mo < 0 || mo > 11 || d < 1 || d > 31) return null;
+  if (y !== null) return new Date(Date.UTC(y, mo, d, 23, 59));
+  const year = now.getUTCFullYear();
+  const days = [year - 1, year, year + 1].map((yy) => new Date(Date.UTC(yy, mo, d, 23, 59)));
+  return days.reduce((a, b) => (Math.abs(b.getTime() - now.getTime()) < Math.abs(a.getTime() - now.getTime()) ? b : a));
+}
+
+// "Applications are closed on 30 January 2027", "closed at 11:59pm on January 30": a deadline still ahead, not a notice
+// (#2978). The date must come right after the phrase, in the same sentence, and be later than today.
+// A full stop inside an abbreviation ("Jan. 30", "11:59 p.m.") does not end the sentence; one before a capital does.
+const DEADLINE_AFTER = /^\s*(?:[Oo]n|[Aa]t|[Bb]y|[Aa]s of|[Ff]rom|[Aa]fter|[Ii]n|(?:at the )?[Ee]nd of)\b(?:[^.!?\n;]|\.(?!\s+[A-Z]|\s*$)){0,60}/;
+function futureDeadline(after: string, now: Date) {
+  const m = DEADLINE_AFTER.exec(after);
+  const day = m && namedDay(m[0], now);
+  return !!day && day.getTime() > now.getTime();
+}
+
 /**
  * A closed phrase counts unless it is led into with a condition (#980), reported, followed by a condition (#1591),
- * quoted as an example (#1620), about an earlier posting (#2154), or followed by the job reopening (#2251).
+ * quoted as an example (#1620), about an earlier posting (#2154), followed by the job reopening (#2251), or followed by
+ * a date still ahead (#2978).
  */
-function saysClosed(r: RegExp, text: string) {
+function saysClosed(r: RegExp, text: string, now: Date) {
   for (const m of text.matchAll(new RegExp(r.source, r.flags.includes("g") ? r.flags : `${r.flags}g`))) {
     // A match can start on the separator before the phrase ("\nNo longer available"): look back from the phrase itself,
     // not from the line above (#1006).
@@ -306,7 +353,7 @@ function saysClosed(r: RegExp, text: string) {
     // The text after starts at the phrase's own end: many patterns take the full stop or line break with them, and the
     // next sentence ("... no longer exists. If you are interested ...") then read as a condition on it (#2873).
     const after = text.slice(m.index + m[0].replace(/[\s.!?]+$/, "").length);
-    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after)) continue;
+    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after) || futureDeadline(after, now)) continue;
     if (!CONDITION.test(sentence) && !NEAR_CONDITION.test(clause)) return true;
   }
   return false;
@@ -327,8 +374,8 @@ const fullForms = (t: string) =>
     .replace(/\b(job|position|posting|post|role|opening|listing|vacancy|requisition|ad|advert|it)['’]s been\b/gi, "$1 has been")
     .replace(/\bcan not\b/gi, "cannot");
 
-/** via: the addresses the fetch was redirected to on its way to finalUrl (#1925). */
-export function classifyPage(status: number, text: string, finalUrl = "", via: string[] = []): { state: LinkState; reason: string } {
+/** via: the addresses the fetch was redirected to on its way to finalUrl (#1925). now: today, for a deadline (#2978). */
+export function classifyPage(status: number, text: string, finalUrl = "", via: string[] = [], now = new Date()): { state: LinkState; reason: string } {
   if (status === 404 || status === 410) return { state: "gone", reason: `page answered ${status}` };
   // Greenhouse sends a closed job to the company's board with ?error=true, Workable with ?not_found=true (#1099). The board
   // may then send it on to the company's careers page (Airbnb, Stripe, Figma), so any address on the way counts (#1925).
@@ -337,7 +384,7 @@ export function classifyPage(status: number, text: string, finalUrl = "", via: s
   if (status !== 200) return { state: "unknown", reason: `page answered ${status}` };
   const head = fullForms(text.slice(0, 2500));
   // Closed wording wins: real "job not available" pages often mention maintenance or sign-in somewhere too.
-  if (CLOSED.some((r) => saysClosed(r, head))) return { state: "gone", reason: "page says it's closed" };
+  if (CLOSED.some((r) => saysClosed(r, head, now))) return { state: "gone", reason: "page says it's closed" };
   if (NOT_A_VERDICT.some((r) => r.test(head))) return { state: "unknown", reason: "site unavailable or blocked" };
   return { state: "open", reason: "posting is up" };
 }

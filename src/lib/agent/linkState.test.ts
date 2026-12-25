@@ -1662,3 +1662,32 @@ describe("sentToBoardHome: a closed UKG posting sent up to its board (#2953)", (
     expect(sentToBoardHome(`${board}/OpportunityDetail?opportunityId=bbbbbbbb-1234-1234-1234-123456789abc`, `${board}/`)).toBe(true);
   });
 });
+
+describe("a deadline still ahead is not a closed notice (#2978)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Deadline: applications are closed on 30 January 2027.",
+    "Applications are closed at 11:59pm on January 30.",
+    "Applications are closed at 11:59 p.m. on Jan. 30, 2027.",
+    "This posting is closed on 2027-01-30.",
+    "Applications are closed by the 15th of January 2027.",
+    "Applications are closed on 01/31/2027.",
+    "Applications are closed on 31/01/2027.",
+    "Applications are closed end of January 2027.",
+    "Applications are closed in February 2027.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+  it.each([
+    "Applications are closed on 1 December 2026.",
+    "Applications closed on December 1.",
+    "This position was closed on 2026-11-30.",
+    "Applications are closed.",
+    "Applications are closed on 12/01/2026.",
+    "Applications are closed in November 2026.",
+    "This job is no longer available. Applications are closed at this time.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+});
