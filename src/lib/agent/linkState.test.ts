@@ -1910,6 +1910,22 @@ describe("a past date after 'Closes:', 'Expires:', 'Valid through:' and like lab
     "Valid through: 2026-12-01",
     "Valid until: December 1, 2026",
     "Open until: December 1, 2026",
+    // Who or what closes, no colon, or a dash for the colon (#3094).
+    "This vacancy closes on 1 December 2026.",
+    "Vacancy closes: 1 December 2026",
+    "Job closes: 12/01/2026",
+    "Role closes on 1 December 2026",
+    "Position closes: December 1, 2026",
+    "Ad closes: 1 December 2026",
+    "Advert closes: 1 December 2026",
+    "Advertisement closing date: 1 December 2026",
+    "Listing closes 1 December 2026",
+    "Closes 20 Dec 2026",
+    "Closes on 1 December 2026",
+    "Closing Date - 1 December 2026",
+    "Deadline - December 1, 2026",
+    "Deadline – December 1, 2026",
+    "Date closing: 1 December 2026",
   ])("closed: %s", (s) => {
     expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
   });
@@ -1922,6 +1938,13 @@ describe("a past date after 'Closes:', 'Expires:', 'Valid through:' and like lab
     "Contract end date: 12/01/2026",
     "You will lead the launch, which closes: December 1, 2026 was the old date.",
     "The program closes 12/01/2026 for new members.",
+    "Vacancy closes: January 15, 2027",
+    "Closes 15 Jan 2027",
+    "Closing Date - 15 January 2027",
+    "Project deadline - December 1, 2026",
+    "The program closes 1 December 2026 for enrollment.",
+    "Closes 12 deals a month on average.",
+    "Deadline-driven work shipped by 12/01/2026.",
   ])("open: %s", (s) => {
     expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
   });
