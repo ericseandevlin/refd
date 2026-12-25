@@ -280,3 +280,26 @@ describe("keepPresent (walkthrough 12-08)", () => {
     expect(keepPresent(closed, "#### Senior Litigation Paralegal | 2021 – Nov 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 – Nov 2026");
   });
 });
+
+describe("keepPresent reads a month and short year with a slash (#3029)", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  const line = (d: string) => `### Acme | NYC | ${d}`;
+  it.each([
+    ["01/21 - Present", "01/21 - 12/26", "01/21 - Present"],
+    ["01/21 - Present", "01/2021 - 12/2026", "01/2021 - Present"],
+    ["01/2021 - Present", "01/2021 - 12/26", "01/2021 - Present"],
+    ["1/21 - Present", "1/21 - 12/26", "1/21 - Present"],
+    ["01/21 – Present", "01/21 – Dec 2026", "01/21 – Present"],
+    ["01/21 - Present", "01/21-12/26", "01/21-Present"],
+  ])("%s, drafted %s, is %s", (master, draft, want) => {
+    expect(keepPresent(line(master), line(draft), now)).toBe(line(want));
+  });
+  it.each([
+    // Ended before this month, or a different start: left as drafted.
+    ["01/21 - Present", "01/21 - 11/26"],
+    ["01/21 - Present", "03/21 - 12/26"],
+  ])("%s, drafted %s, stays", (master, draft) => {
+    expect(keepPresent(line(master), line(draft), now)).toBe(line(draft));
+  });
+});
+

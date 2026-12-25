@@ -7,8 +7,9 @@ type When = { y: number; m: number | null } | "now";
 // Only real month spellings: "Marketing 2019" or "Marriott 2019" is a year, not March (#1177).
 // A short year needs its apostrophe ("Jan '19", "Mar’21", "'19"); a bare "19" is no year (#1730).
 // The open end is also "to date", "till date", "until now", a dash then "Date", and "Ongoing" (#1844).
+// A month and short year with a slash is a date too: "01/21 - Present" (#3029). Not inside a full day ("12/26/2026").
 const WHEN =
-  /(?:\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?,?(?:\s+|(?=['’‘]))|\b(0?[1-9]|1[0-2])\/)?(?:\b((?:19|20)\d{2})\b|['’‘](\d{2})\b)|\b(present|current|now|today|ongoing|(?:to|till|til|until)\s+(?:date|now|present)|(?<=-\s*)date)\b/gi;
+  /(?:\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?,?(?:\s+|(?=['’‘]))|\b(0?[1-9]|1[0-2])\/)?(?:\b((?:19|20)\d{2})\b|['’‘](\d{2})\b)|\b(present|current|now|today|ongoing|(?:to|till|til|until)\s+(?:date|now|present)|(?<=-\s*)date)\b|(?<![\d/])\b(0?[1-9]|1[0-2])\/(\d{2})\b(?![/\d])/gi;
 // "2019-21" is 2019 to 2021 (#1844). Only when the short end is later than the start, so ISO "2019-05" (May 2019) and a
 // full date "2019-05-01" stay as they are.
 const fullEnd = (s: string) =>
@@ -19,7 +20,11 @@ const fullEnd = (s: string) =>
 const shortYear = (yy: string) => (+yy < 50 ? 2000 : 1900) + +yy;
 const whens = (s: string): When[] =>
   [...fullEnd(s.replace(/[–—]/g, "-")).matchAll(WHEN)].map((x) =>
-    x[5] ? "now" : { y: x[3] ? +x[3] : shortYear(x[4]), m: x[1] ? MONTHS.indexOf(x[1].slice(0, 3).toLowerCase()) + 1 : x[2] ? +x[2] : null },
+    x[5]
+      ? "now"
+      : x[7]
+        ? { y: shortYear(x[7]), m: +x[6] }
+        : { y: x[3] ? +x[3] : shortYear(x[4]), m: x[1] ? MONTHS.indexOf(x[1].slice(0, 3).toLowerCase()) + 1 : x[2] ? +x[2] : null },
   );
 // A year-only side matches any month in that year.
 const same = (a: When, b: When) => (a === "now" || b === "now" ? a === b : a.y === b.y && (a.m === null || b.m === null || a.m === b.m));
@@ -75,8 +80,9 @@ export function looseDates(md: string, source: string): string[] {
 
 // "2021 - Date" is open too, as WHEN reads it (#1844), so the draft gets "Date" back (#2430).
 const OPEN_END = /\b(present|current|now|today|ongoing|(?:to|till|til|until)\s+(?:date|now|present)|(?<=[-–—]\s*)date)\b/i;
-// A short year with its apostrophe counts as a year, as WHEN reads it: "Jan '21 - Present" (#3022).
-const roleDates = (l: string) => l.match(/^(#{3,4}\s.*\|\s*)([^|]*(?:\d{4}|['’‘]\d{2}\b)[^|]*)$/);
+// A short year with its apostrophe counts as a year, as WHEN reads it: "Jan '21 - Present" (#3022), and so does one after
+// a month and a slash: "01/21 - Present" (#3029).
+const roleDates = (l: string) => l.match(/^(#{3,4}\s.*\|\s*)([^|]*(?:\d{4}|['’‘]\d{2}\b|(?<![\d/])\b(?:0?[1-9]|1[0-2])\/\d{2}\b(?![/\d]))[^|]*)$/);
 // The company or title a role line starts with, as compared: "### Acme | NYC | 2021 - present" is "acme".
 const roleName = (l: string) => l.replace(/^#{3,4}\s+/, "").split("|")[0].trim().toLowerCase();
 
