@@ -16,12 +16,14 @@ import { parseDraft, span, type Span } from "./resumeLayout";
 type Role = { title: string; at: Span | null; employer?: boolean; sub?: boolean };
 
 /** Words that name seniority or shape, not the work: "Senior" alone never makes two titles the same job. */
-const TITLE_STOP = new Set(["senior", "junior", "staff", "principal", "lead", "associate", "assistant", "deputy", "head", "chief", "sr", "jr", "ii", "iii", "level", "role", "team", "member", "fulltime", "parttime", "contract", "freelance"]);
+const TITLE_STOP = new Set(["senior", "junior", "staff", "principal", "lead", "associate", "assistant", "deputy", "head", "chief", "sr", "jr", "ii", "iii", "level", "role", "team", "member", "fulltime", "parttime", "contract", "freelance", "snr", "asst", "intern", "trainee", "apprentice"]);
 
 const words = (t: string) =>
   t
     .toLowerCase()
     .split(/[^a-z0-9+#.]+/)
+    // A dot ends an abbreviation, not the word: "Sr." is "sr" (#3007). Inner dots stay, as in "node.js".
+    .map((w) => w.replace(/\.+$/, ""))
     .filter((w) => w.length >= 3 && !TITLE_STOP.has(w));
 
 /** Two words name the same work when they match, or one carries the other: "design" and "designers". */

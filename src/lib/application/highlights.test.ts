@@ -154,6 +154,17 @@ describe("career shape from the master resume", () => {
     // A field change: no shared word of work.
     expect(differentField("Senior Designer", "Senior Accountant")).toBe(true);
   });
+
+  it("reads 'Sr.', 'Jr.', 'Snr' and 'Intern' as rank, not shared work (#3007)", () => {
+    expect(differentField("Sr. Product Designer", "Sr. Software Engineer")).toBe(true);
+    expect(differentField("Jr. Designer", "Jr. Accountant")).toBe(true);
+    expect(differentField("Snr Designer", "Snr Engineer")).toBe(true);
+    expect(differentField("Asst. Designer", "Asst. Accountant")).toBe(true);
+    expect(differentField("Intern, Design", "Intern, Finance")).toBe(true);
+    expect(sameKindOfJob("Sr. Product Designer", "Product Designer")).toBe(true);
+    // Only a trailing dot goes: a tool name keeps its own.
+    expect(differentField("Node.js Developer", "Node.js Engineer")).toBe(false);
+  });
 });
 
 describe("the Career Highlights suggestion (#1326)", () => {
