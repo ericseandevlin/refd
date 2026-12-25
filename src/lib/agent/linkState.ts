@@ -350,6 +350,47 @@ function futureDeadline(phrase: string, after: string, now: Date) {
   return !!day && day.getTime() > now.getTime();
 }
 
+// A deadline label right before its date: "Application deadline: November 30, 2026", "Apply by December 1, 2026",
+// "Applications close 1 December 2026", "Closing date: 2026-12-01" (#2991). A bare "Deadline:" only as a label starting
+// its line, so a project deadline in the description is no deadline to apply.
+const DEADLINE_LABEL =
+  /(?:\b(?:application|applications|submission)\s+deadline|\bdeadline\s+(?:to\s+apply|for\s+(?:applications|applying|submissions))|\bclosing\s+date(?:\s+for\s+(?:applications|applying|submissions))?|\bapply\s+(?:by|before)|\bapplications?\s+(?:close|closes|are\s+due|due|must\s+be\s+(?:received|submitted)\s+by)(?:\s+(?:on|by))?|(?:^|\n)[ \t]*deadline(?=[ \t]*:))[ \t]*:?[ \t]*/gi;
+// The same sentence says the deadline moved or was only a soft one: "(extended to January 15, 2027)", "priority
+// consideration", "reviewed on a rolling basis", "open until filled".
+const SOFT_DEADLINE = /\bextend|\bre-?open|\brolling\b|\bpriority\b|\buntil (?:the (?:job|role|position) is )?filled\b|\buntil further notice\b/i;
+const DAY_MS = 86_400_000;
+
+/** A day with its year written, at the start of the text: the latest it can be, so "01/12/2026" counts as past only once both readings are. */
+function datedDay(text: string): Date | null {
+  const t = text.slice(0, 40);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})\b/.exec(t);
+  const dm = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH},?\s+(\d{4})\b`, "i").exec(t);
+  const md = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "i").exec(t);
+  const num = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/.exec(t);
+  let reads: [number, number, number][] = [];
+  if (iso) reads = [[Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])]];
+  else if (dm) reads = [[Number(dm[3]), MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])]];
+  else if (md) reads = [[Number(md[3]), MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])]];
+  else if (num) reads = [[Number(num[3]), Number(num[1]) - 1, Number(num[2])], [Number(num[3]), Number(num[2]) - 1, Number(num[1])]];
+  const days = reads.filter(([, mo, d]) => mo >= 0 && mo <= 11 && d >= 1 && d <= 31).map(([y, mo, d]) => Date.UTC(y, mo, d, 23, 59));
+  return days.length ? new Date(Math.max(...days)) : null;
+}
+
+/** The page names its own deadline to apply, with a year, and that day is more than a day gone (#2991). */
+function pastDeadline(text: string, now: Date) {
+  for (const m of text.matchAll(DEADLINE_LABEL)) {
+    const at = m.index + m[0].length;
+    const day = datedDay(text.slice(at));
+    if (!day || day.getTime() + DAY_MS >= now.getTime()) continue;
+    const start = m.index + (/^\s*/.exec(m[0])?.[0].length ?? 0);
+    const before = text.slice(0, start);
+    const sentence = before.slice(lastOf(before, [".", "!", "?", "\n", ";"]) + 1) + text.slice(start, at + 120).split(/[!?\n;]|\.(?=\s+[A-Z]|\s*$)/)[0];
+    if (SOFT_DEADLINE.test(sentence) || CONDITION.test(sentence) || REPORTED.test(sentence) || QUOTED.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 /**
  * A closed phrase counts unless it is led into with a condition (#980), reported, followed by a condition (#1591),
  * quoted as an example (#1620), about an earlier posting (#2154), followed by the job reopening (#2251), or followed by
@@ -397,6 +438,7 @@ export function classifyPage(status: number, text: string, finalUrl = "", via: s
   const head = fullForms(text.slice(0, 2500));
   // Closed wording wins: real "job not available" pages often mention maintenance or sign-in somewhere too.
   if (CLOSED.some((r) => saysClosed(r, head, now))) return { state: "gone", reason: "page says it's closed" };
+  if (pastDeadline(head, now)) return { state: "gone", reason: "the deadline to apply went by" };
   if (NOT_A_VERDICT.some((r) => r.test(head))) return { state: "unknown", reason: "site unavailable or blocked" };
   return { state: "open", reason: "posting is up" };
 }

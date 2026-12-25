@@ -1692,6 +1692,50 @@ describe("a deadline still ahead is not a closed notice (#2978)", () => {
   });
 });
 
+describe("a deadline to apply that went by is a closed posting (#2991)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Application deadline: November 30, 2026",
+    "Apply by December 1, 2026.",
+    "Applications close 1 December 2026.",
+    "Applications close on Friday, December 4, 2026.",
+    "Deadline: 2026-12-01",
+    "Closing date: 30th November 2026",
+    "Closing Date: 15 Nov 2026",
+    "Deadline to apply: Dec. 1, 2026",
+    "Applications must be received by November 15, 2026.",
+    "Closing date: 11/30/2026",
+    "Closing date: 30/11/2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    // Still ahead, today, yesterday's end of day, or no year.
+    "Application deadline: January 15, 2027",
+    "Closing date: 2027-01-10",
+    "Apply by December 25, 2026.",
+    "Apply by December 24, 2026.",
+    "Applications close 1 December.",
+    // "01/12/2026" may be 12 January or 1 December: only past once both readings are.
+    "Closing date: 12/25/2026",
+    "Closing date: 01/12/2027",
+    // Moved, soft or a condition.
+    "Application deadline: November 30, 2026 (extended to January 15, 2027)",
+    "Apply by December 1, 2026 for priority consideration; applications reviewed until the position is filled.",
+    "Applications close 1 December 2026, or when we find the right person.",
+    // A deadline that is not for applying.
+    "You will ship the redesign by the project deadline: November 30, 2026.",
+    "Our last campaign had a deadline of November 30, 2026.",
+    "Posted: November 30, 2026",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+  it("leaves a deadline in an example of copy to write alone", () => {
+    expect(classifyPage(200, page("Write banners like 'Apply by December 1, 2026' for the careers site."), "", [], now).state).toBe("open");
+  });
+});
+
 describe("a day with no year after a notice that already happened is past (#2983)", () => {
   const now = new Date("2026-12-25T12:00:00Z");
   const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
