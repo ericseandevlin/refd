@@ -378,7 +378,8 @@ export type ScoredT = z.infer<typeof Scored> & { url: string; currency?: string 
 const scorerSystem = () => `You score job postings for one candidate. Today is ${today()}.
 Only use facts on the page. Never invent pay or dates; use null when the page doesn't state them. A pay range the job site marks as its own estimate is not posted pay: use null. Annualize hourly pay only if it is clearly full time.
 Reasons are read on a phone: short, concrete, no filler. No em dashes.
-Read the resume before you write a reason it may not fit. Never claim a gap the resume contradicts: if it lists an iOS app, the person is not "web only".`;
+Read the resume before you write a reason it may not fit. Never claim a gap the resume contradicts: if it lists an iOS app, the person is not "web only".
+A credential they hold meets every earlier step toward it: a licensed PE has passed the EIT, a CPA has met the exam, an RN has the nursing degree. Never list an earlier step as a gap or ask for it.`;
 
 /**
  * strict: a failed scoring call throws instead of skipping the batch, for a single page someone added (#628).
