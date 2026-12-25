@@ -174,19 +174,31 @@ const STYLE_ENTITIES: Record<string, string> = {
 };
 
 /**
- * A style value as a browser reads it: HTML entities decoded, then CSS comments dropped, so "display&colon;none",
- * "&#100;isplay:none" and "display:/&ast;x&ast;/none" read as "display:none" (#2226). A decoded double quote becomes a
- * single one, so the value's own quotes still end it.
+ * CSS escapes a browser reads in a property or keyword: "dis\play", "\64isplay", "\6e one" (#3027). Only to a letter
+ * or a hyphen, so an escaped quote or digit ("font-size:\30", which a browser drops as invalid) stays as written.
+ */
+const cssUnescape = (css: string) =>
+  css.replace(/\\(?:([0-9a-f]{1,6})[ \t\n\f]?|([^\n0-9a-f]))/gi, (all, hex: string | undefined, ch: string | undefined) => {
+    const c = hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff) || 0xfffd) : (ch ?? "");
+    return /^[a-z-]$/i.test(c) ? c : all;
+  });
+
+/**
+ * A style value as a browser reads it: HTML entities decoded, then CSS comments dropped and CSS escapes read (#3027), so
+ * "display&colon;none", "&#100;isplay:none" and "display:/&ast;x&ast;/none" read as "display:none" (#2226). A decoded
+ * double quote becomes a single one, so the value's own quotes still end it.
  */
 const cssOf = (value: string) =>
-  value
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e: string) => {
-      if (!e.startsWith("#")) return STYLE_ENTITIES[e.toLowerCase()] ?? all;
-      const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-      const c = n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
-      return c === '"' ? "'" : c;
-    })
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+  cssUnescape(
+    value
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e: string) => {
+        if (!e.startsWith("#")) return STYLE_ENTITIES[e.toLowerCase()] ?? all;
+        const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+        const c = n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
+        return c === '"' ? "'" : c;
+      })
+      .replace(/\/\*[\s\S]*?\*\//g, ""),
+  );
 
 /** The style attribute's value, quoted. Unquoted as HTML allows ("style=display:none") gets quotes so the patterns' value ends still match (#967). */
 const styleOf = (attrs: string) => {
@@ -429,8 +441,10 @@ function visibilitySheet(html: string): Visibility {
     const nested = (css.match(AT_RULE) ?? []).join("\n");
     for (const [src, top] of [[css.replace(AT_RULE, " "), true], [nested, false]] as const) {
       for (const rule of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const shows = SHOWS.test(rule[2]);
-        const hides = top && hiddenStyle(`"${rule[2].replace(/(?<![\w-])color\s*:[^;]*/gi, "").replace(/"/g, "'")}"`);
+        // The declarations' escapes, not the selector's: ".md\\:block" stays a class name (#3027).
+        const decls = cssUnescape(rule[2]);
+        const shows = SHOWS.test(decls);
+        const hides = top && hiddenStyle(`"${decls.replace(/(?<![\w-])color\s*:[^;]*/gi, "").replace(/"/g, "'")}"`);
         for (const selector of rule[1].split(",")) {
           const { keys, pseudo } = selectorKeys(selector);
           if (shows) for (const k of keys) vis.shown.add(k);
