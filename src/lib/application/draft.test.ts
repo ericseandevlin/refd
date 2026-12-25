@@ -176,6 +176,25 @@ describe("keywords", () => {
     expect(hasKeyword("Built SaaS products", "Software as a Service")).toBe(true);
     expect(hasKeyword("MS in Human-Computer Interaction", "HCI")).toBe(true);
     expect(hasKeyword("MS in HCI", "Human-Computer Interaction")).toBe(true);
+    // Operations, finance and healthcare names (#3062).
+    expect(hasKeyword("Ran the warehouse management system rollout", "WMS")).toBe(true);
+    expect(hasKeyword("Rolled out a new WMS", "Warehouse Management System")).toBe(true);
+    expect(hasKeyword("Tracked key performance indicators weekly", "KPIs")).toBe(true);
+    expect(hasKeyword("Wrote standard operating procedures", "SOPs")).toBe(true);
+    expect(hasKeyword("Owned the profit and loss for 3 sites", "P&L")).toBe(true);
+    expect(hasKeyword("Owned P&L for 3 sites", "profit and loss")).toBe(true);
+    expect(hasKeyword("Owned profit & loss for 3 sites", "P&L")).toBe(true);
+    expect(hasKeyword("Owned P&L for 3 sites", "profit & loss")).toBe(true);
+    expect(hasKeyword("Led the enterprise resource planning migration", "ERP")).toBe(true);
+    expect(hasKeyword("Charted in electronic health records", "EHR")).toBe(true);
+    expect(hasKeyword("Charted in Epic EHR", "Electronic Health Records")).toBe(true);
+    expect(hasKeyword("Charted in the electronic medical record", "EMR")).toBe(true);
+    expect(hasKeyword("Ran the transportation management system", "TMS")).toBe(true);
+    expect(hasKeyword("Set objectives and key results each quarter", "OKRs")).toBe(true);
+    expect(hasKeyword("Met every service level agreement", "SLA")).toBe(true);
+    expect(hasKeyword("Showed a return on investment of 3x", "ROI")).toBe(true);
+    // Lowercase initials are not the profit and loss.
+    expect(hasKeyword("signed p. l. hart", "profit and loss")).toBe(false);
     // Iowa is not information architecture.
     expect(hasKeyword("Product Designer, Des Moines, IA", "Information Architecture")).toBe(false);
   });

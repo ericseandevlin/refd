@@ -420,6 +420,12 @@ describe("an acronym in the other number backs a keyword (#2535)", () => {
     expect(namesKeyword("Set team KPIs each quarter", "KPI")).toBe(true);
     expect(namesKeyword("Owned the SDK for iOS and Android", "SDKs")).toBe(true);
   });
+  it("backs a spelled-out name in either number (#3062)", () => {
+    expect(namesKeyword("Tracked key performance indicators weekly", "KPI")).toBe(true);
+    expect(namesKeyword("Set one key performance indicator per team", "KPIs")).toBe(true);
+    expect(namesKeyword("Wrote a standard operating procedure for receiving", "SOPs")).toBe(true);
+    expect(namesKeyword("Negotiated service level agreements with carriers", "SLA")).toBe(true);
+  });
   it("leaves short codes, names and acronyms ending in S alone", () => {
     for (const t of ["IT", "AWS", "SaaS", "iOS", "QA", "Kubernetes", "design systems"]) expect(acronymNumber(t)).toBeNull();
     expect(namesKeyword("Grew its team to 12", "IT")).toBe(false);
