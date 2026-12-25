@@ -1312,6 +1312,26 @@ describe("pickOne: a Yes or No answer on consent options (#2646)", () => {
   });
 });
 
+describe("pickOne: a saved consent answer on Yes and No (#3032)", () => {
+  it("reads a consent word as Yes or No", () => {
+    for (const a of ["I agree", "I accept", "I consent", "Agreed", "Accepted", "I acknowledge"]) expect(pickOne(a, ["Yes", "No"]), a).toBe(0);
+    for (const a of ["I do not agree", "I don't consent", "I decline", "Declined"]) expect(pickOne(a, ["Yes", "No"]), a).toBe(1);
+    expect(pickOne("I agree", ["Accept", "Decline"])).toBe(0);
+    expect(pickOne("I agree", ["Y", "N"])).toBe(0);
+  });
+  it("reads 'Yes, I agree' as the agree option", () => {
+    expect(pickOne("Yes, I agree", ["I agree", "I disagree"])).toBe(0);
+    expect(pickOne("Yes - I accept", ["Yes", "No"])).toBe(0);
+    expect(pickOne("No, I do not consent", ["I consent.", "I do not consent."])).toBe(1);
+  });
+  it("leaves an answer that says both, and an option that starts with it", () => {
+    expect(pickOne("No, I agree", ["I agree", "I do not agree"])).toBe(-1);
+    expect(pickOne("I agree", ["I agree to the terms", "I do not agree"])).toBe(0);
+    expect(pickOne("I agree", ["Strongly agree", "Agree", "Disagree"])).toBe(1);
+    expect(pickOne("I understand the risks", ["Yes", "No"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a Yes or No answer on long consent options (#2650)", () => {
   it("picks the long consent option beside its no", () => {
     const deliveroo = ["I consent to Deliveroo retaining my CV", "I do not consent"];

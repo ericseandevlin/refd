@@ -709,10 +709,29 @@
    * The index of the one option a dropdown answer means: exact text, then the pickOptions rule, then the long-label
    * match (first 80 characters). A plain prefix put "No" on "None of the above" (#644). Same rule as pickOne in fillPlan.ts (#695).
    */
+  /** The Yes or No a saved consent answer means, or null: "I agree" is yes, "No, I decline" is no. Same rule as consentSaid in fillPlan.ts (#3032). */
+  function consentSaid(answer) {
+    const a = norm(answer);
+    const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
+    const w = m ? m[2] : a;
+    const side = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/.test(w)
+      ? "yes"
+      : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/.test(w)
+        ? "no"
+        : null;
+    return side && (!m || m[1] === side) ? side : null;
+  }
+
   function pickOne(answer, labels) {
     const a = norm(answer);
     const exact = labels.findIndex((l) => norm(l) === a);
     if (exact >= 0) return exact;
+    // A saved "I agree" is "Yes" on a Yes/No question, "Yes, I agree" is "I agree" (#3032). Same rule as fillPlan.ts.
+    const said = a === "yes" || a === "no" ? null : consentSaid(answer);
+    if (said && !labels.some((l) => startsWord(a, norm(l)))) {
+      const asSaid = pickOne(said, labels);
+      if (asSaid >= 0) return asSaid;
+    }
     // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
     // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
     // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).

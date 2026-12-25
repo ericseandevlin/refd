@@ -330,6 +330,19 @@ const LONG_YES = /^(?:i )?(?:(?:have )?read,? and )?(?:agree|accept|consent|ackn
 const LONG_NO = /^(?:i )?(?:(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|disagree|decline)\b/;
 
 /**
+ * The Yes or No a saved consent answer means, or null (#3032): "I agree", "Accepted" and "Yes, I agree" are yes, "I do not
+ * consent" and "No, I decline" are no. A form with "I agree / I do not agree" saves "I agree", and the next form asks it with
+ * Yes and No. "No, I agree" says both and is neither.
+ */
+export function consentSaid(answer: string): "yes" | "no" | null {
+  const a = normChoice(answer);
+  const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
+  const w = m ? m[2] : a;
+  const side = YES_WORD.test(w) ? "yes" : NO_WORD.test(w) ? "no" : null;
+  return side && (!m || m[1] === side) ? side : null;
+}
+
+/**
  * The one long consent option a "Yes" or "No" means, or -1 (#2650): "Yes" is "I consent to X retaining my CV" beside
  * "I do not consent". Only when exactly one option says each side, so a list of statements never gets a pick. A plain "No"
  * is the no side when no option says it at length: "I have read and understand" beside "No" (#2709).
@@ -630,6 +643,13 @@ export function pickOne(answer: string, labels: string[]): number {
   const a = norm(answer);
   const exact = labels.findIndex((l) => norm(l) === a);
   if (exact >= 0) return exact;
+  // A saved "I agree" is "Yes" on a Yes/No question, "Yes, I agree" is "I agree" (#3032). Not when an option starts with the
+  // answer as written: "I agree" stays "I agree to the terms".
+  const said = a === "yes" || a === "no" ? null : consentSaid(answer);
+  if (said && !labels.some((l) => startsWord(a, norm(l)))) {
+    const asSaid = pickOne(said, labels);
+    if (asSaid >= 0) return asSaid;
+  }
   // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
   // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
   // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).
