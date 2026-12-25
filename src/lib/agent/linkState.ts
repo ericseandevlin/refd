@@ -301,7 +301,11 @@ const MONTH = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|j
 const DAY_MONTH = new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH}(?:,?\s+(\d{4}))?\b`, "i");
 const MONTH_DAY = new RegExp(String.raw`\b${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "i");
 const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/;
-const NUMERIC_DAY = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/;
+// "01/31/2027", "31.01.27", "01-31-2027": the same "/", "." or "-" twice, and a year of four digits or two (20yy). Not
+// part of a longer run of numbers, such as a version or a phone number (#3041).
+const NUMERIC_DATE = String.raw`(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![/.-]?\d)`;
+const NUMERIC_DAY = new RegExp(String.raw`(?<![\d/.-])${NUMERIC_DATE}`);
+const fullYear = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
 const MONTH_YEAR = new RegExp(String.raw`\b${MONTH}\s+(\d{4})\b`, "i");
 
 /**
@@ -319,7 +323,7 @@ function namedDay(text: string, now: Date, nearest = true): Date | null {
     // it may be.
     const num = NUMERIC_DAY.exec(text);
     if (num) {
-      const [a, b, yy] = [Number(num[1]), Number(num[2]), Number(num[3])];
+      const [a, b, yy] = [Number(num[1]), Number(num[3]), fullYear(num[4])];
       const reads = [[a, b], [b, a]].filter(([m, dd]) => m >= 1 && m <= 12 && dd >= 1 && dd <= 31).map(([m, dd]) => Date.UTC(yy, m - 1, dd, 23, 59));
       return reads.length ? new Date(Math.min(...reads)) : null;
     }
@@ -367,12 +371,12 @@ function datedDay(text: string): Date | null {
   const iso = /^(\d{4})-(\d{2})-(\d{2})\b/.exec(t);
   const dm = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH},?\s+(\d{4})\b`, "i").exec(t);
   const md = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "i").exec(t);
-  const num = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/.exec(t);
+  const num = new RegExp(`^${NUMERIC_DATE}`).exec(t);
   let reads: [number, number, number][] = [];
   if (iso) reads = [[Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])]];
   else if (dm) reads = [[Number(dm[3]), MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])]];
   else if (md) reads = [[Number(md[3]), MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])]];
-  else if (num) reads = [[Number(num[3]), Number(num[1]) - 1, Number(num[2])], [Number(num[3]), Number(num[2]) - 1, Number(num[1])]];
+  else if (num) reads = [[fullYear(num[4]), Number(num[1]) - 1, Number(num[3])], [fullYear(num[4]), Number(num[3]) - 1, Number(num[1])]];
   const days = reads.filter(([, mo, d]) => mo >= 0 && mo <= 11 && d >= 1 && d <= 31).map(([y, mo, d]) => Date.UTC(y, mo, d, 23, 59));
   return days.length ? new Date(Math.max(...days)) : null;
 }

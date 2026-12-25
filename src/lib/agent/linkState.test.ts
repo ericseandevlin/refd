@@ -1676,6 +1676,10 @@ describe("a deadline still ahead is not a closed notice (#2978)", () => {
     "Applications are closed on 31/01/2027.",
     "Applications are closed end of January 2027.",
     "Applications are closed in February 2027.",
+    // A two-digit year or dashes (#3041).
+    "Applications are closed on 01/30/27.",
+    "Applications are closed on 30.01.27.",
+    "Applications are closed on 01-30-2027.",
   ])("open: %s", (s) => {
     expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
   });
@@ -1707,6 +1711,11 @@ describe("a deadline to apply that went by is a closed posting (#2991)", () => {
     "Applications must be received by November 15, 2026.",
     "Closing date: 11/30/2026",
     "Closing date: 30/11/2026",
+    // A two-digit year or dashes (#3041).
+    "Application deadline: 12/20/26",
+    "Application deadline: 12/20/26 11:59 PM",
+    "Closing date: 20.12.26",
+    "Closing date: 12-20-2026",
   ])("closed: %s", (s) => {
     expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
   });
@@ -1720,6 +1729,11 @@ describe("a deadline to apply that went by is a closed posting (#2991)", () => {
     // "01/12/2026" may be 12 January or 1 December: only past once both readings are.
     "Closing date: 12/25/2026",
     "Closing date: 01/12/2027",
+    "Closing date: 12/25/26",
+    "Closing date: 01/12/27",
+    // Not a date: part of a longer run of numbers (#3041).
+    "Closing date: 12-20-26-4410",
+    "Apply by 1.2.26.4 of the handbook.",
     // Moved, soft or a condition.
     "Application deadline: November 30, 2026 (extended to January 15, 2027)",
     "Apply by December 1, 2026 for priority consideration; applications reviewed until the position is filled.",
