@@ -303,7 +303,10 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const MONTH = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;
 const DAY_MONTH = new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH}(?:,?\s+(\d{4}))?\b`, "i");
 const MONTH_DAY = new RegExp(String.raw`\b${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "i");
-const ISO_DAY = /\b(\d{4})-(\d{2})-(\d{2})\b/;
+// "2027-01-30", and year first with slashes or dots the way many Canadian and East Asian boards write it: "2027/01/30",
+// "2027.1.30" (#3093). The same separator twice, and not part of a longer run of numbers.
+const ISO_DATE = String.raw`(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(?![/.-]?\d)`;
+const ISO_DAY = new RegExp(String.raw`(?<![\d/.-])${ISO_DATE}`);
 // "01/31/2027", "31.01.27", "01-31-2027": the same "/", "." or "-" twice, and a year of four digits or two (20yy). Not
 // part of a longer run of numbers, such as a version or a phone number (#3041).
 const NUMERIC_DATE = String.raw`(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![/.-]?\d)`;
@@ -318,7 +321,7 @@ const MONTH_YEAR = new RegExp(String.raw`\b${MONTH}\s+(\d{4})\b`, "i");
 function namedDay(text: string, now: Date, nearest = true): Date | null {
   let y: number | null, mo: number, d: number;
   const iso = ISO_DAY.exec(text), dm = DAY_MONTH.exec(text), md = MONTH_DAY.exec(text);
-  if (iso) [y, mo, d] = [Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])];
+  if (iso) [y, mo, d] = [Number(iso[1]), Number(iso[3]) - 1, Number(iso[4])];
   else if (dm) [y, mo, d] = [dm[3] ? Number(dm[3]) : null, MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])];
   else if (md) [y, mo, d] = [md[3] ? Number(md[3]) : null, MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])];
   else {
@@ -374,12 +377,12 @@ const DAY_MS = 86_400_000;
 /** A day with its year written, at the start of the text: the latest it can be, so "01/12/2026" counts as past only once both readings are. */
 function datedDay(text: string): Date | null {
   const t = text.slice(0, 40);
-  const iso = /^(\d{4})-(\d{2})-(\d{2})\b/.exec(t);
+  const iso = new RegExp(`^${ISO_DATE}`).exec(t);
   const dm = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH},?\s+(\d{4})\b`, "i").exec(t);
   const md = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "i").exec(t);
   const num = new RegExp(`^${NUMERIC_DATE}`).exec(t);
   let reads: [number, number, number][] = [];
-  if (iso) reads = [[Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])]];
+  if (iso) reads = [[Number(iso[1]), Number(iso[3]) - 1, Number(iso[4])]];
   else if (dm) reads = [[Number(dm[3]), MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])]];
   else if (md) reads = [[Number(md[3]), MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])]];
   else if (num) reads = [[fullYear(num[4]), Number(num[1]) - 1, Number(num[3])], [fullYear(num[4]), Number(num[3]) - 1, Number(num[1])]];
