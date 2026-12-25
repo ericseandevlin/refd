@@ -69,7 +69,7 @@ const completeJSON = vi.fn(async (c: Call) => {
 });
 vi.mock("@/lib/ai/llm", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/llm")>()), completeJSON }));
 
-const { discover, addByUrl, isRunning, replacements, topUpPicks } = await import("./discover");
+const { discover, addByUrl, isRunning, replacements, readSite, topUpPicks } = await import("./discover");
 const { FetchError } = await import("@/lib/ai/fetchPage");
 
 /** Per URL, what the scorer says about the page; unlisted pages score as a good open posting. */
@@ -180,6 +180,29 @@ describe("discover (#379)", () => {
     // gone.example.com failed its only pick: /2 and /3 are skipped. ok.example.com opened one pick and failed another: it may be tried again.
     expect(replacements(hits, ["https://gone.example.com/1", "https://ok.example.com/1", "https://ok.example.com/3"], ["https://gone.example.com/1", "https://ok.example.com/3"])).toEqual(["https://ok.example.com/2", "https://other.example.com/9"]);
     expect(replacements(hits, ["https://ok.example.com/1"], [])).toEqual([]);
+  });
+
+  it("takes no replacements from a site that failed at least twice and more often than it opened (#2919)", () => {
+    const u = (h: string, n: number) => `https://${h}.example.com/${n}`;
+    // One pick opened, three failed: the site's next results are skipped.
+    const picked = [u("dream", 1), u("dream", 2), u("dream", 3), u("dream", 4), u("ok", 1)];
+    const failed = [u("dream", 2), u("dream", 3), u("dream", 4)];
+    const hits = [5, 6, 7].map((n) => ({ url: u("dream", n) })).concat([{ url: u("other", 1) }, { url: u("other", 2) }]);
+    expect(replacements(hits, picked, failed)).toEqual([u("other", 1), u("other", 2)]);
+    // As many opened as failed: the site may still be tried.
+    const even = [1, 2, 3, 4].map((n) => u("even", n));
+    const more = [5, 6].map((n) => ({ url: u("even", n) }));
+    expect(replacements(more, even, [u("even", 1), u("even", 2)])).toEqual([u("even", 5), u("even", 6)]);
+  });
+
+  it("counts each company's board on a shared job board host as its own site (#2919)", () => {
+    expect(readSite("https://boards.greenhouse.io/Acme/jobs/1")).toBe("boards.greenhouse.io/acme");
+    expect(readSite("https://jobs.lever.co/beta/7f3c")).toBe("jobs.lever.co/beta");
+    expect(readSite("https://www.dreamworkhq.com/jobs/1")).toBe("dreamworkhq.com");
+    // Acme's board failing does not stop Beta's on the same host.
+    const picked = ["https://boards.greenhouse.io/acme/jobs/1", "https://boards.greenhouse.io/acme/jobs/2"];
+    const hits = [{ url: "https://boards.greenhouse.io/acme/jobs/3" }, { url: "https://boards.greenhouse.io/beta/jobs/9" }];
+    expect(replacements(hits, picked, picked)).toEqual(["https://boards.greenhouse.io/beta/jobs/9"]);
   });
 
   it("searches, dedupes, reads, scores and saves, then closes the run with a report", async () => {

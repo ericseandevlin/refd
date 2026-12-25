@@ -275,14 +275,39 @@ const host = (u: string) => {
 /**
  * Results to read in place of picks that would not open (#1662). One site answered "gone" for 6 of 7 picks, and a
  * first search ended with 1 find while 53 results went unread. As many as failed, in search order, from results that
- * were not picked, and none from a site where every pick failed: it will not open the next one either.
+ * were not picked, and none from a site where every pick failed: it will not open the next one either. None from a site
+ * that failed at least twice and more often than it opened either (#2919).
  */
 export function replacements(hits: { url: string }[], picked: string[], failed: string[]): string[] {
   if (!failed.length) return [];
   const bad = new Set(failed);
-  const dead = new Set(failed.map(host).filter((h) => picked.every((u) => host(u) !== h || bad.has(u))));
+  // A site whose picks failed at least twice and more often than they opened gives none either: one opened page did not
+  // make a site that failed five times worth reading again (2026-12-22 walkthrough, #2919).
+  const reads = new Map<string, { open: number; failed: number }>();
+  for (const u of picked) {
+    const r = reads.get(readSite(u)) ?? { open: 0, failed: 0 };
+    if (bad.has(u)) r.failed++;
+    else r.open++;
+    reads.set(readSite(u), r);
+  }
+  const dead = new Set([...reads].filter(([, r]) => r.failed > 0 && (r.open === 0 || (r.failed >= 2 && r.failed > r.open))).map(([s]) => s));
   const taken = new Set(picked);
-  return hits.map((h) => h.url).filter((u) => !taken.has(u) && !dead.has(host(u))).slice(0, failed.length);
+  return hits.map((h) => h.url).filter((u) => !taken.has(u) && !dead.has(readSite(u))).slice(0, failed.length);
+}
+
+// Job board hosts that many companies share: each company's board counts as its own site (#2919).
+const SHARED_BOARD = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|jobvite\.com)$/i;
+
+/** The site a link is on, for counting reads: its host, plus the company's board on a shared job board host. */
+export function readSite(u: string): string {
+  const h = host(u);
+  if (!SHARED_BOARD.test(h)) return h;
+  try {
+    const first = new URL(u).pathname.split("/").filter(Boolean)[0];
+    return first ? `${h}/${first.toLowerCase()}` : h;
+  } catch {
+    return h;
+  }
 }
 
 /**
