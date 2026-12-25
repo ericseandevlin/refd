@@ -11,8 +11,9 @@ const VERSION =
   /\b(?:wcag|aria|section|react|angular|vue|next(?:\.js)?|node(?:\.js)?|ios|ipados|android|macos|windows|python|java|php|ruby|rails|swift|kotlin|html|css|es|ecmascript|http|oauth|web|industry|covid|typescript|bootstrap|webpack|vite|tailwind(?:\s?css)?|unity|unreal(?:\s+engine)?|material(?:\s+design)?|postgres(?:ql)?|google\s+analytics)[\s-]?v?\d+(?:\.\d+)*\b(?!\s*[%+x×]|\s*[kmb]\b)|\bv\d+(?:\.\d+)*\b/gi;
 // Tools and standards named with a number (#2810): "Microsoft 365", "Office 365", "Dynamics 365", ".NET 8", "C# 12", "SOC 2",
 // "ISO 27001", "ISO/IEC 27001:2022". A percent, multiplier or unit right after is still scale.
+// Also "2FA", "1Password", "401(k)", "403(b)", "S/4HANA", "PCI DSS 4.0", "GPT-4", "GPT-4o", "H.264", "iPhone 15" (#3001).
 const TOOL_NUMBER =
-  /(?:\b(?:microsoft|office|dynamics)\s+365|(?<![\w.])\.net\s?\d+(?:\.\d+)?|\bc#\s?\d+|\bsoc\s?[123]|\biso(?:\/iec)?\s?\d{3,5}(?:-\d+)?(?::\d{4})?)(?!\w|[.,]\d|\s*[%+x×]|\s*[kmb]\b)/gi;
+  /(?:\b(?:microsoft|office|dynamics)\s+365|(?<![\w.])\.net\s?\d+(?:\.\d+)?|\bc#\s?\d+|\bsoc\s?[123]|\biso(?:\/iec)?\s?\d{3,5}(?:-\d+)?(?::\d{4})?|\b2fa\b|\b1password\b|\b40[13]\s?\([kb]\)|\bs\/4\s?hana\b|\bpci(?:[\s-]dss)?\s?v?\d(?:\.\d+)*|\bgpt-?\d(?:\.\d+)?(?:o\b)?|\bh\.26[45]\b|\biphone\s?\d{1,2}(?:\s?(?:pro(?:\s?max)?|plus|mini))?\b)(?!\w|[.,]\d|\s*[%+x×]|\s*[kmb]\b)/gi;
 // Stock phrases, not a scale: "0-to-1", "0→1", "zero to one", "24/7", "360-degree", "360 feedback" (#1999). "From 0 to 1M users"
 // and "360 accounts" still are.
 const STOCK =

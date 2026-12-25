@@ -39,6 +39,18 @@ describe("blankNamedNumbers", () => {
     expect(digits("SOC 2 in 3 months")).toEqual(["3"]);
   });
 
+  it("blanks 2FA, 1Password, 401(k), S/4HANA, PCI DSS, GPT, H.264 and iPhone names (#3001)", () => {
+    for (const s of ["Rolled out 2FA for all staff", "Moved secrets to 1Password", "Ran the 401(k) enrollment flow", "Built the 403(b) plan page", "Managed the SAP S/4HANA rollout", "Implemented PCI DSS 4.0", "Got PCI-DSS v3.2.1 sign-off", "Moved to GPT-4 and GPT-4o", "Tested GPT-3.5", "Built H.264 encoders", "Added H.265 playback", "Built the iPhone 15 launch page", "Shipped the iPhone 14 Pro Max page"]) {
+      expect(digits(s), s).toEqual([]);
+    }
+  });
+
+  it("keeps scale after those names (#3001)", () => {
+    expect(digits("2FA adoption up 40%")).toEqual(["40"]);
+    expect(digits("401(k) sign-ups grew 3x")).toEqual(["3"]);
+    expect(digits("Sold 2 iPhone cases")).toEqual(["2"]);
+  });
+
   it("does not blank a SOC number outside 1 to 3", () => {
     expect(digits("Ran SOC 4 shifts")).toEqual(["4"]);
   });
