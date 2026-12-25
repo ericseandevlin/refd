@@ -1787,3 +1787,34 @@ describe("'at this time' and 'as of' after 'no longer available' still close (#2
     expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
   });
 });
+
+describe("more ways a posting names its deadline to apply (#3025)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Accepting applications until November 1, 2026",
+    "We will accept applications through 11/01/2026.",
+    "Applications accepted through November 30, 2026.",
+    "Applications will be accepted until 1 December 2026.",
+    "Last day to apply: 2026-11-15",
+    "The last day to apply is November 15, 2026.",
+    "Posting close date: November 20, 2026",
+    "Job posting end date: 2026-11-30",
+    "Application close date: 30/11/2026",
+    "Posting closes 30 November 2026",
+    "Position closing date: Nov 15, 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Accepting applications until January 15, 2027",
+    "Accepting applications until filled",
+    "Accepting applications until November 1, 2026, then on a rolling basis.",
+    "Last day to apply: 2027-01-10",
+    "Posting close date: December 24, 2026",
+    "Job posting end date: none",
+    "Posting closes 1 December",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
