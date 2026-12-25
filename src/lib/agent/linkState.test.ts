@@ -1663,6 +1663,32 @@ describe("sentToBoardHome: a closed UKG posting sent up to its board (#2953)", (
   });
 });
 
+describe("a notice that the hire is made is a closed posting (#3045)", () => {
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "We've hired for this role.",
+    "We have hired for this position.",
+    "We’ve now hired for this job!",
+    "This role has been hired.",
+    "This position has been hired for.",
+    "We've found our candidate for this role.",
+    "We have found the right candidate for this position.",
+    "We have made a hire for this role.",
+    "Thank you for your interest. We have hired for this role",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "").state).toBe("gone");
+  });
+  it.each([
+    "We have hired for this role before and loved the results.",
+    "Once we have hired for this role, we will contact all applicants.",
+    "If we have found the right candidate, we will let you know.",
+    "We've hired for this role in London and now need someone in New York.",
+    "The person we have hired for this role will lead the team.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "").state).toBe("open");
+  });
+});
+
 describe("a deadline still ahead is not a closed notice (#2978)", () => {
   const now = new Date("2026-12-25T12:00:00Z");
   const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;

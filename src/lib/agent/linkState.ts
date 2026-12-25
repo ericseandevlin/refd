@@ -192,6 +192,9 @@ const CLOSED = [
   // "We're no longer hiring for this role", "We are no longer recruiting for this position" (#1458). The job must follow,
   // so "no longer hiring for our old office" or "we're no longer recruiting through agencies" stays open.
   /\bno longer (hiring|recruiting) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
+  // "We've hired for this role", "This position has been hired", "We have found our candidate for this role", "We've made a
+  // hire for this position" (#3045). Only as the whole sentence, so "We have hired for this role before" stays open.
+  /(?:^|[.!?\n]\s*)(?:we(?:['’]ve| have) (?:now |already )?(?:hired|made (?:a|our) hire|found (?:our|the|a|the right|a suitable|the successful) (?:candidate|person|hire|applicant)) for (?:this|the) (?:job|role|position|posting|opening|vacancy|requisition|opportunity)|(?:this|the) (?:job|role|position|opening|vacancy) has (?:now |already )?been hired(?: for)?)\s*(?:[.!?\n]|$)/i,
   // "We're not hiring for this role anymore", "We are not recruiting for this position any longer" (#2803). Only with
   // "anymore" ending the sentence, so "we're not hiring for this role in Berlin" stays open.
   /\bnot (hiring|recruiting) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (?:any ?more|any longer)\s*(?:[.!?\n]|$)/i,
