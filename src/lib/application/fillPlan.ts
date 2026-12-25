@@ -524,7 +524,7 @@ const DOCTOR_OF: Record<string, string> = { philosophy: "phd", education: "edd",
  * The one degree level a text names: "PhD" and "Doctorate (PhD)" are doctorate, "BS/BA" is bachelor (#2626), "GED" is high
  * school (#2645). With named set, a named degree counts too: "MBA" is master (#2682).
  */
-export function degreeOf(t: string, named = false): string | null {
+export function degreeOf(t: string, named = false, stages = !named): string | null {
   // "High school", "Secondary school" and "HS diploma" are one word here; "Post-secondary" is not high school (#2645).
   const s = normChoice(t)
     .replace(/\./g, "")
@@ -537,6 +537,13 @@ export function degreeOf(t: string, named = false): string | null {
     // Medicine and Juris Doctor stay out, as NAMED_DEGREES leaves MD and JD.
     .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f: string) => DOCTOR_OF[f]);
   if (DEGREE_UNFINISHED.test(s)) return null;
+  // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate", "Graduate degree" and a bare "Graduate"
+  // are master (#2996). Not on the answer side, so a "Graduate degree" answer still picks nothing.
+  const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
+  return levelOf(staged, named);
+}
+
+function levelOf(s: string, named: boolean): string | null {
   const known = named ? [...DEGREE_LEVELS, ...NAMED_DEGREES] : DEGREE_LEVELS;
   const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
   return levels.size === 1 ? [...levels][0] : null;
@@ -555,6 +562,9 @@ export function degreeOption(answer: string, labels: string[]): number {
   if (new Set(levels.filter(Boolean)).size < 2) return -1;
   const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
   if (hits.length === 1) return hits[0];
+  // A level named outright beats one read from a stage: "Master's Degree" over "Postgraduate certificate" (#2996).
+  const plain = hits.filter((i) => degreeOf(labels[i], false, false) === want);
+  if (plain.length === 1 && plain.length < hits.length) return plain[0];
   // Arts or science, from the words or the letters: "Bachelor of Arts", "BA", "M.Sc." (#2815). "Fine arts" is neither.
   const kind = (t: string) => {
     const s = normChoice(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");

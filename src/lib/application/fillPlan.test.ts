@@ -1254,6 +1254,24 @@ describe("pickOne: an associate or high school answer on options named by level 
     expect(degreeOf("Did not complete high school")).toBe(null);
     expect(degreeOf("Bachelor's degree")).toBe("bachelor");
   });
+  it("reads undergraduate, postgraduate and graduate degree options (#2996)", () => {
+    const uk = ["Secondary School", "Undergraduate", "Postgraduate", "PhD"];
+    expect(pickOne("Bachelor's degree", uk)).toBe(1);
+    expect(pickOne("Master's degree", uk)).toBe(2);
+    expect(pickOne("MBA", uk)).toBe(2);
+    expect(pickOne("PhD", uk)).toBe(3);
+    expect(pickOne("Master's degree", ["High School", "College Diploma", "University Degree", "Graduate Degree"])).toBe(3);
+    const above = ["Grade 12", "Undergraduate degree", "Master's or above"];
+    expect(pickOne("Bachelor's degree", above)).toBe(1);
+    expect(pickOne("Master's degree", above)).toBe(2);
+    expect(pickOne("Master's degree", ["Undergraduate", "Graduate", "Doctorate"])).toBe(1);
+    // A level named outright wins over one read from a stage.
+    expect(pickOne("Master's degree", ["Bachelor's Degree", "Master's Degree", "Postgraduate certificate"])).toBe(1);
+    // Only on the option side: a stage answer is no level.
+    expect(degreeOf("Graduate degree", true)).toBe(null);
+    expect(degreeOf("High school graduate")).toBe("highschool");
+    expect(pickOne("Some undergraduate", uk)).toBe(-1);
+  });
   it("lets a saved answer keep the option the filler picks", () => {
     expect(sameOption("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe("Associate Degree");
   });

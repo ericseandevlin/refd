@@ -492,7 +492,7 @@
   }
 
   /** Same as degreeOf in fillPlan.ts: the one generic degree level a text names, never an unfinished one (#2626). Named degrees count when named is set (#2682). */
-  function degreeOf(t, named = false) {
+  function degreeOf(t, named = false, stages = !named) {
     const LEVELS = [
       ["highschool", /^(?:highschool|ged)$/],
       ["associate", /^(?:associate'?s?|aa|aas)$/],
@@ -520,7 +520,9 @@
       .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f) => DOCTOR_OF[f]);
     // Nor a level below one: "Less than high school" (#2995).
     if (/\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/.test(s)) return null;
-    const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
+    // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate" and "Graduate degree" master (#2996).
+    const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
+    const levels = new Set(staged.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
     return levels.size === 1 ? [...levels][0] : null;
   }
 
@@ -535,6 +537,9 @@
     if (new Set(levels.filter(Boolean)).size < 2) return -1;
     const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
     if (hits.length === 1) return hits[0];
+    // A level named outright beats one read from a stage: "Master's Degree" over "Postgraduate certificate" (#2996).
+    const plain = hits.filter((i) => degreeOf(labels[i], false, false) === want);
+    if (plain.length === 1 && plain.length < hits.length) return plain[0];
     const kind = (t) => {
       const s = norm(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");
       const k = new Set(s.split(/[^a-z']+/).flatMap((w) => (/^(?:arts?|ba|ma|aa)$/.test(w) ? ["arts"] : /^(?:sciences?|bs|bsc|ms|msc)$/.test(w) ? ["science"] : [])));
