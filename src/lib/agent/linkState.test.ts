@@ -1691,3 +1691,13 @@ describe("a deadline still ahead is not a closed notice (#2978)", () => {
     expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
   });
 });
+
+describe("applications closed in a month and year (#2980)", () => {
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each(["Applications closed in November 2026.", "Application closed in Nov. 2026.", "Applications closed in September, 2026."])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s)).state).toBe("gone");
+  });
+  it.each(["Applications close in February 2027.", "Applications closed in record time last year; this role is new."])("open: %s", (s) => {
+    expect(classifyPage(200, page(s)).state).toBe("open");
+  });
+});
