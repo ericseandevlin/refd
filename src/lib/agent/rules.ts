@@ -386,8 +386,28 @@ const CLINICAL: Record<string, string> = {
   assoc: "Associate",
 };
 const spelledOut = (t: string) => t.replace(/\b(rn|lpn|lvn|cna|np|aprn|crna|assoc)\b\.?/gi, (_, w: string) => CLINICAL[w.toLowerCase()]);
+// Tech and office titles the same way (#3091): "ML Engineer" is "Machine Learning Engineer", "SRE" is "Site Reliability
+// Engineer", "HR Manager" is "Human Resources Manager". Capitals only, so a word like "ai" or "bi" in a title stays a word.
+// "PM", "EM", "IT" and "Eng" stay as written: too many meanings, or a common word.
+const SHORT_ROLES: Record<string, string> = {
+  ML: "Machine Learning",
+  AI: "Artificial Intelligence",
+  QA: "Quality Assurance",
+  HR: "Human Resources",
+  SRE: "Site Reliability Engineer",
+  SDE: "Software Development Engineer",
+  SWE: "Software Engineer",
+  BI: "Business Intelligence",
+};
+const spelledRoles = (t: string) => t.replace(/\b(ML|AI|QA|HR|SRE|SDE|SWE|BI)\b/g, (w: string) => SHORT_ROLES[w]);
 
 export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, spelledRoles(spelledOut(closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c))))), location, true);
+};
+
+/** The key stored from #3057 until #3091, with "ML", "QA", "HR" and "SRE" keyed as written, apart from the words they stand for. */
+export const clinicalOnlyFingerprint = (company: string, title: string, location: string) => {
   const c = ampAsAnd(company);
   return key(c, spelledOut(closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)))), location, true);
 };

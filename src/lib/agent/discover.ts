@@ -16,7 +16,7 @@ import { traceAs } from "@/lib/ai/trace";
 import { startBudgetedRun, finishRun, progress, startRun } from "@/lib/ai/runs";
 import { webSearch, type SearchHit } from "@/lib/ai/search";
 import { getAiConfig } from "@/lib/config";
-import { applyRules, ampFingerprint, openCompoundFingerprint, shortTitleFingerprint, rankLastFingerprint, bracketFingerprint, companyFingerprint, codedPlaceFingerprint, jobSiteQuery, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, modeBeforeFingerprint, onePlaceFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { applyRules, ampFingerprint, openCompoundFingerprint, clinicalOnlyFingerprint, shortTitleFingerprint, rankLastFingerprint, bracketFingerprint, companyFingerprint, codedPlaceFingerprint, jobSiteQuery, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, modeBeforeFingerprint, onePlaceFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { closeGonePostings } from "./linkCheck";
 import { findEventsIfDue } from "./networking";
 import { featureOn } from "@/lib/features";
@@ -505,7 +505,8 @@ const reposted = sql`(${goneSql} and excluded.source_url is distinct from ${sche
 const noPay = sql`(${schema.opportunities.compMin} is null and ${schema.opportunities.compMax} is null)`;
 
 /**
- * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #3057
+ * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #3091
+ * ("ML Engineer" keyed apart from "Machine Learning Engineer"), then the one from before #3057
  * ("RN - ICU" keyed apart from "Registered Nurse - ICU"), then the one from before #3049
  * ("Front-End Engineer" keyed apart from "Frontend Engineer"), then the one from before #3020
  * ("Product Designer, Senior" keyed with the level last), then the one from before #3019
@@ -538,6 +539,7 @@ async function baseKey(f: { company: string; title: string; location: string }) 
   const keys = [
     ...new Set([
       fp,
+      clinicalOnlyFingerprint(f.company, f.title, f.location),
       shortTitleFingerprint(f.company, f.title, f.location),
       openCompoundFingerprint(f.company, f.title, f.location),
       rankLastFingerprint(f.company, f.title, f.location),

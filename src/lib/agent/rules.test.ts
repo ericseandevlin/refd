@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ampFingerprint, applyRules, openCompoundFingerprint, shortTitleFingerprint, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { ampFingerprint, applyRules, openCompoundFingerprint, clinicalOnlyFingerprint, shortTitleFingerprint, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -1823,6 +1823,37 @@ describe("clinical titles and 'Assoc.' key the same short or spelled out (#3057)
     expect(shortTitleFingerprint("Acme Health", "RN - ICU", "Columbus, OH")).not.toBe(k("RN - ICU"));
     expect(shortTitleFingerprint("Acme Health", "Registered Nurse - ICU", "Columbus, OH")).toBe(k("Registered Nurse - ICU"));
     expect(shortTitleFingerprint("Acme", "Front-End Engineer", "Austin, TX")).toBe(fingerprint("Acme", "Frontend Engineer", "Austin, TX"));
+  });
+});
+
+describe("tech and office titles key the same short or spelled out (#3091)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Seattle, WA");
+  it.each([
+    ["ML Engineer", "Machine Learning Engineer"],
+    ["Senior ML Engineer", "Sr. Machine Learning Engineer"],
+    ["AI/ML Engineer", "Artificial Intelligence/Machine Learning Engineer"],
+    ["QA Engineer", "Quality Assurance Engineer"],
+    ["QA Analyst II", "Quality Assurance Analyst 2"],
+    ["HR Manager", "Human Resources Manager"],
+    ["HR Business Partner", "Human Resources Business Partner"],
+    ["SRE", "Site Reliability Engineer"],
+    ["Senior SRE", "Senior Site Reliability Engineer"],
+    ["SDE II", "Software Development Engineer II"],
+    ["SWE, Payments", "Software Engineer, Payments"],
+    ["BI Analyst", "Business Intelligence Analyst"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("leaves other words and other roles apart", () => {
+    expect(k("ML Engineer")).not.toBe(k("QA Engineer"));
+    expect(k("SRE")).not.toBe(k("Software Engineer"));
+    expect(k("HR Manager")).not.toBe(k("Manager"));
+    expect(k("PM")).not.toBe(k("Product Manager"));
+  });
+  it("keeps the key from before #3091 for a posting saved under it", () => {
+    expect(clinicalOnlyFingerprint("Acme", "ML Engineer", "Seattle, WA")).not.toBe(k("ML Engineer"));
+    expect(clinicalOnlyFingerprint("Acme", "Machine Learning Engineer", "Seattle, WA")).toBe(k("Machine Learning Engineer"));
+    expect(clinicalOnlyFingerprint("Acme Health", "RN - ICU", "Columbus, OH")).toBe(fingerprint("Acme Health", "Registered Nurse - ICU", "Columbus, OH"));
   });
 });
 
