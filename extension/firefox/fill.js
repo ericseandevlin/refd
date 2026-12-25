@@ -610,6 +610,8 @@
     /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
     /^(?:(?:2nd|second)(?: shift)?|shift (?:2|two))(?: \([^()]*\))?$/,
     /^(?:(?:3rd|third)(?: shift)?|shift (?:3|three))(?: \([^()]*\))?$/,
+    // No travel in any of its words: "0%", "None", "No travel", "None (0%)" (#3082). Same as NO_TRAVEL in fillPlan.ts.
+    /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/,
     ];
     const plain = (t) => norm(t).replace(/[.!]/g, "").trim();
     const group = GROUPS.find((re) => re.test(plain(answer)));
@@ -775,6 +777,9 @@
     const place = placeOf(answer);
     const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;
     if (named >= 0) return named;
+    // "0%" is "None", not inside "Up to 25%", and "No travel" is "0%" (#3082). Same as fillPlan.ts.
+    const zero = /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/.test(norm(answer).replace(/[.!]/g, "").trim()) ? sameMeaning(answer, labels) : -1;
+    if (zero >= 0) return zero;
     // A contract answer is never "Contract-to-hire" or "Temp-to-perm" by prefix: that is another answer (#2726). Same as fillPlan.ts.
     const toHire = /^(?:contract|temp(?:orary)?) ?(?: - )?to ?(?: - )?(?:hire|perm(?:anent)?)\b/;
     const contract = /^(?:contract(?:or)?|freelancer?|independent contractor|(?:contract(?:or)?|freelancer?) ?(?:\/|&| - | or | and ) ?(?:contract(?:or)?|freelancer?)|contract (?:role|position|work|job|basis)|1099(?: contract(?:or)?)?)$/;

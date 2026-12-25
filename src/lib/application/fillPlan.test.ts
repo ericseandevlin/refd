@@ -1774,3 +1774,16 @@ describe("a doctorate in words picks its level (#2987)", () => {
     expect(degreeOption(a, list)).toBe(-1);
   });
 });
+
+describe("pickOne: no travel in other words (#3082)", () => {
+  const none = ["None", "Up to 25%", "Up to 50%", "Over 50%"];
+  const zero = ["0%", "1-25%", "26-50%", "51-75%", "76-100%"];
+  it.each(["0%", "0 %", "No travel", "Not willing to travel", "Zero", "None", "I cannot travel"])("picks None for %s", (a) => expect(none[pickOne(a, none)]).toBe("None"));
+  it.each(["None", "No travel", "Not willing to travel", "0 percent", "Zero", "No travel required"])("picks 0%% for %s", (a) => expect(zero[pickOne(a, zero)]).toBe("0%"));
+  it("picks 'None (0%)' for 0%", () => expect(pickOne("0%", ["None (0%)", "Up to 25%"])).toBe(0));
+  it("keeps a travel share on its range", () => {
+    expect(none[pickOne("25%", none)]).toBe("Up to 25%");
+    expect(zero[pickOne("20%", zero)]).toBe("1-25%");
+  });
+  it("leaves two zero options alone", () => expect(pickOne("No travel", ["None", "0%", "Up to 25%"])).toBe(-1));
+});

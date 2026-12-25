@@ -380,6 +380,10 @@ export function negationOption(answer: string, labels: string[]): number {
   return a === "yes" ? pairs[0][0] : pairs[0][1];
 }
 
+// No travel in any of its words: "0%", "None", "No travel", "Not willing to travel", "None (0%)" (#3082). In SAME_MEANING, and
+// pickOne tries it before the range rule, so "0%" is "None" and never "Up to 25%".
+const NO_TRAVEL = /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/;
+
 // Contract work in any of its words (#2722). In SAME_MEANING, and pickOne keeps a contract answer off "Contract-to-hire" (#2726).
 const CONTRACT = /^(?:contract(?:or)?|freelancer?|independent contractor|(?:contract(?:or)?|freelancer?) ?(?:\/|&| - | or | and ) ?(?:contract(?:or)?|freelancer?)|contract (?:role|position|work|job|basis)|1099(?: contract(?:or)?)?)$/;
 
@@ -440,6 +444,7 @@ const SAME_MEANING: RegExp[] = [
   /^(?:temp|temporary)(?: (?:role|position|job|work|employment|basis))?$/,
   /^(?:perm|permanent)(?: (?:role|position|job|employment|basis))?$/,
   CONTRACT,
+  NO_TRAVEL,
   // A shift by its order, as a word or a number: "Second shift" is "2nd shift", "Shift 2" and "2nd Shift (3pm - 11pm)" (#3075).
   // "Swing" and "graveyard" stay out: which number they are varies by employer.
   /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
@@ -693,6 +698,9 @@ export function pickOne(answer: string, labels: string[]): number {
   const place = placeOf(answer);
   const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;
   if (named >= 0) return named;
+  // "0%" is "None", not inside "Up to 25%", and "No travel" is "0%" (#3082).
+  const zero = NO_TRAVEL.test(normChoice(answer).replace(/[.!]/g, "").trim()) ? sameMeaning(answer, labels) : -1;
+  if (zero >= 0) return zero;
   // A contract answer is never "Contract-to-hire" or "Temp-to-perm" by prefix: that is another answer (#2726).
   const [hit] = pickOptions(answer, isContract(answer) ? labels.filter((l) => !TO_HIRE.test(normChoice(l))) : labels);
   if (hit != null) return labels.indexOf(hit);

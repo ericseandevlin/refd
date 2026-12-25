@@ -306,6 +306,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
+  it("picks the same option for no travel in other words (#3082)", () => {
+    const lists = [["None", "Up to 25%", "Up to 50%", "Over 50%"], ["0%", "1-25%", "26-50%", "51-75%", "76-100%"], ["None (0%)", "Up to 25%"], ["None", "0%", "Up to 25%"], ["None of the above", "Other"]];
+    const answers = ["0%", "None", "No travel", "Not willing to travel", "Zero", "0 percent", "I cannot travel", "25%", "20%", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
   it("picks the same shift written as a word or a number (#3075)", () => {
     const lists = [["1st shift", "2nd shift", "3rd shift"], ["First Shift", "Second Shift", "Third Shift"], ["Shift 1", "Shift 2", "Shift 3"], ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)"], ["2nd shift", "Second shift (3pm - 11pm)"], ["2nd choice", "3rd choice"], ["Day", "Night", "Any"]];
     const answers = ["Second shift", "Third shift", "First", "2nd", "Shift two", "third shift", "Swing shift", "Any", ""];
