@@ -1750,6 +1750,12 @@ describe("a deadline to apply that went by is a closed posting (#2991)", () => {
     "Application deadline: 2026/12/01",
     "Apply by 2026.12.01",
     "Closing date: 2026/9/5",
+    // A time of day before the date (#3095).
+    "Applications close at midnight on 1 December 2026.",
+    "Applications close at 5pm on December 1, 2026.",
+    "Applications close at 11:59 p.m. ET on December 1, 2026.",
+    "Closing date: 11:59 pm, 1 December 2026",
+    "Apply by noon on 12/01/2026.",
   ])("closed: %s", (s) => {
     expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
   });
@@ -1770,6 +1776,8 @@ describe("a deadline to apply that went by is a closed posting (#2991)", () => {
     "Closing date: 2027/01/20",
     "Apply by 2026.12.24",
     "Closing date: 2026/12/20/4410",
+    "Applications close at midnight on 15 January 2027.",
+    "Applications close at 5pm on December 25, 2026.",
     "Apply by 1.2.26.4 of the handbook.",
     // Moved, soft or a condition.
     "Application deadline: November 30, 2026 (extended to January 15, 2027)",

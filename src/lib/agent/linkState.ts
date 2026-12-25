@@ -392,11 +392,17 @@ function datedDay(text: string): Date | null {
   return days.length ? new Date(Math.max(...days)) : null;
 }
 
+// A time of day between the label and its date: "Applications close at midnight on 1 December 2026", "at 5pm on
+// December 1, 2026", "Closing date: 11:59 p.m. ET, 1 December 2026" (#3095). Only a time with "am", "pm" or a colon, or
+// midnight or noon, so a date such as "12/01/2026" is never taken for one.
+const TIME_LEAD = /^(?:at\s+)?(?:midnight|noon|\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\.?|\d{1,2}:\d{2})(?:\s+(?:[ECMP][SD]?T|GMT|UTC|BST|CET|AE[SD]T|local\s+time))?\s*,?\s*(?:on\s+)?/i;
+
 /** The page names its own deadline to apply, with a year, and that day is more than a day gone (#2991). */
 function pastDeadline(text: string, now: Date) {
   for (const m of text.matchAll(DEADLINE_LABEL)) {
     const at = m.index + m[0].length;
-    const day = datedDay(text.slice(at));
+    const rest = text.slice(at);
+    const day = datedDay(rest.slice(TIME_LEAD.exec(rest)?.[0].length ?? 0));
     if (!day || day.getTime() + DAY_MS >= now.getTime()) continue;
     const start = m.index + (/^\s*/.exec(m[0])?.[0].length ?? 0);
     const before = text.slice(0, start);
