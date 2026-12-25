@@ -61,6 +61,18 @@ describe("blankNamedNumbers", () => {
     }
   });
 
+  it("blanks 1st-party, 3rd-party, Fortune 500, 9-to-5 and Title 1 (#3002)", () => {
+    for (const s of ["Built 3rd-party integrations", "Owned 1st-party data pipelines", "Ran 3rd party audits", "Handled Fortune 500 clients", "Sold to the Fortune 100", "Left a 9-to-5 job", "Supported Title 1 schools"]) {
+      expect(digits(s), s).toEqual([]);
+    }
+  });
+
+  it("keeps a rank, a count and scale near those phrases (#3002)", () => {
+    expect(digits("Ranked 1st of 40")).toEqual(["1", "40"]);
+    expect(digits("Signed 500 clients")).toEqual(["500"]);
+    expect(digits("Fortune 500 revenue up 20%")).toEqual(["20"]);
+  });
+
   it("keeps a real figure written like a stock phrase", () => {
     expect(digits("Grew from 0 to 1M users")).toEqual(["0", "1"]);
     expect(digits("Managed 360 accounts")).toEqual(["360"]);

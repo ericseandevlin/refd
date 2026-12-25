@@ -551,6 +551,8 @@ describe("newNumbers: a name or stock phrase with a digit is not a number (#2853
     "I ran the 401(k) flow on SAP S/4HANA.",
     "I met PCI DSS 4.0 and shipped H.264 playback.",
     "I moved support to GPT-4o.",
+    "I built 3rd-party integrations for Fortune 500 clients.",
+    "I supported Title 1 schools after a 9-to-5 job.",
   ])("%s adds no number", (draft) => {
     expect(newNumbers(master, draft)).toEqual([]);
   });
