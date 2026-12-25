@@ -911,6 +911,21 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
     expect(listPage("https://www.notnewsbreak.com/jobs/123-teacher"), "a different host").toBe(false);
   });
 
+  it("drops Wikipedia and free dynamic-DNS hosts: neither holds a posting (#3069)", () => {
+    for (const u of [
+      "https://en.wikipedia.org/wiki/Warehouse_manager",
+      "https://en.m.wikipedia.org/wiki/Distribution_center",
+      "https://www.wikihow.com/Become-a-Warehouse-Manager",
+      "https://jakz.dyncareer.selfip.com/job/warehouse-manager-louisville",
+      "http://jobs.example.duckdns.org/apply/123",
+      "https://careers.hopto.org/jobs/42",
+      "https://acme.ddns.net/careers/ops-manager",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of ["https://jobs.wikimediafoundation.org/jobs/123-staff-engineer", "https://careers.notselfip.com/jobs/1", "https://boards.greenhouse.io/wikimedia/jobs/4567890"])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops job board search pages, on any country site", () => {
     for (const u of [
       "https://www.glassdoor.com/Job/new-york-ny-ux-director-jobs-SRCH_IL.0,11_IC1132348_KO12,23.htm",

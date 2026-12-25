@@ -880,6 +880,11 @@ const AGGREGATOR =
 // They took all 8 picks in a teacher's first search, and 4 fields in a row added nothing (walkthrough 12-20, #2349).
 const ROUNDUP_HOST = /(?:^|\.)newsbreak\.com$/i;
 
+// Hosts that never hold a job posting (#3069): Wikipedia and its sister sites, and free dynamic-DNS zones that spam job
+// mirrors sit on (jakz.dyncareer.selfip.com). A logistics search read both in place of real postings (walkthrough 12-25).
+const NOT_A_JOB_HOST =
+  /(?:^|\.)(?:(?:wikipedia|wikimedia|wiktionary|wikiquote|wikibooks)\.org|wikihow\.com|selfip\.(?:com|net|org|biz|info)|dyndns\.(?:org|info|biz|tv)|dyndns-[a-z]+\.com|dynalias\.(?:com|net|org)|duckdns\.org|no-ip\.(?:org|biz|info)|ddns\.net|hopto\.org|zapto\.org|sytes\.net|serveftp\.com|servehttp\.com|myftp\.(?:biz|org)|freeddns\.org|dynv6\.net)\.?$/i;
+
 // A job site's pages about a company, a pay band or a person, never one posting (#2828): Glassdoor's reviews, salaries,
 // overview, interview, benefits and photos pages, Indeed's company pages and salary guides, LinkedIn's company pages,
 // profiles, posts, articles and feed, Levels.fyi's company pages, and Built In's and Wellfound's company pages. The model
@@ -1080,7 +1085,7 @@ export function listPage(u: string): boolean {
   try {
     const url = new URL(u);
     host = url.hostname;
-    if (ROUNDUP_HOST.test(host)) return true;
+    if (ROUNDUP_HOST.test(host) || NOT_A_JOB_HOST.test(host)) return true;
     const page = host.replace(/^www\./i, "") + url.pathname + url.search;
     if (SITE_INFO.test(page) || BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
     if (slugList(url)) return true;
