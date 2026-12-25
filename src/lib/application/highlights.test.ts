@@ -165,6 +165,13 @@ describe("career shape from the master resume", () => {
     // Only a trailing dot goes: a tool name keeps its own.
     expect(differentField("Node.js Developer", "Node.js Engineer")).toBe(false);
   });
+
+  it("reads 'and', 'the' and 'for' as filler, not shared work (#3008)", () => {
+    expect(differentField("Head of Design and Research", "VP of Sales and Marketing")).toBe(true);
+    expect(differentField("Designer for the Web", "Accountant for the Firm")).toBe(true);
+    expect(differentField("Engineer with Data", "Engineer from Data")).toBe(false);
+    expect(sameKindOfJob("Head of Design and Research", "Design Research Lead")).toBe(true);
+  });
 });
 
 describe("the Career Highlights suggestion (#1326)", () => {
