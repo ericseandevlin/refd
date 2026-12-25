@@ -172,6 +172,19 @@ describe("career shape from the master resume", () => {
     expect(differentField("Engineer with Data", "Engineer from Data")).toBe(false);
     expect(sameKindOfJob("Head of Design and Research", "Design Research Lead")).toBe(true);
   });
+
+  it("reads work mode and schedule in a posting title as how the job is held, not shared work (#3009)", () => {
+    expect(differentField("Product Designer - Remote", "Software Engineer - Remote")).toBe(true);
+    expect(differentField("Senior Product Designer (Hybrid)", "Accountant (Hybrid)")).toBe(true);
+    expect(differentField("Product Designer (Full-time)", "Software Engineer (Full-time)")).toBe(true);
+    expect(differentField("Product Designer (Full Time)", "Software Engineer (Full Time)")).toBe(true);
+    expect(differentField("Designer - Part-time", "Engineer - Part-time")).toBe(true);
+    expect(differentField("Designer (Temporary)", "Engineer (Temporary)")).toBe(true);
+    expect(differentField("Senior Designer - Onsite", "Accountant - On-site")).toBe(true);
+    expect(sameKindOfJob("Product Designer", "Senior Product Designer - Remote")).toBe(true);
+    // A word that is the work stays: an office manager's office is the job.
+    expect(differentField("Office Manager", "Office Coordinator")).toBe(false);
+  });
 });
 
 describe("the Career Highlights suggestion (#1326)", () => {

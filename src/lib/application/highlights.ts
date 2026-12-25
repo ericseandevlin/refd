@@ -21,13 +21,20 @@ const TITLE_STOP = new Set(["senior", "junior", "staff", "principal", "lead", "a
 /** Joining words in a title say nothing about the work: "Head of Design and Research" and "VP of Sales and Marketing" share none (#3008). */
 const FILLER = new Set(["and", "the", "for", "with", "from", "into"]);
 
+/**
+ * Work mode and schedule words that posting titles carry ("Software Engineer - Remote", "Accountant (Hybrid)"): how the
+ * job is held, not the work (#3009). "Full-time" and "On-site" are joined into one word before the split.
+ */
+const MODE = new Set(["remote", "hybrid", "onsite", "inoffice", "fulltime", "parttime", "temporary", "temp", "permanent", "contractor", "interim"]);
+
 const words = (t: string) =>
   t
     .toLowerCase()
+    .replace(/\b(full|part|on|in)[\s-]+(time|site|office)\b/g, "$1$2")
     .split(/[^a-z0-9+#.]+/)
     // A dot ends an abbreviation, not the word: "Sr." is "sr" (#3007). Inner dots stay, as in "node.js".
     .map((w) => w.replace(/\.+$/, ""))
-    .filter((w) => w.length >= 3 && !TITLE_STOP.has(w) && !FILLER.has(w));
+    .filter((w) => w.length >= 3 && !TITLE_STOP.has(w) && !FILLER.has(w) && !MODE.has(w));
 
 /** Two words name the same work when they match, or one carries the other: "design" and "designers". */
 const sameWord = (a: string, b: string) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
