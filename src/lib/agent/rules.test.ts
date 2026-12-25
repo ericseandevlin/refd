@@ -494,6 +494,15 @@ describe("dedupe keys", () => {
     expect(normUrl("https://acme.com/careers?jobId=9&srsltid=x")).toBe("acme.com/careers?jobid=9");
   });
 
+  it("drops iCIMS's source tags iis and iisn, so one iCIMS posting from two boards is one link (#2990)", () => {
+    const a = "https://careers-acme.icims.com/jobs/1234/designer/job?mode=job&iis=Job+Board&iisn=LinkedIn";
+    const b = "https://careers-acme.icims.com/jobs/1234/designer/job?mode=job&iis=Job+Board&iisn=Indeed";
+    expect(normUrl(a)).toBe("careers-acme.icims.com/jobs/1234/designer/job?mode=job");
+    expect(normUrl(a)).toBe(normUrl(b));
+    // Exact names only: a parameter that only starts with iis stays.
+    expect(normUrl("https://acme.com/job?iisid=5")).toBe("acme.com/job?iisid=5");
+  });
+
   it("leaves the rest of the query as written when it drops a tracking tag (#1166)", () => {
     expect(normUrl("https://careers.example.com/job?title=Senior%20Designer&utm_source=linkedin")).toBe(normUrl("https://careers.example.com/job?title=Senior%20Designer"));
     expect(normUrl("https://careers.example.com/job?loc=NY,US&ref=x")).toBe(normUrl("https://careers.example.com/job?loc=NY,US"));
