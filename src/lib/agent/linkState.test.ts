@@ -1859,6 +1859,30 @@ describe("more ways a posting names its deadline to apply (#3025)", () => {
   });
 });
 
+describe("a past date after 'no later than' is a closed posting (#3076)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Submit applications no later than December 1, 2026.",
+    "Please submit your application no later than 12/01/2026.",
+    "Applications must be received no later than 1 December 2026.",
+    "Applications must be submitted no later than 2026-11-30.",
+    "Applications are due no later than November 30, 2026.",
+    "Apply no later than Nov 15, 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Submit applications no later than January 15, 2027.",
+    "Applications must be received no later than December 1, 2026 for priority consideration.",
+    "Submit applications no later than December 1, 2026 (extended to January 31, 2027).",
+    "The start date is no later than December 1, 2026.",
+    "Submit applications no later than the end of the month.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
 describe("a past date after 'Closes:', 'Expires:', 'Valid through:' and like labels is a closed posting (#3051)", () => {
   const now = new Date("2026-12-25T12:00:00Z");
   const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
