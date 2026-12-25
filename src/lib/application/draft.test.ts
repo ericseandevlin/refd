@@ -193,6 +193,20 @@ describe("keywords", () => {
     expect(hasKeyword("Set objectives and key results each quarter", "OKRs")).toBe(true);
     expect(hasKeyword("Met every service level agreement", "SLA")).toBe(true);
     expect(hasKeyword("Showed a return on investment of 3x", "ROI")).toBe(true);
+    // Credentials (#3063).
+    expect(hasKeyword("Certified Public Accountant, Kentucky", "CPA")).toBe(true);
+    expect(hasKeyword("CPA, Kentucky", "Certified Public Accountant")).toBe(true);
+    expect(hasKeyword("PMP, 2022", "Project Management Professional")).toBe(true);
+    expect(hasKeyword("Registered Nurse, ICU", "RN")).toBe(true);
+    expect(hasKeyword("RN, BSN", "Registered Nurse")).toBe(true);
+    expect(hasKeyword("Bachelor of Science in Nursing, 2018", "BSN")).toBe(true);
+    expect(hasKeyword("MBA, Kellogg", "Master of Business Administration")).toBe(true);
+    expect(hasKeyword("Class A commercial driver's license", "CDL")).toBe(true);
+    expect(hasKeyword("Class A CDL", "Commercial Driver's License")).toBe(true);
+    expect(hasKeyword("Nurse practitioner, family", "NP")).toBe(true);
+    // Lowercase letters are not the credential.
+    expect(hasKeyword("Worked an rn shift", "Registered Nurse")).toBe(false);
+    expect(hasKeyword("Fixed the np.array call", "Nurse Practitioner")).toBe(false);
     // Lowercase initials are not the profit and loss.
     expect(hasKeyword("signed p. l. hart", "profit and loss")).toBe(false);
     // Iowa is not information architecture.
