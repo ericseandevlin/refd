@@ -42,7 +42,7 @@ type Rules = {
   checksBox: (a: string) => boolean;
   answersBox: (a: string) => boolean;
 };
-const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "unfinishedDegree", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "consentOption", "negationOption", "consentSaid", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
+const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "unfinishedDegree", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "partOption", "consentOption", "negationOption", "consentSaid", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
 const ext = new Function(`${NAMES.map(grab).join("\n")}\nreturn { numberAnswer, numberIn, dateAnswer, pickOne, pickOptions, pickRadio, pickChecks, checksBox, answersBox, placeOf, placeName };`)() as Rules;
 
 describe("fill.js answer rules match the worker's (#1541)", () => {
@@ -321,6 +321,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
   it("reads the same 'Not at this time', 'Never' and 'Sure' (#3087)", () => {
     const lists = [["Yes", "No"], ["Y", "N"], ["True", "False"], ["Yes", "Not at this time", "No"], ["Not yet, but within a year", "No"], ["I will require sponsorship", "I will not require sponsorship"]];
     const answers = ["Sure", "Affirmative", "Not at this time", "Not currently", "Not yet", "Never", "Not now or in the future", "No, never", "Yes, never", "Not sure", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("picks the same state or country from a written-out location (#3088)", () => {
+    const lists = [["Alabama", "New York", "Texas", "Washington", "District of Columbia"], ["AL", "NY", "TX", "WA", "DC"], ["United States", "Canada", "United Kingdom", "Germany"], ["Austin", "Dallas", "Remote"], ["Ontario", "Quebec", "Canada"], ["Yes", "No"]];
+    const answers = ["Austin, TX", "Austin, Texas, USA", "Brooklyn, New York", "Seattle, WA 98101", "Washington, DC", "Toronto, ON, Canada", "Toronto, ON M5V 2T6, Canada", "Ontario, Canada", "London, UK", "Yes, of course", "Austin", ""];
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 

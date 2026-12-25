@@ -510,6 +510,22 @@ export function cityOption(answer: string, labels: string[]): number {
 }
 
 /**
+ * The one option naming a place in a written-out location, or -1 (#3088): "Austin, TX" is "Texas" on a State list,
+ * "Toronto, ON, Canada" is "Canada" on a Country list and "Washington, DC" is "District of Columbia". The last part goes
+ * first, a trailing ZIP or postal code aside; the first part that names exactly one option picks it. fill.js carries the same.
+ */
+export function partOption(answer: string, labels: string[]): number {
+  const parts = answer.split(",").map((p) => p.replace(/\s+(?:\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/, "").trim()).filter(Boolean);
+  if (parts.length < 2) return -1;
+  for (const part of parts.reverse()) {
+    const place = placeOf(part);
+    const hits = place ? labels.flatMap((l, i) => (placeOf(l) === place ? [i] : [])) : [];
+    if (hits.length === 1) return hits[0];
+  }
+  return -1;
+}
+
+/**
  * The one option whose parentheses list the answer as a whole item, or -1: "LinkedIn" is "Job board (LinkedIn, Indeed,
  * etc.)" and "Indeed" is "Online job board (e.g. Indeed, Glassdoor)" (#2634). Two options listing it pick nothing, and a
  * short answer like "Yes", "No" or "Other" never counts. A slash joins items the same way outside brackets, so
@@ -720,6 +736,9 @@ export function pickOne(answer: string, labels: string[]): number {
   // "New York, NY" is "New York City" or "NYC", "San Francisco" is "SF Bay Area" (#2733).
   const city = cityOption(answer, labels);
   if (city >= 0) return city;
+  // "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada" (#3088).
+  const part = partOption(answer, labels);
+  if (part >= 0) return part;
   // "LinkedIn" is "Job board (LinkedIn, Indeed, etc.)" (#2634), "Permanent resident" is "Green Card Holder / Permanent Resident" (#2638).
   const listed = listedIn(answer, labels);
   if (listed >= 0) return listed;

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checksBox, cityOption, CONFIRMATION, consentSaid, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
+import { checksBox, cityOption, CONFIRMATION, consentSaid, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, partOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
 
 const item = (o: Partial<Parameters<typeof planFill>[0][number]>) => ({ id: "i", kind: "answer" as const, prompt: "Q", required: true, fieldType: "text", options: null, approvedVersionId: null, ...o });
 
@@ -1402,6 +1402,42 @@ describe("pickOne: 'Not at this time', 'Never' and 'Sure' on Yes and No (#3087)"
     expect(consentSaid("Yes, never")).toBeNull();
     expect(consentSaid("Not sure")).toBeNull();
     expect(consentSaid("Not in the future")).toBeNull();
+  });
+});
+
+describe("pickOne: a written-out location on a State or Country list (#3088)", () => {
+  const states = ["Alabama", "New York", "Texas", "Washington", "District of Columbia"];
+  const codes = ["AL", "NY", "TX", "WA", "DC"];
+  const countries = ["United States", "Canada", "United Kingdom", "Germany", "Mexico"];
+  it.each([
+    ["Austin, TX", "Texas"],
+    ["Austin, Texas", "Texas"],
+    ["Austin, Texas, USA", "Texas"],
+    ["Brooklyn, New York", "New York"],
+    ["Seattle, WA 98101", "Washington"],
+    ["Seattle, WA 98101-1234", "Washington"],
+    ["Washington, DC", "District of Columbia"],
+  ])("reads %s as %s on a State list", (a, want) => {
+    expect(states[pickOne(a, states)]).toBe(want);
+    expect(codes[pickOne(a, codes)]).toBe(codes[states.indexOf(want)]);
+  });
+  it.each([
+    ["Toronto, ON, Canada", "Canada"],
+    ["Toronto, ON M5V 2T6, Canada", "Canada"],
+    ["Ontario, Canada", "Canada"],
+    ["London, UK", "United Kingdom"],
+    ["Berlin, Germany", "Germany"],
+    ["Austin, Texas, USA", "United States"],
+    ["Austin, TX, United States", "United States"],
+  ])("reads %s as %s on a Country list", (a, want) => {
+    expect(countries[pickOne(a, countries)]).toBe(want);
+  });
+  it("leaves a city list to the city rule, and picks nothing without a place", () => {
+    expect(pickOne("Austin, TX", ["Austin", "Dallas", "Remote"])).toBe(0);
+    expect(pickOne("New York, NY", ["New York City", "San Francisco"])).toBe(0);
+    expect(partOption("Austin", states)).toBe(-1);
+    expect(partOption("Austin, TX", countries)).toBe(-1);
+    expect(partOption("Yes, of course", states)).toBe(-1);
   });
 });
 

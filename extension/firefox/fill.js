@@ -648,6 +648,18 @@
     return hits.length === 1 ? hits[0] : -1;
   }
 
+  /** Same as partOption in fillPlan.ts: "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada", last part first (#3088). */
+  function partOption(answer, labels) {
+    const parts = answer.split(",").map((p) => p.replace(/\s+(?:\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/, "").trim()).filter(Boolean);
+    if (parts.length < 2) return -1;
+    for (const part of parts.reverse()) {
+      const place = placeOf(part);
+      const hits = place ? labels.flatMap((l, i) => (placeOf(l) === place ? [i] : [])) : [];
+      if (hits.length === 1) return hits[0];
+    }
+    return -1;
+  }
+
   /**
    * Same as listedIn in fillPlan.ts: the one option whose parentheses list the answer as a whole item (#2634), or that
    * names it on one side of a slash outside brackets (#2638).
@@ -797,6 +809,9 @@
     // "New York, NY" is "New York City" or "NYC", "San Francisco" is "SF Bay Area" (#2733). Same as cityOption in fillPlan.ts.
     const city = cityOption(answer, labels);
     if (city >= 0) return city;
+    // "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada" (#3088). Same as fillPlan.ts.
+    const part = partOption(answer, labels);
+    if (part >= 0) return part;
     // "LinkedIn" is "Job board (LinkedIn, Indeed, etc.)" (#2634), "Permanent resident" is "Green Card Holder / Permanent Resident" (#2638).
     const listed = listedIn(answer, labels);
     if (listed >= 0) return listed;
