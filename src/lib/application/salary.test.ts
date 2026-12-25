@@ -362,6 +362,25 @@ describe("asksBase", () => {
 
 describe("isSalaryQuestion", () => {
   it.each([
+    "Desired annual income",
+    "Income expectations",
+    "Expected income",
+    "What are your income expectations?",
+    "Expected earnings",
+    "Desired earnings",
+    "Earnings expectations",
+    "What income are you looking for?",
+    "Expected yearly earnings (USD)",
+    "Target earnings",
+    "Desired monthly income",
+    "Expected total earnings including commission",
+  ])("reads %s as a salary ask (#3055)", (q) => expect(isSalaryQuestion(q)).toBe(true));
+  it.each(["What is your current income?", "Income history", "Do you have other sources of income?", "Fixed income expertise", "Years of fixed income experience"])(
+    "does not read %s as a salary ask (#3055)",
+    (q) => expect(isSalaryQuestion(q)).toBe(false),
+  );
+  it("reads the period of a monthly income ask (#3055)", () => expect(askPer("Desired monthly income")).toBe("month"));
+  it.each([
     "What pay range are you targeting?",
     "Pay range you're seeking",
     "What base pay are you targeting?",
