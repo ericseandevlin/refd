@@ -136,9 +136,10 @@ const WHAT_PAY_SOUGHT = /\bwhat (\w+ ){0,2}(pay|rate|income|earnings)\b[^.?!]{0,
 // "Income" and "earnings" only with an ask word: "Desired annual income", "Income expectations", "Expected earnings" (#3055).
 // Alone they are a field of work ("Fixed income expertise") or not the pay wanted ("Other sources of income").
 const INCOME_ASK = /\b(?:desired|expected|target|ideal|preferred)\s+(?:\w+\s+)?(?:income|earnings)\b|\b(?:income|earnings)\s+(?:expectations?|requirements?)\b/i;
+// "Desired biweekly pay", "Desired semimonthly pay", "Desired starting pay" and "Desired total pay" are asks too (#3081).
 const SALARY_ASK = {
   test: (s: string) =>
-    /salary|compensation|\bcomp\b(?!\s*time\b)|wages?\b|pay (expectation|requirement)|expected (base|annual|pay)|desired (base|pay)|\b(desired|expected) (hourly|daily|weekly|monthly|annual|yearly) (base|pay)\b|expect to (earn|make)\b|\b(hourly|pay|bill|day|daily|weekly|monthly|annual|yearly)[\s-]rate\b|\bote\b|\bon[\s-]?target earnings\b|\bremunerat\w*|\bctc\b|\brate (expectation|requirement)|\b(desired|expected) rate\b|\bpay range\b|\b(base|annual|target|ideal|preferred) pay\b|\b(target|ideal|preferred) base\b|\brate\s*(?:per\b|\/|\(\s*per\b)\s*(?:an?\s+)?(?:hour|hr|day|week|month|year|annum)\b|\brate of pay\b/i.test(s) ||
+    /salary|compensation|\bcomp\b(?!\s*time\b)|wages?\b|pay (expectation|requirement)|expected (base|annual|pay)|desired (base|pay)|\b(desired|expected) (hourly|daily|weekly|bi-?weekly|semi-?monthly|fortnightly|monthly|annual|yearly|starting|total) (base|pay)\b|expect to (earn|make)\b|\b(hourly|pay|bill|day|daily|weekly|monthly|annual|yearly)[\s-]rate\b|\bote\b|\bon[\s-]?target earnings\b|\bremunerat\w*|\bctc\b|\brate (expectation|requirement)|\b(desired|expected) rate\b|\bpay range\b|\b(base|annual|target|ideal|preferred) pay\b|\b(target|ideal|preferred) base\b|\brate\s*(?:per\b|\/|\(\s*per\b)\s*(?:an?\s+)?(?:hour|hr|day|week|month|year|annum)\b|\brate of pay\b/i.test(s) ||
     INCOME_ASK.test(s) ||
     TO_BE_PAID.test(s) ||
     WHAT_PAY_SOUGHT.test(s) ||

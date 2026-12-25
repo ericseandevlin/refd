@@ -381,6 +381,23 @@ describe("isSalaryQuestion", () => {
   );
   it("reads the period of a monthly income ask (#3055)", () => expect(askPer("Desired monthly income")).toBe("month"));
   it.each([
+    ["Desired biweekly pay", "biweek"],
+    ["Desired bi-weekly pay", "biweek"],
+    ["Expected biweekly pay", "biweek"],
+    ["Desired semimonthly pay", "semimonth"],
+    ["Desired semi-monthly pay", "semimonth"],
+    ["Desired fortnightly pay", "fortnight"],
+  ])("reads %s as a salary ask per %s (#3081)", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each(["Desired starting pay", "Expected starting pay", "Desired total pay", "Expected total pay"])("reads %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(true),
+  );
+  it.each(["What was your starting pay at your last job?", "Total pay history", "What was your total pay last year?"])("does not read %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(false),
+  );
+  it.each([
     "What pay range are you targeting?",
     "Pay range you're seeking",
     "What base pay are you targeting?",
