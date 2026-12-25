@@ -42,7 +42,7 @@ type Rules = {
   checksBox: (a: string) => boolean;
   answersBox: (a: string) => boolean;
 };
-const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "consentOption", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
+const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "consentOption", "negationOption", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
 const ext = new Function(`${NAMES.map(grab).join("\n")}\nreturn { numberAnswer, numberIn, dateAnswer, pickOne, pickOptions, pickRadio, pickChecks, checksBox, answersBox, placeOf, placeName };`)() as Rules;
 
 describe("fill.js answer rules match the worker's (#1541)", () => {
@@ -211,6 +211,9 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
       ["Secondary School", "Undergraduate", "Postgraduate", "PhD"],
       ["Grade 12", "Undergraduate degree", "Master's or above"],
       ["Bachelor's Degree", "Master's Degree", "Postgraduate certificate"],
+      ["I will require sponsorship", "I will not require sponsorship"],
+      ["Require sponsorship", "Do not require sponsorship", "Prefer not to say"],
+      ["I'm authorized to work in the US.", "I'm not authorized to work in the US."],
       ["0-2 years", "2-4 years", "4 years or more"],
       ["1 week", "2 weeks", "1 month"],
       ["7 days", "14 days", "30 days"],

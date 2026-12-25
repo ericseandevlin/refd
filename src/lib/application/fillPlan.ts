@@ -344,6 +344,29 @@ export function consentOption(answer: string, labels: string[]): number {
   return a === "yes" ? yes[0] : no[0];
 }
 
+/**
+ * The one statement a "Yes" or "No" means when the options are a statement and its negation, or -1 (#2997): "No" is "I will
+ * not require sponsorship" beside "I will require sponsorship", "Yes" is "I am authorized" beside "I am not authorized".
+ * Only when exactly one such pair is on the list; "Prefer not to say" and the like have no pair and are left alone.
+ */
+export function negationOption(answer: string, labels: string[]): number {
+  const a = normChoice(answer);
+  if (a !== "yes" && a !== "no") return -1;
+  const plain = labels.map((l) =>
+    normChoice(l)
+      .replace(/[.!]+$/, "")
+      .replace(/\b(do|does|is|are|was|were|have|has|would|could|should)n't\b/g, "$1 not")
+      .replace(/\bwon't\b/g, "will not")
+      .replace(/\bcan't\b|\bcannot\b/g, "can not")
+      .replace(/\bi'm\b/g, "i am"),
+  );
+  const nots = (t: string) => (t.match(/\bnot\b/g) ?? []).length;
+  const base = (t: string) => t.replace(/\bnot /, "").replace(/\b(?:do|does) (?=\S)/g, "");
+  const pairs = plain.flatMap((n, j) => (nots(n) === 1 ? plain.flatMap((p, i) => (i !== j && nots(p) === 0 && base(p) === base(n) ? [[i, j]] : [])) : []));
+  if (pairs.length !== 1) return -1;
+  return a === "yes" ? pairs[0][0] : pairs[0][1];
+}
+
 // Contract work in any of its words (#2722). In SAME_MEANING, and pickOne keeps a contract answer off "Contract-to-hire" (#2726).
 const CONTRACT = /^(?:contract(?:or)?|freelancer?|independent contractor|(?:contract(?:or)?|freelancer?) ?(?:\/|&| - | or | and ) ?(?:contract(?:or)?|freelancer?)|contract (?:role|position|work|job|basis)|1099(?: contract(?:or)?)?)$/;
 
@@ -615,6 +638,9 @@ export function pickOne(answer: string, labels: string[]): number {
   // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650), but not over "Yes, I am willing" (#2881).
   const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
   if (consent >= 0) return consent;
+  // "No" on "I will not require sponsorship" beside "I will require sponsorship" (#2997), not over "No, I will not" (#2881).
+  const negated = labels.some((l) => startsWord(a, norm(l))) ? -1 : negationOption(answer, labels);
+  if (negated >= 0) return negated;
   // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
   const place = placeOf(answer);
   const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;

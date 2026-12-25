@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
+import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
 
 const item = (o: Partial<Parameters<typeof planFill>[0][number]>) => ({ id: "i", kind: "answer" as const, prompt: "Q", required: true, fieldType: "text", options: null, approvedVersionId: null, ...o });
 
@@ -1271,6 +1271,21 @@ describe("pickOne: an associate or high school answer on options named by level 
     expect(degreeOf("Graduate degree", true)).toBe(null);
     expect(degreeOf("High school graduate")).toBe("highschool");
     expect(pickOne("Some undergraduate", uk)).toBe(-1);
+  });
+  it("reads Yes or No on a statement beside its negation (#2997)", () => {
+    expect(pickOne("No", ["I will require sponsorship", "I will not require sponsorship"])).toBe(1);
+    expect(pickOne("Yes", ["I will require sponsorship", "I will not require sponsorship"])).toBe(0);
+    expect(pickOne("No", ["I do require sponsorship", "I do not require sponsorship"])).toBe(1);
+    expect(pickOne("No", ["Require sponsorship", "Do not require sponsorship"])).toBe(1);
+    expect(pickOne("No", ["I won’t require sponsorship", "I will require sponsorship"])).toBe(0);
+    expect(pickOne("Yes", ["I am authorized to work in the US", "I am not authorized to work in the US", "Prefer not to say"])).toBe(0);
+    expect(pickOne("No", ["I'm authorized to work in the US.", "I'm not authorized to work in the US."])).toBe(1);
+    // Only a statement and its own negation: different statements, or two pairs, pick nothing.
+    expect(negationOption("Yes", ["I am authorized", "I will not require sponsorship"])).toBe(-1);
+    expect(negationOption("No", ["I am authorized", "I am not authorized", "I require sponsorship", "I do not require sponsorship"])).toBe(-1);
+    expect(negationOption("Maybe", ["I will relocate", "I will not relocate"])).toBe(-1);
+    // An option that starts with the answer still wins (#2881).
+    expect(pickOne("No", ["I will require sponsorship", "I will not require sponsorship", "No preference"])).toBe(2);
   });
   it("lets a saved answer keep the option the filler picks", () => {
     expect(sameOption("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe("Associate Degree");

@@ -686,6 +686,25 @@
     return a === "yes" ? yes[0] : no[0];
   }
 
+  // The one statement a "Yes" or "No" means beside its negation, or -1 (#2997). Same rule as negationOption in fillPlan.ts.
+  function negationOption(answer, labels) {
+    const a = norm(answer);
+    if (a !== "yes" && a !== "no") return -1;
+    const plain = labels.map((l) =>
+      norm(l)
+        .replace(/[.!]+$/, "")
+        .replace(/\b(do|does|is|are|was|were|have|has|would|could|should)n't\b/g, "$1 not")
+        .replace(/\bwon't\b/g, "will not")
+        .replace(/\bcan't\b|\bcannot\b/g, "can not")
+        .replace(/\bi'm\b/g, "i am"),
+    );
+    const nots = (t) => (t.match(/\bnot\b/g) || []).length;
+    const base = (t) => t.replace(/\bnot /, "").replace(/\b(?:do|does) (?=\S)/g, "");
+    const pairs = plain.flatMap((n, j) => (nots(n) === 1 ? plain.flatMap((p, i) => (i !== j && nots(p) === 0 && base(p) === base(n) ? [[i, j]] : [])) : []));
+    if (pairs.length !== 1) return -1;
+    return a === "yes" ? pairs[0][0] : pairs[0][1];
+  }
+
   /**
    * The index of the one option a dropdown answer means: exact text, then the pickOptions rule, then the long-label
    * match (first 80 characters). A plain prefix put "No" on "None of the above" (#644). Same rule as pickOne in fillPlan.ts (#695).
@@ -706,6 +725,9 @@
     // Same rule as consentOption in fillPlan.ts.
     const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
     if (consent >= 0) return consent;
+    // "No" on "I will not require sponsorship" beside "I will require sponsorship" (#2997), not over "No, I will not" (#2881).
+    const negated = labels.some((l) => startsWord(a, norm(l))) ? -1 : negationOption(answer, labels);
+    if (negated >= 0) return negated;
     // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
     const place = placeOf(answer);
     const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;
