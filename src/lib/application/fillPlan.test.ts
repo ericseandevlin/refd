@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
+import { checksBox, cityOption, CONFIRMATION, consentSaid, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
 
 const item = (o: Partial<Parameters<typeof planFill>[0][number]>) => ({ id: "i", kind: "answer" as const, prompt: "Q", required: true, fieldType: "text", options: null, approvedVersionId: null, ...o });
 
@@ -1362,6 +1362,26 @@ describe("pickOne: a saved consent answer on Yes and No (#3032)", () => {
     expect(pickOne("I agree", ["I agree to the terms", "I do not agree"])).toBe(0);
     expect(pickOne("I agree", ["Strongly agree", "Agree", "Disagree"])).toBe(1);
     expect(pickOne("I understand the risks", ["Yes", "No"])).toBe(-1);
+  });
+});
+
+describe("pickOne: a short yes or no in other words on Yes and No (#3083)", () => {
+  const yes = ["I do", "I will", "I am", "I have", "I can", "Absolutely", "Of course", "Definitely", "Certainly", "Yep", "Yeah", "Correct", "I do.", "Yes, I do", "Absolutely!"];
+  const no = ["I don't", "I do not", "I won't", "I will not", "I am not", "I'm not", "I have not", "I cannot", "I can't", "Definitely not", "Absolutely not", "Of course not", "Not at all", "Nope", "No, I don't"];
+  it.each(yes)("reads %s as Yes", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(0);
+    expect(pickOne(a, ["Y", "N"])).toBe(0);
+  });
+  it.each(no)("reads %s as No", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(1);
+    expect(pickOne(a, ["True", "False"])).toBe(1);
+  });
+  it("leaves an answer that says both, and an option that starts with it", () => {
+    expect(consentSaid("Yes, I don't")).toBeNull();
+    expect(consentSaid("No, I do")).toBeNull();
+    expect(pickOne("I don't", ["I do", "I don't"])).toBe(1);
+    expect(pickOne("I do", ["Yes, I do", "No"])).toBe(0);
+    expect(pickOne("I am not", ["I am authorized", "I am not authorized"])).toBe(1);
   });
 });
 

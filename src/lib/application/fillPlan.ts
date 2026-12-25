@@ -326,19 +326,23 @@ const YES_WORD = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept
 const NO_WORD = /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/;
 // A long consent option: "I consent to Deliveroo retaining my CV", "I do not agree to the terms" (#2650), and "I have read
 // and agree", "I have read and understood the privacy policy" (#2709).
+// A short yes or no in other words, read only from an answer (#3083): "I do", "I will", "Of course" are yes; "I don't", "I won't",
+// "Definitely not" are no. Never matched against options, so the consent and negation rules stay as they were.
+const SAID_YES = /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct)[.!]?$/;
+const SAID_NO = /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah)[.!]?$/;
 const LONG_YES = /^(?:i )?(?:(?:have )?read,? and )?(?:agree|accept|consent|acknowledge|understand|understood)\b/;
 const LONG_NO = /^(?:i )?(?:(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|disagree|decline)\b/;
 
 /**
  * The Yes or No a saved consent answer means, or null (#3032): "I agree", "Accepted" and "Yes, I agree" are yes, "I do not
- * consent" and "No, I decline" are no. A form with "I agree / I do not agree" saves "I agree", and the next form asks it with
+ * consent" and "No, I decline" are no. "I do", "I will" and "Of course" are yes, "I don't" and "Definitely not" no (#3083). A form with "I agree / I do not agree" saves "I agree", and the next form asks it with
  * Yes and No. "No, I agree" says both and is neither.
  */
 export function consentSaid(answer: string): "yes" | "no" | null {
   const a = normChoice(answer);
   const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
   const w = m ? m[2] : a;
-  const side = YES_WORD.test(w) ? "yes" : NO_WORD.test(w) ? "no" : null;
+  const side = YES_WORD.test(w) || SAID_YES.test(w) ? "yes" : NO_WORD.test(w) || SAID_NO.test(w) ? "no" : null;
   return side && (!m || m[1] === side) ? side : null;
 }
 
