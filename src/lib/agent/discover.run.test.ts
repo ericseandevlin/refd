@@ -205,6 +205,27 @@ describe("discover (#379)", () => {
     expect(replacements(hits, picked, picked)).toEqual(["https://boards.greenhouse.io/beta/jobs/9"]);
   });
 
+  it("names the company on shared hosts that put a locale or a step first, and on Greenhouse's embedded form (#3047)", () => {
+    expect(readSite("https://ats.rippling.com/acme/jobs/1b2c")).toBe("ats.rippling.com/acme");
+    expect(readSite("https://ats.rippling.com/en-GB/acme/jobs/1b2c")).toBe("ats.rippling.com/acme");
+    expect(readSite("https://recruiting.ultipro.com/ACM1000ACME/JobBoard/abc/OpportunityDetail?opportunityId=1")).toBe("recruiting.ultipro.com/acm1000acme");
+    expect(readSite("https://jobs.dayforcehcm.com/en-US/acme/CANDIDATEPORTAL/jobs/12")).toBe("jobs.dayforcehcm.com/acme");
+    expect(readSite("https://us58.dayforcehcm.com/CandidatePortal/en-US/acme/Posting/View/12")).toBe("us58.dayforcehcm.com/acme");
+    expect(readSite("https://wd1.myworkdaysite.com/en-US/recruiting/acme/External/job/Remote/Designer_R1")).toBe("wd1.myworkdaysite.com/acme");
+    expect(readSite("https://wd1.myworkdaysite.com/recruiting/acme/External/job/Remote/Designer_R1")).toBe("wd1.myworkdaysite.com/acme");
+    expect(readSite("https://jobs.gem.com/acme/am9i")).toBe("jobs.gem.com/acme");
+    expect(readSite("https://app.dover.com/apply/Acme/1b2c")).toBe("app.dover.com/acme");
+    expect(readSite("https://boards.greenhouse.io/embed/job_app?for=Acme&token=1")).toBe("boards.greenhouse.io/acme");
+    // A two-letter company on Greenhouse is the company, not a locale.
+    expect(readSite("https://boards.greenhouse.io/hp/jobs/1")).toBe("boards.greenhouse.io/hp");
+    // Rippling's own site is one company, not a shared board.
+    expect(readSite("https://www.rippling.com/careers/designer")).toBe("rippling.com");
+    // Acme's Rippling board failing does not stop Beta's.
+    const picked = ["https://ats.rippling.com/acme/jobs/1", "https://ats.rippling.com/en-US/acme/jobs/2"];
+    const hits = [{ url: "https://ats.rippling.com/acme/jobs/3" }, { url: "https://ats.rippling.com/beta/jobs/9" }];
+    expect(replacements(hits, picked, picked)).toEqual(["https://ats.rippling.com/beta/jobs/9"]);
+  });
+
   it("searches, dedupes, reads, scores and saves, then closes the run with a report", async () => {
     // Already on the board: found again, skipped before reading.
     const [old] = await db.insert(schema.opportunities).values({ company: "Old Co", title: "Lead", fingerprint: "old", sourceUrl: "https://jobs.example.com/old" }).returning();

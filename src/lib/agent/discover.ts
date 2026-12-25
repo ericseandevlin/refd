@@ -297,14 +297,23 @@ export function replacements(hits: { url: string }[], picked: string[], failed: 
 
 // Job board hosts that many companies share: each company's board counts as its own site (#2919).
 const SHARED_BOARD = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|jobvite\.com)$/i;
+// Shared hosts where a locale or a fixed step may come before the company: ats.rippling.com/en-GB/<company>,
+// recruiting.ultipro.com/<tenant>, jobs.dayforcehcm.com/en-US/<tenant>, <pod>.dayforcehcm.com/CandidatePortal/en-US/<tenant>,
+// wdN.myworkdaysite.com/en-US/recruiting/<tenant>, jobs.gem.com/<company>, app.dover.com/apply/<company> (#3047).
+const SHARED_BOARD_PREFIXED = /(?:^|\.)(?:ats\.rippling\.com|ultipro\.com|dayforcehcm\.com|myworkdaysite\.com|jobs\.gem\.com|app\.dover\.com)$/i;
+const NOT_COMPANY = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|recruiting|apply|candidateportal)$/i;
 
 /** The site a link is on, for counting reads: its host, plus the company's board on a shared job board host. */
 export function readSite(u: string): string {
   const h = host(u);
-  if (!SHARED_BOARD.test(h)) return h;
+  const prefixed = SHARED_BOARD_PREFIXED.test(h);
+  if (!prefixed && !SHARED_BOARD.test(h)) return h;
   try {
-    const first = new URL(u).pathname.split("/").filter(Boolean)[0];
-    return first ? `${h}/${first.toLowerCase()}` : h;
+    const url = new URL(u);
+    const parts = url.pathname.split("/").filter(Boolean);
+    // Greenhouse's embedded form names the company in ?for=, not the path: boards.greenhouse.io/embed/job_app?for=acme.
+    const board = parts[0]?.toLowerCase() === "embed" && /greenhouse\.io$/i.test(h) ? url.searchParams.get("for") : prefixed ? parts.find((p) => !NOT_COMPANY.test(p)) : parts[0];
+    return board ? `${h}/${board.toLowerCase()}` : h;
   } catch {
     return h;
   }
