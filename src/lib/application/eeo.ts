@@ -104,16 +104,18 @@ const DECLINES =
   /decline|don.?t (wish|want)|do not (wish|want)|prefer not|(not to|to not) (answer|disclose|say|self)|choose not|rather not|wish not|\bno answer\b|\bopt.?out\b|undisclosed|^not (specified|declared|disclosed)\b/i;
 
 // A bare "Mixed" or "Mixed background", as UK and Irish race lists write it, is two or more races too (#2628).
+// "2 or more races" and "Two+ races" too (#2917).
 const MULTIRACIAL =
-  /two or more|multi[\s-]?racial|multiple (races|ethnic)|\bbi[\s-]?racial\b|more than one (race|ethnicity)|\bmixed[\s-]+(race|ethnicity|heritage)\b|\bmixed or multiple\b|^\s*mixed(?:\s+(?:background|ethnic background|ethnic groups?))?\s*$/i;
+  /\b(?:two|2) or more\b|\b(?:two|2)\s?\+\s*(?:races|ethnicities)\b|multi[\s-]?racial|multiple (races|ethnic)|\bbi[\s-]?racial\b|more than one (race|ethnicity)|\bmixed[\s-]+(race|ethnicity|heritage)\b|\bmixed or multiple\b|^\s*mixed(?:\s+(?:background|ethnic background|ethnic groups?))?\s*$/i;
 
 /** How each profile choice shows up in form options. Order matters: the first option that matches wins. */
 const SYNONYMS: Record<string, RegExp> = {
   // "Cisgender woman" and "Cis Man" are the same answer; "Transgender man" never is (#816).
   // A list may say "Women" and "Men" (#2258). Anchored at the start, so "Men" never matches "Women".
   // A list of single letters, "M" and "F", too: the whole option only, so a letter inside other text never counts (#2621).
-  Woman: /^(cis(gender)?[\s-]*)?(wom[ae]n|female)\b|^\s*f\.?\s*$/i,
-  Man: /^(cis(gender)?[\s-]*)?(m[ae]n|male)\b|^\s*m\.?\s*$/i,
+  // "Females" and "Males" too (#2917).
+  Woman: /^(cis(gender)?[\s-]*)?(wom[ae]n|females?)\b|^\s*f\.?\s*$/i,
+  Man: /^(cis(gender)?[\s-]*)?(m[ae]n|males?)\b|^\s*m\.?\s*$/i,
   "Non-binary": /non.?binary|genderqueer/i,
   "Heterosexual or straight": /heterosexual|straight/i,
   // An older form's "Homosexual" is the answer for both (#2915).
@@ -127,7 +129,8 @@ const SYNONYMS: Record<string, RegExp> = {
   "American Indian or Alaska Native": /american indian|native american|first nations?\b|alaska|indigenous/i,
   // Not "Southwest Asian and North African", the SWANA group (#2294).
   Asian: /(?<!south[\s-]?west )\basian\b/i,
-  "Black or African American": /black|african american|of african descent/i,
+  // "African-American" with a hyphen too (#2917).
+  "Black or African American": /black|african[\s-]american|of african descent/i,
   "Hispanic or Latino": /hispanic|latin/i,
   // "MENA" and "SWANA" alone too (#2294).
   "Middle Eastern or North African": /middle eastern|north african|\b(?:mena|swana)\b/i,

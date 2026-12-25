@@ -193,6 +193,20 @@ describe("matchOption", () => {
     expect(matchOption("Man", ["Menopause", "Decline"])).toBeNull();
   });
 
+  it("matches Males and Females, 2 or more races and African-American (#2917)", () => {
+    const sexes = ["Males", "Females", "Prefer not to say"];
+    expect(matchOption("Man", sexes)).toBe("Males");
+    expect(matchOption("Woman", sexes)).toBe("Females");
+    expect(matchOption("Man", ["Females", "Decline"])).toBeNull();
+    expect(matchOption("Woman", ["Males", "Decline"])).toBeNull();
+    expect(matchOption("Two or more races", ["White", "2 or more races", "Asian"])).toBe("2 or more races");
+    expect(matchOption("Two or more races", ["White", "Two+ races"])).toBe("Two+ races");
+    expect(matchOption("Two or more races", ["White", "Two or More Races (Not Hispanic or Latino)"])).toBe("Two or More Races (Not Hispanic or Latino)");
+    expect(matchOption("Two or more races", ["White", "Asian", "2 years"])).toBeNull();
+    expect(matchOption("Black or African American", ["African-American", "White"])).toBe("African-American");
+    expect(matchOption("White", ["African-American", "White"])).toBe("White");
+  });
+
   it("finds the decline option however it's worded", () => {
     expect(matchOption(DECLINE, attentiveGender)).toBe("Decline to self-identify");
     expect(matchOption(DECLINE, clearGender)).toBe("I don't wish to answer");
