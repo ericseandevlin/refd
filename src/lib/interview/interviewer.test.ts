@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, isClosedTopic, presumesWork, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { admitsClosed, closedTopics, isClosedTopic, presumesWork, rewordsSkipped, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
 import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
@@ -273,6 +273,34 @@ describe("readsGapAsAsk (walkthrough 12-21)", () => {
   it("lets a real ask through", () => {
     expect(readsGapAsAsk("Top finds ask for consumer brand and retail work.")).toBe(false);
     expect(readsGapAsAsk("Act asks for notable packaging work.")).toBe(false);
+  });
+});
+
+describe("a skipped subject under a new name (walkthrough 12-25, #3059)", () => {
+  it("tells the model a skip closes the topic in any words", () => {
+    expect(INTERVIEW_SYSTEM).toContain("A topic they skipped is closed in any words");
+  });
+  it("catches a reason that says the topic is closed", () => {
+    expect(admitsClosed("Budget and forecast ownership is closed, but the operations manager role you want asks for your own budget.")).toBe(true);
+    expect(admitsClosed("Budgeting was skipped, and Operations Manager at Metropolis asks for it.")).toBe(true);
+    expect(admitsClosed("You skipped budgets, but two finds ask for them.")).toBe(true);
+  });
+  it("lets a normal reason through, and a posting that is closed", () => {
+    expect(admitsClosed("Operations Manager at Metropolis asks for budgeting and forecasting.")).toBe(false);
+    expect(admitsClosed("That posting is closed, but two other finds ask for SQL.")).toBe(false);
+    expect(admitsClosed("Shift Manager at Teasdale Foods asks for closed-loop quality checks.")).toBe(false);
+  });
+  it("catches the skipped subject reworded", () => {
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("managing a building or site budget"))).toBe(true);
+    expect(rewordsSkipped(topicKey("food manufacturing leadership"), topicKey("food manufacturing experience"))).toBe(true);
+  });
+  it("lets a different subject through, even when it shares a common word", () => {
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("equipment ownership"))).toBe(false);
+    expect(rewordsSkipped(topicKey("inventory management"), topicKey("vendor management"))).toBe(false);
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("lean manufacturing"))).toBe(false);
+  });
+  it("reads a plural as the same word", () => {
+    expect(rewordsSkipped(topicKey("budgets"), topicKey("budget planning"))).toBe(true);
   });
 });
 

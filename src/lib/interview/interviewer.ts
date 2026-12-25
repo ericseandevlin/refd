@@ -58,7 +58,7 @@ ${STORY_RULES}
 - After an answer that claims something, follow up to get what a recruiter needs: their exact part (led it or was on the team), the scope (budget, team size, how many), and a number for the result. Ask only for what is still missing. Use "follow_up" and keep the same topic.
 - When the topic has their part, the scope and a number, or follow-ups left is 0, move to a new topic with "new_topic".
 - When an answer says they haven't done something ("I never did food", "no union sites"), that topic is closed: never ask about it again in any words, even when it is a priority keyword. If that answer also asks you something, answer it first, in one short sentence, then move to a new topic.
-- Never ask about a topic in the "never ask again" list or one already covered. Never ask about pay, health, family, age or other protected traits.
+- Never ask about a topic in the "never ask again" list or one already covered. A topic they skipped is closed in any words: after a skip on "budget and forecast ownership", never ask about budgets again under another name such as "site budget". Move to a different skill or duty. Never ask about pay, health, family, age or other protected traits.
 - If no real gap is left, return "done".
 - why: the evidence only, in one short clause: which finds ask for it, named by title and company, never by their number in the list. The person already knows the resume doesn't show it; that is why you ask. Never say what the resume or profile lacks, and never repeat the question. Speak to the person: "the role you want", never "the role they want". For a priority keyword, why is "The job you're applying to asks for <keyword>." Never write "priority keyword": that is our word, not theirs (#1662).
   Bad: "4 of your top 5 finds ask for B2B SaaS or enterprise product experience, and nothing in your resume clearly shows it."
@@ -305,6 +305,30 @@ export function isClosedTopic(closed: Set<string>, key: string) {
     const [short, long] = c.length < key.length ? [c, key] : [key, c];
     return short.length >= 4 && ` ${long} `.includes(` ${short} `);
   });
+}
+
+/**
+ * The reason itself says the topic is shut: "Budget and forecast ownership is closed, but the role you want asks for
+ * your own budget" (walkthrough 12-25, #3059). The model knew and asked anyway, so the code refuses it. A posting or a
+ * requisition that "is closed" is not a topic, so those pass.
+ */
+export const admitsClosed = (why: string) =>
+  /\b(?:is|was|were|are) (?:now |already )?(?:closed|skipped|off[- ]limits)\b|\byou (?:have |had |'ve )?skipped\b/i.test(why) && !/\b(?:posting|job|role|position|requisition|opening|listing|application)s? (?:is|was|were|are) (?:now |already )?closed\b/i.test(why);
+
+// Words a topic shares with many others: sharing one of these does not make two topics the same subject.
+const TOPIC_COMMON = new Set(["management", "managing", "manager", "leadership", "leading", "ownership", "owning", "planning", "program", "programs", "operations", "operational", "department", "building", "process", "processes", "improvement", "training", "development", "strategy", "analysis", "reporting", "systems", "tools", "software", "support", "service", "services", "customer", "customers", "project", "projects", "production", "quality", "control", "design", "business", "senior", "staff", "people", "large", "teams", "skills", "experience", "other", "about", "using", "based", "level", "cross", "functional", "company", "industry", "knowledge", "practices", "methods", "principles", "requirements"]);
+// The first 5 letters, as namesTopic does, so "budgets" and "budget" are one word.
+const subjectWords = (key: string) => key.split(" ").filter((w) => w.length >= 5 && !TOPIC_COMMON.has(w)).map((w) => w.slice(0, 5));
+
+/**
+ * The question right after a Skip may not be the skipped subject under a new name (walkthrough 12-25, #3059): after a
+ * Skip on "budget and forecast ownership" the next topic was "managing a building or site budget". True when the two
+ * topic keys share a subject word: five letters or more (matched on its first five) and not a word many topics share ("management", "planning").
+ * Only for the topic just skipped, so an old skip never shuts a different subject that happens to share a word.
+ */
+export function rewordsSkipped(skippedKey: string, key: string) {
+  const skipped = new Set(subjectWords(skippedKey));
+  return subjectWords(key).some((w) => skipped.has(w));
 }
 
 export function interviewPrompt(inp: InterviewInput) {

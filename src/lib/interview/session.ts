@@ -9,7 +9,7 @@ import { masterForDrafts } from "@/lib/application/masterCheck";
 import { kindOf } from "@/lib/kinds";
 import { getActiveSearch } from "@/lib/searches";
 import type { FactKind, TurnOutcome } from "@/lib/db/schema";
-import { closedTopics, isClosedTopic, presumesWork, readsGapAsAsk, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
+import { admitsClosed, closedTopics, isClosedTopic, presumesWork, rewordsSkipped, readsGapAsAsk, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
 import { backKeywords, declineKeywords, keywordQuestion, keywordsBacked, missingKeywords, storyQuestion, termsOf } from "./keywords";
 import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, roleNotName, topicKey, withPlace } from "./rules";
 import { isAnswered, readSetupAnswer, setupFact, setupQuestionText, SETUP_WHY } from "./setup";
@@ -197,12 +197,18 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     }
   }
   const rootKey = answered ? topicKey(answered.root.topic) : "";
+  // With no answer to read, the newest finished turn is the one before this question: a Skip there shuts its subject.
+  const lastPast = ctx.past[ctx.past.length - 1];
+  const justSkipped = !answered && lastPast?.outcome === "skipped" ? topicKey(lastPast.topic) : "";
   const UNNAMED = "the question must name its topic, so it makes sense read on its own";
   // Why a next question is refused: null when it's allowed, "" when the topic alone is the reason.
   const refusal = (n: InterviewTurnOut["next"]): string | null => {
     if (n.type === "done" || !n.question.trim()) return askedBack ? "they asked you a question; answer it and ask again" : null;
     const k = topicKey(n.topic);
     if (isClosedTopic(closed, k)) return "";
+    // The skipped subject under a new name, or a reason that says the topic is shut (#3059).
+    if (justSkipped && rewordsSkipped(justSkipped, k)) return `they just skipped "${lastPast.topic}"; ask about a different skill or duty`;
+    if (admitsClosed(n.why)) return "that topic is closed; ask about a different skill or duty";
     if (asksWhatIsKnown(n.question, n.closest ?? "", known)) return `they already told you: "${n.closest.trim()}"`;
     if (readsGapAsAsk(n.why)) return "a find's gap says why it scored lower, not what the posting asks for; ask about something a posting asks for";
     // Not on a question back: that asks again what was already asked, and refusing it twice loses the answer they are owed.
