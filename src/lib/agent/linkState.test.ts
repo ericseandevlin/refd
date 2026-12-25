@@ -1701,3 +1701,24 @@ describe("applications closed in a month and year (#2980)", () => {
     expect(classifyPage(200, page(s)).state).toBe("open");
   });
 });
+
+describe("'at this time' and 'as of' after 'no longer available' still close (#2985)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "This job is no longer available at this time.",
+    "This role is no longer available at the moment.",
+    "This position is no longer available at present.",
+    "This position is no longer available as of today.",
+    "This job is no longer available as of 2 January 2026.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+  it.each([
+    "This role is no longer available in Austin; it is now remote.",
+    "This role is no longer available as fully remote.",
+    "This role is no longer available at our Austin office.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
