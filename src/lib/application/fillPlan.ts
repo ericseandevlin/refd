@@ -541,9 +541,9 @@ const DEGREE_LEVELS: [string, RegExp][] = [
   ["master", /^(?:master'?s?|ma|ms|msc)$/],
   ["doctorate", /^(?:doctorate|doctoral|phd|dphil)$/],
 ];
-// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college". Nor is a level below one:
+// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college", "Master's (unfinished)" (#3037). Nor is a level below one:
 // "Less than high school" beside "High school or equivalent" kept a "High school diploma" answer from picking (#2995).
-const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/;
+const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|unfinished|uncompleted|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/;
 
 // Named degrees by level, read on the answer side only (#2682): "MBA" picks "Master's Degree" and "BFA" picks "Bachelor's". An
 // option is still read by DEGREE_LEVELS alone, so a "Master's" answer never lands on an "MBA" option. JD and MD stay out:
@@ -560,7 +560,7 @@ const DOCTOR_OF: Record<string, string> = { philosophy: "phd", education: "edd",
  * The one degree level a text names: "PhD" and "Doctorate (PhD)" are doctorate, "BS/BA" is bachelor (#2626), "GED" is high
  * school (#2645). With named set, a named degree counts too: "MBA" is master (#2682).
  */
-export function degreeOf(t: string, named = false, stages = !named): string | null {
+export function degreeOf(t: string, named = false, stages = !named, held = true): string | null {
   // "High school", "Secondary school" and "HS diploma" are one word here; "Post-secondary" is not high school (#2645).
   const s = normChoice(t)
     .replace(/\./g, "")
@@ -572,7 +572,7 @@ export function degreeOf(t: string, named = false, stages = !named): string | nu
     // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987). Doctor of
     // Medicine and Juris Doctor stay out, as NAMED_DEGREES leaves MD and JD.
     .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f: string) => DOCTOR_OF[f]);
-  if (DEGREE_UNFINISHED.test(s)) return null;
+  if (held && DEGREE_UNFINISHED.test(s)) return null;
   // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate", "Graduate degree" and a bare "Graduate"
   // are master (#2996). Not on the answer side, so a "Graduate degree" answer still picks nothing.
   const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
@@ -584,6 +584,12 @@ function levelOf(s: string, named: boolean): string | null {
   const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
   return levels.size === 1 ? [...levels][0] : null;
 }
+
+/**
+ * An answer that names a degree and says it is not finished: "Bachelor's degree, expected May 2027", "Master's (unfinished)"
+ * (#3037). Such an answer never picks a finished degree's option, whatever rule would.
+ */
+export const unfinishedDegree = (answer: string) => degreeOf(answer, true) === null && degreeOf(answer, true, false, false) !== null;
 
 /**
  * The one option at the answer's degree level, on a list that names two or more levels, or -1. "PhD" is "Doctorate (PhD)",
@@ -649,6 +655,15 @@ export function pickOne(answer: string, labels: string[]): number {
   if (said && !labels.some((l) => startsWord(a, norm(l)))) {
     const asSaid = pickOne(said, labels);
     if (asSaid >= 0) return asSaid;
+  }
+  // An unfinished degree picks from the options that name no finished degree, so "Bachelor's degree, expected 2027" is never
+  // "Bachelor's Degree" by its prefix (#3037). Most often that is nothing, and the field is left for them.
+  if (unfinishedDegree(answer)) {
+    const keep = labels.flatMap((l, i) => (degreeOf(l) ? [] : [i]));
+    if (keep.length < labels.length) {
+      const i = pickOne(answer, keep.map((k) => labels[k]));
+      return i < 0 ? -1 : keep[i];
+    }
   }
   // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
   // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).

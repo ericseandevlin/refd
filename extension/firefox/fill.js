@@ -492,7 +492,7 @@
   }
 
   /** Same as degreeOf in fillPlan.ts: the one generic degree level a text names, never an unfinished one (#2626). Named degrees count when named is set (#2682). */
-  function degreeOf(t, named = false, stages = !named) {
+  function degreeOf(t, named = false, stages = !named, held = true) {
     const LEVELS = [
       ["highschool", /^(?:highschool|ged)$/],
       ["associate", /^(?:associate'?s?|aa|aas)$/],
@@ -518,8 +518,8 @@
       .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"))
       // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987).
       .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f) => DOCTOR_OF[f]);
-    // Nor a level below one: "Less than high school" (#2995).
-    if (/\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/.test(s)) return null;
+    // Nor a level below one: "Less than high school" (#2995). Unless held is off, to see the degree an unfinished answer names (#3037).
+    if (held && /\b(?:candidate|student|pursuing|in progress|incomplete|unfinished|uncompleted|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/.test(s)) return null;
     // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate" and "Graduate degree" master (#2996).
     const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
     const levels = new Set(staged.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
@@ -722,6 +722,11 @@
     return side && (!m || m[1] === side) ? side : null;
   }
 
+  /** Same as unfinishedDegree in fillPlan.ts: an answer that names a degree and says it is not finished (#3037). */
+  function unfinishedDegree(answer) {
+    return degreeOf(answer, true) === null && degreeOf(answer, true, false, false) !== null;
+  }
+
   function pickOne(answer, labels) {
     const a = norm(answer);
     const exact = labels.findIndex((l) => norm(l) === a);
@@ -731,6 +736,14 @@
     if (said && !labels.some((l) => startsWord(a, norm(l)))) {
       const asSaid = pickOne(said, labels);
       if (asSaid >= 0) return asSaid;
+    }
+    // An unfinished degree picks from the options that name no finished degree (#3037). Same rule as fillPlan.ts.
+    if (unfinishedDegree(answer)) {
+      const keep = labels.flatMap((l, i) => (degreeOf(l) ? [] : [i]));
+      if (keep.length < labels.length) {
+        const i = pickOne(answer, keep.map((k) => labels[k]));
+        return i < 0 ? -1 : keep[i];
+      }
     }
     // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
     // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).

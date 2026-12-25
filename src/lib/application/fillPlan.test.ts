@@ -1209,6 +1209,25 @@ describe("pickOne: a decline answer in other words (#2644)", () => {
   });
 });
 
+describe("pickOne: an unfinished degree never picks the finished one (#3037)", () => {
+  const levels = ["High School Diploma or GED", "Some college", "Associate's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate"];
+  it("leaves a degree not held yet for them", () => {
+    for (const a of ["Bachelor's degree (incomplete)", "Bachelor's degree, expected May 2027", "Bachelor's degree candidate", "Master's degree - not completed", "Master's (unfinished)", "Bachelor's degree (uncompleted)"])
+      expect(pickOne(a, levels), a).toBe(-1);
+  });
+  it("still picks an option that says the same", () => {
+    expect(pickOne("Some college, no degree", levels)).toBe(1);
+    expect(pickOne("Bachelor's degree (in progress)", [...levels, "Bachelor's degree (in progress)"])).toBe(6);
+    expect(pickOne("Bachelor's degree, expected 2027", ["Bachelor's Degree", "Bachelor's degree, expected 2027"])).toBe(1);
+    expect(pickOne("PhD candidate", ["Master's", "PhD", "PhD candidate"])).toBe(2);
+  });
+  it("leaves finished degrees as they were", () => {
+    expect(pickOne("Bachelor's degree", levels)).toBe(3);
+    expect(pickOne("Master of Fine Arts", levels)).toBe(4);
+    expect(pickOne("Bachelor's degree, completed 2015", levels)).toBe(3);
+  });
+});
+
 describe("pickOne: a degree named by its years (#2776)", () => {
   const workday = ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"];
   it("reads a 4-year degree as a bachelor's and a 2-year degree as an associate's", () => {
