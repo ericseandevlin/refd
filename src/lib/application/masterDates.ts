@@ -75,7 +75,8 @@ export function looseDates(md: string, source: string): string[] {
 
 // "2021 - Date" is open too, as WHEN reads it (#1844), so the draft gets "Date" back (#2430).
 const OPEN_END = /\b(present|current|now|today|ongoing|(?:to|till|til|until)\s+(?:date|now|present)|(?<=[-–—]\s*)date)\b/i;
-const roleDates = (l: string) => l.match(/^(#{3,4}\s.*\|\s*)([^|]*\d{4}[^|]*)$/);
+// A short year with its apostrophe counts as a year, as WHEN reads it: "Jan '21 - Present" (#3022).
+const roleDates = (l: string) => l.match(/^(#{3,4}\s.*\|\s*)([^|]*(?:\d{4}|['’‘]\d{2}\b)[^|]*)$/);
 // The company or title a role line starts with, as compared: "### Acme | NYC | 2021 - present" is "acme".
 const roleName = (l: string) => l.replace(/^#{3,4}\s+/, "").split("|")[0].trim().toLowerCase();
 
