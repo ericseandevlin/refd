@@ -840,6 +840,9 @@ export async function save(ctx: Context, finds: ScoredT[], via: "agent" | "manua
     );
     if (!ruled) {
       t.dealbreaker++;
+      // Named in the report, so the person can tell whether the cut was right (#3073).
+      const role = [f.title.trim(), f.company.trim()].filter(Boolean).join(" at ");
+      if (role && (t.dealbreakerRoles ??= []).length < 5) t.dealbreakerRoles.push(role.slice(0, 120));
       cut.set(key, { title: f.title, sourceUrl: f.url, location: f.location });
       continue;
     }
