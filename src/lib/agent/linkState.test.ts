@@ -1858,3 +1858,36 @@ describe("more ways a posting names its deadline to apply (#3025)", () => {
     expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
   });
 });
+
+describe("a past date after 'Closes:', 'Expires:', 'Valid through:' and like labels is a closed posting (#3051)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Closes: 12/01/2026",
+    "Closes: 1 Dec 2026",
+    "Closing: December 1, 2026",
+    "Close date: 12/01/2026",
+    "Job close date: 12/01/2026",
+    "Requisition closing date: 2026-12-01",
+    "Expires: 12/01/2026",
+    "Expiration date: 12/01/2026",
+    "Expiry date: 1 December 2026",
+    "Valid through: 2026-12-01",
+    "Valid until: December 1, 2026",
+    "Open until: December 1, 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Closes: January 15, 2027",
+    "Expires: 2027-01-31",
+    "Open until: filled",
+    "Valid through: 2026-12-24",
+    "End date: 12/01/2026",
+    "Contract end date: 12/01/2026",
+    "You will lead the launch, which closes: December 1, 2026 was the old date.",
+    "The program closes 12/01/2026 for new members.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});

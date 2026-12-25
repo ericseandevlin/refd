@@ -359,10 +359,12 @@ function futureDeadline(phrase: string, after: string, now: Date) {
 
 // A deadline label right before its date: "Application deadline: November 30, 2026", "Apply by December 1, 2026",
 // "Applications close 1 December 2026", "Closing date: 2026-12-01" (#2991), "Accepting applications until November 1,
-// 2026", "Last day to apply: 2026-11-15", "Posting close date: November 20, 2026" (#3025). A bare "Deadline:" only as a
-// label starting its line, so a project deadline in the description is no deadline to apply.
+// 2026", "Last day to apply: 2026-11-15", "Posting close date: November 20, 2026" (#3025), "Job close date: 12/01/2026"
+// (#3051). A bare "Deadline:", "Closes:", "Close date:", "Expires:", "Valid through:" or "Open until:" only as a label
+// starting its line, so a project deadline or "the program closes" in the description is no deadline to apply (#3051).
+// Never "End date:": on a contract role that is the contract's end.
 const DEADLINE_LABEL =
-  /(?:\b(?:application|applications|submission)\s+deadline|\bdeadline\s+(?:to\s+apply|for\s+(?:applications|applying|submissions))|\bclosing\s+date(?:\s+for\s+(?:applications|applying|submissions))?|\bapply\s+(?:by|before)|\blast\s+day\s+to\s+(?:apply|submit)(?:\s+is)?|\b(?:accepting|accepts|will\s+accept)\s+applications\s+(?:until|through|thru)|\bapplications?\s+(?:will\s+be\s+)?accepted\s+(?:until|through|thru)|\b(?:application|applications|job\s+posting|posting|position)\s+(?:close|closing|end)\s+date|\b(?:job\s+)?posting\s+(?:closes|ends)(?:\s+on)?|\bapplications?\s+(?:close|closes|are\s+due|due|must\s+be\s+(?:received|submitted)\s+by)(?:\s+(?:on|by))?|(?:^|\n)[ \t]*deadline(?=[ \t]*:))[ \t]*:?[ \t]*/gi;
+  /(?:\b(?:application|applications|submission)\s+deadline|\bdeadline\s+(?:to\s+apply|for\s+(?:applications|applying|submissions))|\bclosing\s+date(?:\s+for\s+(?:applications|applying|submissions))?|\bapply\s+(?:by|before)|\blast\s+day\s+to\s+(?:apply|submit)(?:\s+is)?|\b(?:accepting|accepts|will\s+accept)\s+applications\s+(?:until|through|thru)|\bapplications?\s+(?:will\s+be\s+)?accepted\s+(?:until|through|thru)|\b(?:application|applications|job\s+posting|posting|position)\s+(?:close|closing|end)\s+date|\b(?:job\s+)?posting\s+(?:closes|ends)(?:\s+on)?|\bapplications?\s+(?:close|closes|are\s+due|due|must\s+be\s+(?:received|submitted)\s+by)(?:\s+(?:on|by))?|\b(?:job|requisition|vacancy)\s+(?:close|closing)\s+date|(?:^|\n)[ \t]*(?:deadline|closes|closing|close\s+date|expires|expiration\s+date|expiry\s+date|valid\s+(?:through|thru|until)|open\s+until)(?=[ \t]*:))[ \t]*:?[ \t]*/gi;
 // The same sentence says the deadline moved or was only a soft one: "(extended to January 15, 2027)", "priority
 // consideration", "reviewed on a rolling basis", "open until filled".
 const SOFT_DEADLINE = /\bextend|\bre-?open|\brolling\b|\bpriority\b|\buntil (?:the (?:job|role|position) is )?filled\b|\buntil further notice\b/i;
