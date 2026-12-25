@@ -1244,6 +1244,16 @@ describe("pickOne: an associate or high school answer on options named by level 
     expect(degreeOption("Associate", ["Intern", "Associate Manager", "Director"])).toBe(-1);
     expect(degreeOption("High school", ["High school", "Some college"])).toBe(-1);
   });
+  it("reads a level below one as no level (#2995)", () => {
+    const list = ["Less than high school", "High school or equivalent", "Some college", "Associate degree", "Bachelor's degree", "Master's degree", "Doctoral degree", "Professional degree (JD, MD)"];
+    expect(pickOne("High school diploma", list)).toBe(1);
+    expect(pickOne("GED", list)).toBe(1);
+    expect(pickOne("Bachelor's degree", list)).toBe(4);
+    expect(degreeOf("Less than high school")).toBe(null);
+    expect(degreeOf("Below high school")).toBe(null);
+    expect(degreeOf("Did not complete high school")).toBe(null);
+    expect(degreeOf("Bachelor's degree")).toBe("bachelor");
+  });
   it("lets a saved answer keep the option the filler picks", () => {
     expect(sameOption("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe("Associate Degree");
   });

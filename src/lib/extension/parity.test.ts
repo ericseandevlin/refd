@@ -207,6 +207,7 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
       ["MA", "MS", "NY"],
       ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"],
       ["Some college", "Two-year college degree", "Four-year college degree", "Graduate degree"],
+      ["Less than high school", "High school or equivalent", "Some college", "Bachelor's degree", "Master's degree"],
       ["0-2 years", "2-4 years", "4 years or more"],
       ["1 week", "2 weeks", "1 month"],
       ["7 days", "14 days", "30 days"],

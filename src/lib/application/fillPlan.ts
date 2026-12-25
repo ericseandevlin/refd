@@ -505,8 +505,9 @@ const DEGREE_LEVELS: [string, RegExp][] = [
   ["master", /^(?:master'?s?|ma|ms|msc)$/],
   ["doctorate", /^(?:doctorate|doctoral|phd|dphil)$/],
 ];
-// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college".
-const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd)\b/;
+// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college". Nor is a level below one:
+// "Less than high school" beside "High school or equivalent" kept a "High school diploma" answer from picking (#2995).
+const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/;
 
 // Named degrees by level, read on the answer side only (#2682): "MBA" picks "Master's Degree" and "BFA" picks "Bachelor's". An
 // option is still read by DEGREE_LEVELS alone, so a "Master's" answer never lands on an "MBA" option. JD and MD stay out:
