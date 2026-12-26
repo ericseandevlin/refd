@@ -272,6 +272,7 @@ export function Finds() {
           <div className="desk-only" style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 22px", flexWrap: "wrap", borderBottom: `1px solid ${color.border}` }}>
             {/* The text filter sits with the other filters, away from the header's button that looks for new finds. */}
             <FilterField value={q} onChange={setQ} items={cfg.board.items} style={{ flex: "1 1 220px", maxWidth: 320, height: 34 }} />
+            <div style={{ width: 1, height: 22, background: color.border, margin: "0 4px" }} />
             {(["all", "new", "archived"] as Filter[]).map((k) => {
               const c = chip(filter === k);
               return (
@@ -281,7 +282,6 @@ export function Finds() {
                 </button>
               );
             })}
-            <div style={{ width: 1, height: 22, background: color.border, margin: "0 4px" }} />
             <div style={{ position: "relative" }}>
               {(() => {
                 const c = chip(!!fit);
