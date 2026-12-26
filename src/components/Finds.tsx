@@ -7,7 +7,7 @@ import {
 import { kindOf } from "@/lib/kinds";
 import type { Find } from "@/lib/types";
 import { CompCompare, useCurrentComp } from "./CurrentComp";
-import { ArchiveIcon, ChevronDown, PinIcon, SearchIcon, SlidersIcon } from "./icons";
+import { ArchiveIcon, ChevronDown, PinIcon, SlidersIcon } from "./icons";
 import { useCounts } from "./Shell";
 import { LastReport, SearchPanel } from "./SearchPanel";
 import { useStore } from "./store";
@@ -21,6 +21,7 @@ import { SetupPanel } from "./finds/SetupPanel";
 import { FirstWeek } from "./finds/FirstWeek";
 import { SearchNowButton } from "./finds/SearchNowButton";
 import { AddLink } from "./finds/AddLink";
+import { FilterField } from "./finds/FilterField";
 import { FilterSheet } from "./finds/FilterSheet";
 import { Drawer } from "./finds/Drawer";
 import { color, font } from "@/lib/tokens";
@@ -252,16 +253,6 @@ export function Finds() {
             </div>
           </div>
           <div className="hdr-tools" style={{ display: "flex", gap: 8, alignItems: "center", maxWidth: "100%" }}>
-            <div className="board-search" style={{ display: "flex", alignItems: "center", gap: 10, background: color.surface, borderRadius: 999, padding: "0 16px", maxWidth: "100%" }}>
-              <SearchIcon />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search company, role, notes..."
-                aria-label="Search finds"
-                style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: color.ink, fontSize: font.base }}
-              />
-            </div>
             {!store.readOnly && (cfg.discovery || state.canSearch) && <SearchNowButton />}
             {!store.readOnly && cfg.discovery && <AddLink open={addOpen} setOpen={setAddOpen} />}
           </div>
@@ -279,6 +270,8 @@ export function Finds() {
         <section className="board-sec" style={{ background: "#fff", overflow: "hidden" }}>
           {/* Desktop toolbar */}
           <div className="desk-only" style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 22px", flexWrap: "wrap", borderBottom: `1px solid ${color.border}` }}>
+            {/* The text filter sits with the other filters, away from the header's button that looks for new finds. */}
+            <FilterField value={q} onChange={setQ} items={cfg.board.items} style={{ flex: "1 1 220px", maxWidth: 320, height: 34 }} />
             {(["all", "new", "archived"] as Filter[]).map((k) => {
               const c = chip(filter === k);
               return (
@@ -324,6 +317,7 @@ export function Finds() {
           {/* Mobile toolbar */}
           <div className="mob-only" style={{ padding: "14px 12px 12px", borderBottom: `1px solid ${color.border}` }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <FilterField value={q} onChange={setQ} items={cfg.board.items} style={{ height: 44 }} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, padding: 4, background: color.surface, borderRadius: 12 }}>
                 {(["all", "new", "archived"] as Filter[]).map((k) => {
                   const s = seg(filter === k);

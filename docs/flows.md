@@ -60,12 +60,12 @@ Notes are the feedback loop. Most notes are private jottings. The model keeps on
 
 ## 3. One search run
 
-A run starts on the person's schedule (the scheduler checks every 10 minutes) or when the person presses Search now. Searches run one at a time.
+A run starts on the person's schedule (the scheduler checks every 10 minutes) or when the person presses Find new jobs on Finds, or Search now in Settings. Searches run one at a time.
 
 ```mermaid
 flowchart TD
   A[Schedule is due]:::code --> C
-  B[Presses Search now]:::person --> C
+  B[Presses Find new jobs]:::person --> C
   C{Under the daily spend caps?}:::code
   C -- no --> C2[Run stops. No search today]:::code
   C -- yes --> D[Load the profile, rebuild it if inputs changed]:::code

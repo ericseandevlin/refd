@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 3
 description: Every role gets a score from 1 to 5 for how well it fits what you asked for, with the reasons.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 {brand} reads each posting and scores it from 1 to 5 against your five profile answers, your resume and what {brand} knows about you.
@@ -25,7 +25,7 @@ Some of your answers are hard rules. They can only lower a score, never raise it
 
 ## What you can do
 
-- **Filter by score.** Use **Match · Any** above the table to show 5 only, 4 and up, or 3 and up. See [Search, filter and sort](/docs/filter-and-sort).
+- **Filter by score.** Use **Match · Any** above the table to show 5 only, 4 and up, or 3 and up. See [Filter and sort](/docs/filter-and-sort).
 - **Teach it.** Mark weak roles [Not a fit](/docs/not-a-fit) and write notes. Both go into later searches.
 - **Change your answers** under **Search profile** if the scores feel off across the board.
 

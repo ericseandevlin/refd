@@ -3,10 +3,10 @@ title: Get set up
 section: start
 order: 2
 description: Answer five questions and add your resume. Then {brand} can search.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
-A search needs two things: all five profile questions answered, and a resume {brand} has finished reading. Until both are done, **Search now** stays off and tells you what's missing.
+A search needs two things: all five profile questions answered, and a resume {brand} has finished reading. Until both are done, **Find new jobs** stays off and tells you what's missing.
 
 ## 1. Sign in
 
@@ -39,7 +39,7 @@ You can also add:
 
 ## 5. Your first search
 
-Press **Search now** on **Finds**. A panel shows each step while it runs. You can leave the page; it keeps going. When it's done, a short report says what was added. After that, searches run on your schedule.
+Press **Find new jobs** on **Finds**. A panel shows each step while it runs. You can leave the page; it keeps going. When it's done, a short report says what was added. After that, searches run on your schedule.
 
 ## Good to know
 
