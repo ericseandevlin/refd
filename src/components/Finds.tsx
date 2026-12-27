@@ -271,7 +271,7 @@ export function Finds() {
           {/* Desktop toolbar */}
           <div className="desk-only" style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 22px", flexWrap: "wrap", borderBottom: `1px solid ${color.border}` }}>
             {/* The text filter sits with the other filters, away from the header's button that looks for new finds. */}
-            <FilterField value={q} onChange={setQ} items={cfg.board.items} style={{ flex: "1 1 220px", maxWidth: 320, height: 34 }} />
+            <FilterField value={q} onChange={setQ} items={cfg.board.items} by="company, role, location or notes" style={{ flex: "1 1 220px", maxWidth: 320, height: 34 }} />
             <div style={{ width: 1, height: 22, background: color.border, margin: "0 4px" }} />
             {(["all", "new", "archived"] as Filter[]).map((k) => {
               const c = chip(filter === k);
@@ -317,7 +317,7 @@ export function Finds() {
           {/* Mobile toolbar */}
           <div className="mob-only" style={{ padding: "14px 12px 12px", borderBottom: `1px solid ${color.border}` }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <FilterField value={q} onChange={setQ} items={cfg.board.items} style={{ height: 44 }} />
+              <FilterField value={q} onChange={setQ} items={cfg.board.items} by="company, role, location or notes" style={{ height: 44 }} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, padding: 4, background: color.surface, borderRadius: 12 }}>
                 {(["all", "new", "archived"] as Filter[]).map((k) => {
                   const s = seg(filter === k);
