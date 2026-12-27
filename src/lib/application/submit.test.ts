@@ -127,6 +127,10 @@ describe("startFill", () => {
     await startFill(id, "submit");
     const a = await settled(id);
     expect(launch).toHaveBeenCalledOnce();
+    // Every request goes through the guard proxy, and WebRTC's UDP may not go around it (#2900).
+    const opts = (launch.mock.calls[0] as unknown as [{ args: string[]; proxy: { server: string } }])[0];
+    expect(opts.proxy.server).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    expect(opts.args).toContain("--force-webrtc-ip-handling-policy=disable_non_proxied_udp");
     expect(a.status).toBe("manual");
     expect(a.report.fill?.stopped).toBe("Chromium isn't installed here");
     expect(a.report.applyUrl).toBe("https://jobs.example.com/apply");
