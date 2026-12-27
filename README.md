@@ -1,20 +1,43 @@
-# Lookout
+# Refd
 
-[![CI](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml)
-
-A personal search agent. Each person answers five questions and adds their resume, LinkedIn PDF and links. On their schedule, Lookout searches the web, reads the postings, scores each one against their profile, and puts the matches on a board ("Finds"). There they pin, archive, take notes, move roles through stages, and mark things "Not a fit" so later searches learn.
-
-Why it exists: I built it for my own job search. An agent read the postings and scored them against me, and it worked well enough that friends asked if they could use it too. So it turned into an app where each person gets their own profile and their own search. - Eric
-
-Jobs are the first opportunity type. Type-specific pieces live in `src/lib/kinds` so other types (RFPs next) can reuse the engine. See [ROADMAP.md](ROADMAP.md) for what's next and [CHANGELOG.md](CHANGELOG.md) for every release. Live at https://lookout.ericdevlin.co. Invite only.
+Refd looks for jobs for you. You answer five questions about what you want, and it searches the web on the days you pick.
 
 ![Opening a find from the board and closing it again.](docs/screenshots/hero.gif)
+
+What you get:
+
+- A board of open jobs that fit you, each with a score from 1 to 5 and the reasons
+- Location, stage and pay (when it's posted) for each job in one place, with room for your notes
+- Your dealbreakers and lowest pay, checked before a job gets on the board
+- Searches that listen: mark a job "Not a fit", say why, and the next search uses that
+- A resume and cover letter drafted for the jobs you pick, and you approve them (beta, off by default in your own copy)
+
+Two ways to use it:
+
+- [Run your own copy](#run-it-yourself) with Docker and an AI key
+- Ask for an invite at https://lookout.ericdevlin.co
+
+Refd used to be called Lookout. The app, its web address and most of the docs still say Lookout for now.
 
 ![The Finds board: eight roles scored 1 to 5 against the profile, with pay, stage and location.](docs/screenshots/finds-board.png)
 
 ![A find opened: why it's a match, the stage picker and notes.](docs/screenshots/find-detail.png)
 
-Screenshots use a made-up demo account; no real user data. The Screenshots workflow redraws them: run it from the Actions tab and copy its artifact into `docs/screenshots`.
+The people and jobs in these pictures are made up.
+
+## Why I built it
+
+I built it for my own job search. An agent read the postings and scored them against me, and it worked well enough that friends asked if they could use it too. So it turned into an app where each person gets their own profile and their own search. - Eric
+
+## For developers
+
+[![CI](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml)
+
+- What's next: [ROADMAP.md](ROADMAP.md)
+- Every release: [CHANGELOG.md](CHANGELOG.md)
+- Want to help: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Jobs are the first thing it searches for. The parts that only apply to jobs live in `src/lib/kinds`, so other kinds can use the same search.
+- The Screenshots workflow redraws the pictures: run it from the Actions tab and copy its artifact into `docs/screenshots`.
 
 ## Stack
 
@@ -33,17 +56,17 @@ Screenshots use a made-up demo account; no real user data. The Screenshots workf
 - **Events** (`/events`): networking events (meetups, panels, conferences, talks) the search finds for your interests, nearby or online, on their own list. Set interests there; empty means no event search. Event searches ride along with a job search weekly or monthly (your pick), or run now with Search now. Each event gets a 1 to 5 fit and rough distance; pinned events survive Clear, which archives the rest. Past events drop off.
 - **Profile** (`/profile`), three tabs:
   - **Your answers**: the five questions, with starter chips on Q1 (step-up phrases), Q4 (sentence starters) and Q5 (common dealbreakers).
-  - **Materials** (`/profile/materials`): resume (PDF/DOCX, fills empty answers), LinkedIn PDF (LinkedIn has no usable API and blocks scraping, so people use its Save to PDF; steps are on the page), and other links, which Lookout reads and shows as Read / why it couldn't.
+  - **Materials** (`/profile/materials`): resume (PDF/DOCX, fills empty answers), LinkedIn PDF (LinkedIn has no usable API and blocks scraping, so people use its Save to PDF; steps are on the page), and other links, which Refd reads and shows as Read / why it couldn't.
   - **What Lookout sees** (`/profile/sees`): the saved search profile every search uses, with links to edit each part and a Rebuild button.
 - **Settings** (`/settings`): schedule, digest, density, name, change email, signed-in devices, export, reset board, delete everything, privacy link.
-- **Admin** (`/admin`, admins only): people, access mode, spend caps, access requests, invites (with Resend and copy link), recent runs. **AI settings** (`/admin/ai`): provider presets (OpenRouter, OpenCode Zen/Go, DeepInfra, Together, Groq, Ollama, Custom), model pickers, encrypted keys, Test buttons. Everything autosaves. **Metrics** (`/admin/metrics`): the beta goals from ROADMAP > Goals (weekly actives, finds acted on per active person, interviews, week-4 retention, cost per active person) and where each stands, plus AI spend this month and the OpenRouter key's count against its limit. **Errors** (`/admin/errors`): server errors Lookout recorded, newest first, with search (#12).
+- **Admin** (`/admin`, admins only): people, access mode, spend caps, access requests, invites (with Resend and copy link), recent runs. **AI settings** (`/admin/ai`): provider presets (OpenRouter, OpenCode Zen/Go, DeepInfra, Together, Groq, Ollama, Custom), model pickers, encrypted keys, Test buttons. Everything autosaves. **Metrics** (`/admin/metrics`): the beta goals from ROADMAP > Goals (weekly actives, finds acted on per active person, interviews, week-4 retention, cost per active person) and where each stands, plus AI spend this month and the OpenRouter key's count against its limit. **Errors** (`/admin/errors`): server errors Refd recorded, newest first, with search (#12).
 - **Privacy** (`/privacy`): what's kept, who sees it, services used, controls.
 
 ## How a search works
 
 `src/lib/agent/discover.ts`, built to work with small, cheap models:
 
-![A person answers five questions. Lookout writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and rules, and puts matches on the Finds board.](docs/search-flow.svg)
+![A person answers five questions. Refd writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and rules, and puts matches on the Finds board.](docs/search-flow.svg)
 
 1. **Search profile.** `src/lib/agent/searchProfile.ts` builds a compact profile (summary, target titles, level, industries, strengths, results, where, pay, rules-out, keywords) from the answers, resume text, LinkedIn PDF text and link text. It's stored on `profiles.search_profile` with a hash of its inputs and rebuilt only when they change. Without a model it falls back to sending the raw text.
 2. **Queries.** The model writes 4 to 6 search queries.
@@ -193,4 +216,4 @@ Sign someone in without email (on the server): `docker compose exec app node scr
 
 ## License
 
-Copyright (c) 2026 Eric Devlin. Lookout is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10).
+Copyright (c) 2026 Eric Devlin. Refd is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10).
