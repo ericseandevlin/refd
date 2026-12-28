@@ -216,4 +216,4 @@ Sign someone in without email (on the server): `docker compose exec app node scr
 
 ## License
 
-Copyright (c) 2026 Eric Devlin. Refd is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10).
+Copyright (c) 2026 Eric Devlin. Refd is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10). The icons are from Lucide, whose license is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
