@@ -3,14 +3,14 @@ title: FAQ
 section: more
 order: 1
 description: Short answers to the questions people ask most.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 ## How do I change how often it searches?
 
 Settings, **Search**, **How often to search**: Weekly, Twice a week or Daily. See [Search schedule](/docs/search-schedule).
 
-## Why can't I press Search now?
+## Why can't I press Find new jobs or Search now?
 
 A search needs all five profile questions answered and a resume {brand} has finished reading. Hover over the button to see what's missing. You can also search on demand only 3 times a day.
 

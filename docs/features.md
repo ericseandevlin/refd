@@ -48,7 +48,7 @@ Production switches today: `FEATURE_PREVIEW` on, `FEATURE_AUTO_APPLY` on (admins
 | "What Lookout sees" | The short summary of you that searches use. You can read it. | `src/components/SearchProfileView.tsx`, `src/lib/agent/searchProfile.ts` | |
 | The search itself | Writes queries, searches the web, reads each posting, scores it 1 to 5 with a plain reason, applies your hard rules (pay floor, dealbreakers), and adds matches to the board. | `src/lib/agent/discover.ts`, `src/lib/agent/rules.ts`, `src/lib/ai/` | #740, #862 |
 | Scheduled searches | Runs on your chosen days, once per local day, 3 people at a time. | `src/lib/scheduler.ts` | #988, #1222 |
-| Search now | Run a search right away, up to 3 a day. Live progress shows on the board, then a short report with tips. | `src/components/SearchPanel.tsx`, `src/components/finds/SearchNowButton.tsx`, `src/lib/runState.ts` | |
+| Find new jobs (Finds), Search now (Settings) | Run a search right away, up to 3 a day. Live progress shows on the board, then a short report with tips. | `src/components/SearchPanel.tsx`, `src/components/finds/SearchNowButton.tsx`, `src/lib/runState.ts` | |
 | Not a fit feedback | Your "Not a fit" reasons and notes about how Lookout reads you go into later searches. | `src/lib/agent/searchProfile.ts` | #49 |
 | Closed postings close themselves | Each search re-checks open finds. One gone twice, 20+ hours apart, moves to Closed. Applied and later stages are never touched. | `src/lib/agent/linkCheck.ts`, `src/lib/agent/linkState.ts` | #70 |
 | Spend caps and alerts | Searches stop at a daily total and a per-person cap. Admins get an email before and when that happens. | `src/lib/ai/runs.ts`, `src/lib/spend.ts`, `src/lib/spendAlerts.ts` | #990, #1038 |

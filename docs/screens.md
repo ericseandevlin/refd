@@ -46,7 +46,7 @@ All of these sit inside the app shell: the sidebar on desktop, the bottom bar on
 
 | URL | Who sees it | What it does | Switch on production | Code |
 |---|---|---|---|---|
-| `/finds` | Signed in | The board. Every find with its score, pay, stage and location. Open one to see why it matched, set a stage, pin it, add notes, or mark it Not a fit. Also: Search now, Add a link, the live search panel and the first-week tips. | None | `src/app/(app)/finds/page.tsx`, `src/components/Finds.tsx`, `src/components/finds/` |
+| `/finds` | Signed in | The board. Every find with its score, pay, stage and location. Open one to see why it matched, set a stage, pin it, add notes, or mark it Not a fit. Also: Find new jobs (runs a search), Add a link, a text filter above the list, the live search panel and the first-week tips. | None | `src/app/(app)/finds/page.tsx`, `src/components/Finds.tsx`, `src/components/finds/` |
 | `/events` | Signed in | Meetups, panels and conferences that fit your field, found with each search, on their own board. | `FEATURE_EVENTS`. Off. The sidebar link is hidden too. | `src/app/(app)/events/page.tsx`, `src/components/Events.tsx`, `src/components/events/EventsBoard.tsx` |
 | `/profile` | Signed in | Search profile, Questions tab: the five profile questions that steer every search. | None | `src/app/(app)/profile/page.tsx`, `src/components/Profile.tsx` |
 | `/profile/materials` | Signed in | Resume upload, LinkedIn PDF, links, and the master resume Lookout builds from them. | None | `src/app/(app)/profile/materials/page.tsx`, `src/components/Materials.tsx` |

@@ -56,7 +56,7 @@ Links work once. The one in the log expires after 15 minutes, a minted one after
 
 ## 5. First search
 
-Answer the five questions on **Profile**, add your resume if you have one, then press **Search now** on **Finds**. The dark panel shows each step; the report after it says where posts dropped out and what to change.
+Answer the five questions on **Profile**, add your resume if you have one, then press **Find new jobs** on **Finds**. The dark panel shows each step; the report after it says where posts dropped out and what to change.
 
 ## Day to day
 

@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 1
 description: Every role {brand} found, with its match score, pay, when it was posted, its stage and where it is.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 **Finds** is your board. Each row is one role {brand} found or one link you added.
@@ -27,10 +27,10 @@ On a phone, each role is a card: the score, the company, the role, when it was p
 
 - [Open a role](/docs/find-details) to see why it matched. Click any row.
 - [Pin it, or archive it](/docs/pin-and-archive) with the buttons at the start of the row.
-- [Search, filter and sort](/docs/filter-and-sort) the board.
+- [Filter and sort](/docs/filter-and-sort) the board.
 - [Add a posting](/docs/add-a-posting) you found yourself, with the **+** button.
 - [Mark it Not a fit](/docs/not-a-fit) so later searches skip roles like it.
-- Press **Search now** to look for new roles right away, up to 3 times a day.
+- Press **Find new jobs** to look for new roles right away, up to 3 times a day.
 
 ## Good to know
 
