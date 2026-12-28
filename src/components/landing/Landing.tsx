@@ -115,8 +115,8 @@ export function Landing({ inviteOnly, channel, pages = false }: { inviteOnly: bo
           <section className={s.section}>
             <div className={s.eyebrow}>Why I built it</div>
             <p className={s.lede}>
-              I built {BRAND.name} for my own job search. An agent read the postings and scored them against me, and it worked well enough that friends
-              asked if they could use it too. So it turned into an app where each person gets their own profile and their own search. - Eric
+              I set up an AI agent that reads job postings and says which ones fit. Friends asked if they could use it too, so it turned into an app
+              where each person gets their own profile and their own search. - Eric
             </p>
           </section>
 
