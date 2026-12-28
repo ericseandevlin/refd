@@ -71,28 +71,52 @@ Candidate kinds, roughly by fit with the engine (rich personal context + a recur
 - Buying: cars, specific products or restocks, deals under a price, collectibles and resale
 - People: networking events, mentors, cofounders, investors who fund your space, partners for a project
 
-## Then: productize
+## Then: from invite only to paid
 
+In this order. Each step waits for the one before it.
+
+1. **Name and address (0.8.0).** The new name everywhere, the new address with the old one forwarding, and a privacy page that matches.
+2. **Stronger accounts (0.9.0).**
+   - [ ] Choose a password at sign-up (setting one later already works)
+   - [ ] A second sign-in step: a passkey, or an authenticator app, with recovery codes
+3. **Ready for people we don't know (0.9.0).** Everything under "Harden and secure" marked for open sign-up.
+4. **Open sign-up (0.9.0).** Free, no approval needed, with a limited number of seats at first.
+   - [ ] First searches that find a real match in any field, not only tech
+5. **Payments (1.0.0).** Only if enough people say it's worth paying for.
+   - [ ] Stripe's hosted checkout, so card numbers never reach this app
+   - [ ] Change plan or cancel from Settings
+   - [ ] A pricing page and a plain refund rule
+
+Self-hosting stays free.
+
+Also here:
 - [ ] Marketing pages and an email waitlist
 - [ ] Blog post on ericdevlin.co about building it
-- [ ] Brand, domain and pricing; billing (Stripe) metered on the runs table
 - [x] Terms of service (beta draft; lawyer review is #22)
 - [ ] Tailored resume per role
 
 ## Harden and secure
 
-Must be done before opening sign-up beyond friends. Each item is an issue labeled `hardening` or `security`.
+Each item is an issue labeled `hardening` or `security`.
 
+Done:
 - [x] Nightly encrypted backups off the VPS with a tested restore
 - [x] SPF, DKIM and DMARC on the sending domain
 - [x] Signed-in devices and "sign out everywhere"
 - [x] Persist VPS firewall rules; confirm Postgres is unreachable from outside
 - [x] Uptime check and alerting on `/api/health`; error tracking (#12)
 - [x] Bot protection on request access (Cloudflare Turnstile) (#13)
-- [ ] CSP with nonces instead of `'unsafe-inline'`
-- [ ] Rate limits in Postgres so they survive restarts
-- [ ] Prompt-injection review of fetched pages and link text
-- [ ] Encrypt uploaded files at rest; retention policy for runs and logs
-- [ ] CI on every push: typecheck, lint, tests, `npm audit`; Dependabot
-- [ ] Deploys from CI instead of a laptop; staging
-- [ ] Third-party security review before any paid launch
+- [x] CSP with nonces for scripts (#14)
+- [x] Rate limits in Postgres so they survive restarts
+- [x] Uploaded files encrypted at rest; retention for runs and logs (#26)
+- [x] CI on every pull request: typecheck, lint, tests, dependency audit, code and secret scans; Dependabot
+- [x] Staging
+
+Before open sign-up:
+- [ ] Second sign-in step, required for admins
+- [ ] Production on its own server ([decision 8](docs/decisions/README.md#8-one-shared-server-until-prod-outgrows-it-2026-11-13-proposed))
+- [ ] Security review, including prompt injection from fetched pages and link text
+- [ ] Lawyer review of the terms and privacy policy (#22)
+
+Before any paid launch:
+- [ ] Third-party security review
