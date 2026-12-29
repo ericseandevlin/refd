@@ -21,7 +21,7 @@ afterAll(async () => {
 });
 
 describe("findsQuality (#369)", () => {
-  it("counts finds Lookout added in 90 days per person and search, and digest clicks per person", async () => {
+  it("counts finds Refd added in 90 days per person and search, and digest clicks per person", async () => {
     const { findsQuality } = await import("./qualityStore");
     const [a] = await db.insert(schema.users).values({ email: "a@example.com", name: "Ann" }).returning();
     const [b] = await db.insert(schema.users).values({ email: "b@example.com" }).returning();

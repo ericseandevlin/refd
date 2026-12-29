@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "lookout": {
+    "refd": {
       "type": "http",
-      "url": "${LOOKOUT_URL:-https://lookout.ericdevlin.co}/api/mcp",
+      "url": "${REFD_URL:-https://lookout.ericdevlin.co}/api/mcp",
       "headers": {
-        "Authorization": "Bearer ${LOOKOUT_TOKEN}"
+        "Authorization": "Bearer ${REFD_TOKEN}"
       }
     }
   }

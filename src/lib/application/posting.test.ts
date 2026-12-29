@@ -640,7 +640,7 @@ describe("postingBlocks", () => {
   });
 });
 
-describe("postingBlocks: Lookout's pay line from structured data (#1662)", () => {
+describe("postingBlocks: Refd's pay line from structured data (#1662)", () => {
   it("is a pay fact, not a line of the posting", () => {
     const t = ["Role: General Manager", "Pay: $75,000 – $95,000", "PAY ON PAGE (structured data): USD 75,000 to 95,000 a year", "TEXT:", "Run the floor."].join("\n");
     const blocks = postingBlocks(t);

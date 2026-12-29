@@ -189,11 +189,11 @@ describe("MCP endpoint (#2351)", () => {
   it("answers a legacy initialize and a modern discover", async () => {
     const { token } = await makeToken(await user("ann@example.com"), "read");
     const init = await call(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
-    expect(init.body.result).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { title: "Lookout" } });
+    expect(init.body.result).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { title: "Refd" } });
     const disc = await call(token, "server/discover", modern(), { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" });
     expect(disc.status).toBe(200);
     expect(disc.body.result).toMatchObject({ resultType: "complete", supportedVersions: expect.arrayContaining(["2026-07-28", "2025-11-25"]) });
-    expect(disc.body.result._meta["io.modelcontextprotocol/serverInfo"].title).toBe("Lookout");
+    expect(disc.body.result._meta["io.modelcontextprotocol/serverInfo"].title).toBe("Refd");
   });
 
   it("rejects an unknown version and headers that don't match the body", async () => {

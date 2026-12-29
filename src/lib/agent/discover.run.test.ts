@@ -634,7 +634,7 @@ describe("addByUrl (#379)", () => {
 
   it("says the page didn't load when it opened empty, and doesn't score it (walkthrough 12-20)", async () => {
     pages.set(URL_A, "<html><head><title>Just a moment</title></head><body></body></html>");
-    await expect(addByUrl(searchId, URL_A)).rejects.toThrow("That page didn't load for Lookout. Try another link to the same posting.");
+    await expect(addByUrl(searchId, URL_A)).rejects.toThrow("That page didn't load for Refd. Try another link to the same posting.");
     expect(completeJSON).not.toHaveBeenCalledWith(expect.objectContaining({ name: "score" }));
   });
 
@@ -671,7 +671,7 @@ describe("addByUrl (#379)", () => {
     replies.score = () => {
       throw new Error("Model timed out");
     };
-    const msg = "Lookout couldn't score that posting just now. Try adding it again.";
+    const msg = "Refd couldn't score that posting just now. Try adding it again.";
     await expect(addByUrl(searchId, URL_A)).rejects.toThrow(msg);
     expect(await runRow()).toMatchObject({ status: "failed", error: msg });
   });

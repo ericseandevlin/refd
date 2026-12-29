@@ -1,13 +1,13 @@
-# Contributing to Lookout
+# Contributing to Refd
 
-Thanks for looking. Lookout is a small side project with a short process, and this page is all of it.
+Thanks for looking. Refd is a small side project with a short process, and this page is all of it.
 
 ## Before you start
 
 - Every change starts as a GitHub issue. If there isn't one, open one (bug or idea template) and say what you want to change and why.
 - Start with an issue labeled `good first issue`. `agent-ok` means the fix is clear enough to just do.
 - Security problems: don't open an issue. See [SECURITY.md](SECURITY.md).
-- Lookout is licensed under [MIT](LICENSE). By opening a PR you agree your change is released under the same license.
+- Refd is licensed under [MIT](LICENSE). By opening a PR you agree your change is released under the same license.
 
 ## Run it locally
 
@@ -26,7 +26,7 @@ New to the code? [docs/architecture.md](docs/architecture.md) maps where things 
 
 ## Open a pull request
 
-- Into `main`, using the PR template. Say what changed for the person using Lookout, and how you checked it.
+- Into `main`, using the PR template. Say what changed for the person using Refd, and how you checked it.
 - CI runs typecheck, lint, tests, a dependency audit, Semgrep and a secret scan. Merge only when it's green. A PR that changes only Markdown or `docs/` (not README.md) skips CI, so there is nothing to wait for.
 - PRs are squash-merged. `main` deploys to staging; `prod` moves only at the weekly release.
 

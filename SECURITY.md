@@ -12,7 +12,7 @@ Only test against your own account or a local copy (see the README for running i
 
 ## What's in scope
 
-The Lookout app and API (sign-in, sessions, the admin area, uploads, the page fetcher, the auto-apply flow and the Firefox extension), and the code in this repository.
+The Refd app and API (sign-in, sessions, the admin area, uploads, the page fetcher, the auto-apply flow and the Firefox extension), and the code in this repository.
 
 ## How it's protected
 

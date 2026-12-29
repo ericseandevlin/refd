@@ -148,7 +148,7 @@ describe("searchEventsNow", () => {
 
   it("stops before any run when over budget", async () => {
     await activeSearch();
-    assertBudget.mockRejectedValueOnce(new Error("Lookout hit its daily spend cap."));
+    assertBudget.mockRejectedValueOnce(new Error("Refd hit its daily spend cap."));
     await expect(searchEventsNow(userId)).rejects.toThrow("daily spend cap");
     expect(await eventRuns()).toEqual([]);
     expect(webSearch).not.toHaveBeenCalled();

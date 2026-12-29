@@ -50,5 +50,5 @@ it("a repost brought back by a search is in the finds email when another search 
   expect(r.added).toBe(1);
   await sendDigest(u.id);
   expect(sendMail).toHaveBeenCalledTimes(1);
-  expect(sendMail.mock.calls[0][0].subject).toBe("Lookout: 1 new find");
+  expect(sendMail.mock.calls[0][0].subject).toBe("Refd: 1 new find");
 });

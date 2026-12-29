@@ -204,7 +204,7 @@ describe("noteAction", () => {
   it("is Keep going after a stop, nothing when every gap is asked, and Try again only after a failure", () => {
     expect(noteAction(STOP_NOTE)).toBe("keep");
     expect(noteAction(DONE_NOTE)).toBeNull();
-    expect(noteAction("Lookout couldn't pick the next question just now. Try again in a minute.")).toBe("retry");
+    expect(noteAction("Refd couldn't pick the next question just now. Try again in a minute.")).toBe("retry");
     expect(noteAction(null)).toBeNull();
   });
 });

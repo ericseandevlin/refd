@@ -1442,7 +1442,7 @@ describe("runFill controls (#567)", () => {
 describe("startFill test (#923)", () => {
   it("a test fill that finishes after a submit keeps the submit's record", async () => {
     const id = await seed("manual", ITEMS);
-    const submitted = { mode: "submit" as const, at: "2026-11-13T09:00:00.000Z", log: [], missing: [], clicked: true, stopped: "Lookout clicked Submit but didn't see a confirmation." };
+    const submitted = { mode: "submit" as const, at: "2026-11-13T09:00:00.000Z", log: [], missing: [], clicked: true, stopped: "Refd clicked Submit but didn't see a confirmation." };
     const before = new Date("2026-11-13T09:00:00.000Z");
     await db.update(schema.applications).set({ report: { applyUrl: "https://jobs.example.com/apply", fill: submitted }, updatedAt: before }).where(eq(schema.applications.id, id));
     page = fakePage(FORM);
@@ -1508,7 +1508,7 @@ describe("startFill submit (#385)", () => {
     expect(page.did).toContain("click Submit application");
     expect(a.status).toBe("manual");
     expect(a.report.fill?.clicked).toBe(true);
-    expect(a.report.fill?.stopped).toBe("Lookout clicked Submit, then hit an error (Target page, context or browser has been closed). Check your email before sending again.");
+    expect(a.report.fill?.stopped).toBe("Refd clicked Submit, then hit an error (Target page, context or browser has been closed). Check your email before sending again.");
   });
 
   it("a CAPTCHA after Submit ends in manual and says so", async () => {

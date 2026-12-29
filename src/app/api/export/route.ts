@@ -62,7 +62,7 @@ export const GET = authed(async (_req, { user }) => {
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "content-type": "application/json",
-      "content-disposition": 'attachment; filename="lookout-export.json"',
+      "content-disposition": 'attachment; filename="refd-export.json"',
       "cache-control": "no-store",
     },
   });

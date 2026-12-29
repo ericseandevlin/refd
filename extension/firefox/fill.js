@@ -1,4 +1,4 @@
-/* Lookout Autofill: runs in every frame of the job page. Same field logic as Lookout's server worker (src/lib/application/submit.ts). */
+/* Refd Autofill: runs in every frame of the job page. Same field logic as Refd's server worker (src/lib/application/submit.ts). */
 (() => {
   if (window.__lookoutFill) return;
   window.__lookoutFill = true;

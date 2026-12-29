@@ -132,7 +132,7 @@ describe("a question is never cut in the middle (#1662)", () => {
   });
 });
 
-describe("no dashes in what Lookout writes (#1531)", () => {
+describe("no dashes in what Refd writes (#1531)", () => {
   it("turns em and en dashes into commas in reasons and questions", () => {
     expect(noDashes("3 of your top 5 finds ask for it — twice")).toBe("3 of your top 5 finds ask for it, twice");
     expect(shortWhy("Asked by 3 finds – all senior.")).toBe("Asked by 3 finds, all senior.");
@@ -169,7 +169,7 @@ describe("the recruiter's stance (#1485)", () => {
     // Asked who sees the answers, it said "the summary you write for them" and "interview prep" (2026-12-10, 12-11).
     expect(INTERVIEW_SYSTEM).toContain("No employer sees anything unless they send an application");
     expect(INTERVIEW_SYSTEM).toContain("writes no interview prep");
-    // It opened "Only from Lookout: each answer is saved..." when the rule said "answer only from this" (2026-12-16, #2349).
+    // It opened "Only from Refd: each answer is saved..." when the rule said "answer only from this" (2026-12-16, #2349).
     expect(INTERVIEW_SYSTEM).not.toContain("answer only from this");
     expect(INTERVIEW_SYSTEM).toContain("answer their question first");
     expect(INTERVIEW_SYSTEM).toContain('Never make the whole question "Have you done X?"');
@@ -244,7 +244,7 @@ describe("a question back gets an answer to what was asked (walkthrough 12-04, #
     const q = "Do districts usually want instructional coaches to keep teaching part time, or is it full time coaching?";
     expect(isQuestionBack(q)).toBe(true);
     const p = interviewPrompt({ profile: "", resume: "", finds: [], facts: [], past: [], followUpsLeft: 1, askedBack: true, askedWhy: "Coaching roles center on adult learning", thread: [{ question: "Tell me about a PD you ran.", answer: q }] });
-    expect(p).toContain("start with the answer to what they asked, in one short sentence (if they ask why, the reason Lookout asked: Coaching roles center on adult learning)");
+    expect(p).toContain("start with the answer to what they asked, in one short sentence (if they ask why, the reason Refd asked: Coaching roles center on adult learning)");
   });
 });
 
@@ -311,7 +311,7 @@ describe("presumesWork (walkthrough 12-22)", () => {
     expect(presumesWork("Tell me more about the reporting or consolidation tool you used at Northfield Community Health: which system, and what you did in it.", known)).toBe(true);
     expect(presumesWork("What was your part in the investor relations roadshow?", known)).toBe(true);
   });
-  it("lets through an open question and work they told Lookout about", () => {
+  it("lets through an open question and work they told Refd about", () => {
     expect(presumesWork("Tell me about a time you worked on 10-Q or 10-K filings, maybe at Northfield: where it was and your part.", known)).toBe(false);
     expect(presumesWork("Tell me about the month-end close you ran: how many entities, and what changed?", known)).toBe(false);
     expect(presumesWork("What was your part in the annual audit?", known)).toBe(false);

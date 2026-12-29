@@ -624,7 +624,7 @@ describe("salary note wording", () => {
     expect(r.amount).toBe("$245,000");
     expect(r.note).toBe(
       [
-        "How Lookout picked $245,000 (their range: $235,000 – $250,000)",
+        "How Refd picked $245,000 (their range: $235,000 – $250,000)",
         "• Top quarter of their range ($245,000). You start high, and they still have room to come down to a number you'd take.",
         "• Your target, if it's inside their range. It's your number, and they can afford it.",
         "• Never below your floor ($220,000) or above their max ($250,000). Your walk-away number isn't your ask, and asking over budget gets you screened out.",

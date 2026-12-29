@@ -1,5 +1,5 @@
 /**
- * Import a board from the old oldboard API format into a user's Lookout board.
+ * Import a board from the old oldboard API format into a user's Refd board.
  * Usage: tsx scripts/import-legacy.ts <email> <file.json>
  * Creates the user if needed. Safe to re-run: existing finds are left alone.
  */

@@ -115,7 +115,7 @@ describe("GET /api/export (#468)", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json");
     expect(res.headers.get("content-disposition")).toBe(
-      'attachment; filename="lookout-export.json"',
+      'attachment; filename="refd-export.json"',
     );
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
@@ -139,7 +139,7 @@ describe("GET /api/export (#468)", () => {
     expect(Date.parse(data.exportedAt)).not.toBeNaN();
   });
 
-  it("holds what Lookout knows, the interview and applications, private facts marked", async () => {
+  it("holds what Refd knows, the interview and applications, private facts marked", async () => {
     const [turn] = await db.insert(schema.interviewTurns).values({ userId: alice.id, topic: "close", question: "How do you run the close?", answer: "Five days, four people" }).returning();
     await db.insert(schema.profileFacts).values([
       { userId: alice.id, text: "Runs a five-day close", kind: "result", source: "interview", turnId: turn.id },

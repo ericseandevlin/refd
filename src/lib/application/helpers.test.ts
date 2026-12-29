@@ -69,7 +69,7 @@ describe("confirmedMaster", () => {
 // More exported helpers with no test of their own until #2151.
 
 describe("postingTitle", () => {
-  it("reads the Role fact Lookout puts on top", () => {
+  it("reads the Role fact Refd puts on top", () => {
     expect(postingTitle("Role: Senior Product Designer\nCompany: Acme\n\nTEXT:\nYou will design.")).toBe("Senior Product Designer");
   });
   it("reads Title and Job Title facts in any case, trimmed", () => {

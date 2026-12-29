@@ -20,7 +20,7 @@ const { unsubscribeToken } = await import("@/lib/emailRules");
 
 const SECRET = "s".repeat(32);
 const OLD_SECRET = "o".repeat(32);
-const news = { to: "Pat@Example.com", subject: "Lookout news", title: "What's new", bodyHtml: "<p>Hello</p>", text: "Hello" };
+const news = { to: "Pat@Example.com", subject: "Refd news", title: "What's new", bodyHtml: "<p>Hello</p>", text: "Hello" };
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: path.resolve(__dirname, "../../drizzle") });
@@ -58,7 +58,7 @@ describe("sendNewsMail", () => {
     expect(m.to).toBe(news.to);
     expect(m.text).toMatch(/^Hello\n\n--\n/);
     expect(m.text).toContain(`Unsubscribe: https://lookout.example.com/unsubscribe?t=${t}`);
-    expect(m.text).toContain("Lookout · 1 Main St, Springfield");
+    expect(m.text).toContain("Refd · 1 Main St, Springfield");
     expect(m.html).toContain("<p>Hello</p>");
     expect(m.html).toContain(`href="https://lookout.example.com/unsubscribe?t=${t}"`);
     expect(m.html).toContain("1 Main St, Springfield");
