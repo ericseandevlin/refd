@@ -165,7 +165,7 @@ describe("what the model is given (#581)", () => {
     expect(prompt()).toContain("<linkedin_profile>\nHead of Design at Acme\n</linkedin_profile>");
     expect(prompt()).toContain("https://site4.example\nSite 4");
     expect(prompt()).not.toMatch(/site5|unread/);
-    expect(prompt()).toContain('Find: "Designer" at Acme\nLookout said: + Leads design teams | - New to banking\nTheir note: I have banking experience.');
+    expect(prompt()).toContain('Find: "Designer" at Acme\nRefd said: + Leads design teams | - New to banking\nTheir note: I have banking experience.');
     expect(prompt()).not.toMatch(/Engineer|another search/);
     expect(raw.sources).toEqual({ answers: 1, resume: true, linkedin: true, links: 4, notes: 1 });
   });
@@ -190,7 +190,7 @@ describe("what the model is given (#581)", () => {
     await find("Engineer", closed);
     await find("Writer", "   ");
     const { raw } = await ensure();
-    expect(prompt()).toContain('Find: "Designer" at Acme\nLookout said: + Leads design teams | - New to banking\nTheir note: Ask Sam about this.\n');
+    expect(prompt()).toContain('Find: "Designer" at Acme\nRefd said: + Leads design teams | - New to banking\nTheir note: Ask Sam about this.\n');
     expect(prompt()).not.toMatch(/Engineer|Writer|Refd archived it/);
     expect(raw.sources.notes).toBe(1);
 
