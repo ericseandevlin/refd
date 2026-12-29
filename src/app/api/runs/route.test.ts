@@ -90,7 +90,7 @@ describe("POST /api/runs (#456)", () => {
     expect(await errorOf(res)).toBe("Create a search first.");
   });
 
-  it("applies the board's readiness rule: five answers, then a resume Lookout has read", async () => {
+  it("applies the board's readiness rule: five answers, then a resume Refd has read", async () => {
     await db.update(schema.searches).set({ answers: { q1: "Director of Events" } });
     expect(await errorOf(await post())).toBe("Answer the 5 profile questions to search.");
     await db.update(schema.searches).set({ answers });
@@ -99,7 +99,7 @@ describe("POST /api/runs (#456)", () => {
     await addResume("scanning");
     const res = await post();
     expect(res.status).toBe(409);
-    expect(await errorOf(res)).toBe("Lookout is still reading your resume.");
+    expect(await errorOf(res)).toBe("Refd is still reading your resume.");
     expect(discover).not.toHaveBeenCalled();
   });
 

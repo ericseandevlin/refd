@@ -53,7 +53,7 @@ describe("nextQuestion (#367)", () => {
 
   it("asks a question about the email only when the person's summary email is on (#514)", async () => {
     const { nextQuestion } = await import("./surveyStore");
-    const q = await question("Do you read your Lookout new-matches email, use the site, or both?", { onlyIfDigest: true });
+    const q = await question("Do you read your Refd new-matches email, use the site, or both?", { onlyIfDigest: true });
     const on = await user("on@x.com", 30);
     const off = await user("off@x.com", 30);
     const unset = await user("unset@x.com", 30);

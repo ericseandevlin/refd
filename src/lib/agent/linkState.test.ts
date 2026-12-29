@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boardSaysClosed, classifyPage, closedNote, ownNotes, repostedNote, sentToBoardHome } from "./linkState";
 
 describe("ownNotes (#792)", () => {
-  it("drops Lookout's closed line and keeps what the person wrote", () => {
+  it("drops Refd's closed line and keeps what the person wrote", () => {
     const line = closedNote("page answered 404", "2026-11-01");
     expect(ownNotes(line)).toBe("");
     expect(ownNotes(`Ask Sam (recruiter) about this.\n\n${line}`)).toBe("Ask Sam (recruiter) about this.");
@@ -10,7 +10,13 @@ describe("ownNotes (#792)", () => {
     expect(ownNotes("Closed: the role went to an internal hire.")).toBe("Closed: the role went to an internal hire.");
   });
 
-  it("drops Lookout's reposted line too (#1362)", () => {
+  it("drops a closed line saved under the old name, Lookout (#30)", () => {
+    const old = "Closed: the posting was gone (page answered 404) as of 2026-11-01. Lookout archived it.";
+    expect(closedNote("page answered 404", "2026-11-01")).not.toBe(old);
+    expect(ownNotes(`Ask Sam about this.\n\n${old}`)).toBe("Ask Sam about this.");
+  });
+
+  it("drops Refd's reposted line too (#1362)", () => {
     const closed = closedNote("page answered 404", "2026-11-01");
     const reposted = repostedNote("2026-11-19", "https://jobs.example.com/acme/456");
     expect(ownNotes(`${closed}\n\n${reposted}`)).toBe("");

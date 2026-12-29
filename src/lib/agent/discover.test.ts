@@ -369,7 +369,7 @@ describe("save", () => {
   });
 
   describe("a repost of a find the link check closed (#922)", () => {
-    const closedLine = "Closed: the posting was gone (404) as of 2026-10-31. Lookout archived it.";
+    const closedLine = "Closed: the posting was gone (404) as of 2026-10-31. Refd archived it.";
     const repost = () => find({ url: "https://jobs.example.com/acme/456" });
     // The find saved, then closed the way closeGonePostings closes it.
     const closeIt = async (closedFrom: string | null, notes = `Ask Sam.\n\n${closedLine}`) => {

@@ -1,6 +1,6 @@
 # Email rules (#28)
 
-What every email Lookout sends has to do, so it stays within CAN-SPAM. Agents wrote this; it is not legal advice.
+What every email Refd sends has to do, so it stays within CAN-SPAM. Agents wrote this; it is not legal advice.
 
 ## Which rules apply
 
@@ -9,7 +9,7 @@ What every email Lookout sends has to do, so it stays within CAN-SPAM. Agents wr
 | Sign-in link, email change confirmation | Transactional | No |
 | Invite (someone asked, or an admin invited them) | Transactional | No |
 | Finds email (digest) | Service the person turned on | Yes, by choice: unsubscribe link, one-click headers, address when set |
-| News, launch notes, waitlist updates, anything that promotes Lookout | Commercial | Yes, always |
+| News, launch notes, waitlist updates, anything that promotes Refd | Commercial | Yes, always |
 
 If an email mixes both, treat it as commercial.
 
@@ -24,9 +24,9 @@ If an email mixes both, treat it as commercial.
 
 - The From name and Reply-To are real (`MAIL_FROM`, `MAIL_REPLY_TO`). Replies reach a person.
 - The subject says what the email is. No fake "Re:" or "Fwd:".
-- Say plainly that it's news about Lookout if that isn't obvious.
+- Say plainly that it's news about Refd if that isn't obvious.
 - Don't sell, share or hand the list to anyone. Don't email an address after it opted out, even from another tool. If news ever goes out through another service (a newsletter tool), load `email_opt_outs` into its suppression list first.
-- Don't buy lists or add addresses people didn't give Lookout themselves.
+- Don't buy lists or add addresses people didn't give Refd themselves.
 
 ## Not built yet
 

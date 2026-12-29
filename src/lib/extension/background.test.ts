@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 /**
  * The Firefox extension's background script (#593): extension/firefox/background.js, which spots the
- * thank-you page after Submit and marks the application Submitted in Lookout. Only the extension API
+ * thank-you page after Submit and marks the application Submitted in Refd. Only the extension API
  * and fetch are stubbed.
  */
 const SOURCE = readFileSync(path.resolve(__dirname, "../../../extension/firefox/background.js"), "utf8");
@@ -118,7 +118,7 @@ describe("extension background (#593)", () => {
     expect(JSON.parse((bg.fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body)).toEqual({});
   });
 
-  it("says what's wrong when there is no watch, no token, or Lookout refuses", async () => {
+  it("says what's wrong when there is no watch, no token, or Refd refuses", async () => {
     expect(await background().send({ type: "lookout-mark", tabId: 7 })).toEqual({ ok: false, error: "Fill an application in this tab first." });
 
     const noToken = background({ token: null });
@@ -135,7 +135,7 @@ describe("extension background (#593)", () => {
 
     const bare = background({ reply: { status: 502 } });
     await bare.send(watch);
-    expect(await bare.send({ type: "lookout-mark", tabId: 7 })).toEqual({ ok: false, error: "Lookout answered 502" });
+    expect(await bare.send({ type: "lookout-mark", tabId: 7 })).toEqual({ ok: false, error: "Refd answered 502" });
 
     const offline = background({ reply: new Error("NetworkError when attempting to fetch resource.") });
     await offline.send(watch);

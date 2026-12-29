@@ -37,7 +37,7 @@ describe("keyword evidence (#121)", () => {
   it("shows the posting sentence each keyword came from, never the facts header", () => {
     expect(postingSnippet(posting, "React")).toBe("You will build design systems with React and TypeScript.");
     expect(postingSnippet(posting, "accessibility audits")).toBe("Partner with product on accessibility audits.");
-    // The page title Lookout puts on top is not the posting asking for it (#1662).
+    // The page title Refd puts on top is not the posting asking for it (#1662).
     const titled = "TITLE: Mid-Market Sales Manager at Path Robotics (Remote) | Dreamwork\nTEXT:\nYou bring experience with robotics or automation solutions.";
     expect(postingSnippet(titled, "robotics")).toBe("You bring experience with robotics or automation solutions.");
     // A posting stored as JSON-escaped HTML quotes as clean text (#1481).

@@ -37,7 +37,7 @@ describe("the cover letter's personal line", () => {
 
   it("sends the letter back when the line points to a story that doesn't exist", () => {
     const d = checkStory(letter, { storyId: "made-up" }, stories, "Medtronic");
-    expect(d.question).toMatch(/never gave Lookout/);
+    expect(d.question).toMatch(/never gave Refd/);
   });
 
   it("asks one targeted question when no story fits, without replacing the letter", () => {

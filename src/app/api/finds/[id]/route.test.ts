@@ -128,7 +128,7 @@ describe("PATCH /api/finds/[id] (#410)", () => {
     const s = await search(alice);
     const o = await opp();
     await place(alice, s.id, o.id, { stage: "Closed", archived: true, closedFrom: "Not applied" });
-    // Notes alone, or picking Closed again, keep Lookout's close: a repost can still bring the find back.
+    // Notes alone, or picking Closed again, keep Refd's close: a repost can still bring the find back.
     await patch(o.id, { notes: "Checked the site" });
     expect((await row(s.id, o.id)).closedFrom).toBe("Not applied");
     await patch(o.id, { stage: "Closed" });

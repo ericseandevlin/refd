@@ -141,7 +141,7 @@ describe("approveItem", () => {
   it("keeps a submit that stopped after the click on the manual checklist, so it can't be sent twice (#865)", async () => {
     vi.stubEnv("FEATURE_AUTO_SUBMIT", "on");
     const { appId, ids } = await seed("manual", [{ kind: "resume", prompt: "Resume", approved: true }], "browser");
-    const fill = { mode: "submit" as const, at: new Date().toISOString(), log: [], missing: [], clicked: true, finalUrl: "https://jobs.example.com/apply", stopped: "Lookout clicked Submit but didn't see a confirmation." };
+    const fill = { mode: "submit" as const, at: new Date().toISOString(), log: [], missing: [], clicked: true, finalUrl: "https://jobs.example.com/apply", stopped: "Refd clicked Submit but didn't see a confirmation." };
     await db.update(schema.applications).set({ report: { applyUrl: "https://jobs.example.com/apply", fill } }).where(eq(schema.applications.id, appId));
     expect(await approveItem(userId, appId, ids[0].item, ids[0].version)).toBe("manual");
     expect(await editItem(userId, appId, ids[0].item, "New resume text", "")).toBe("needs_review");
@@ -424,7 +424,7 @@ describe("assertEditable (#2136)", () => {
   it("refuses once the application is sending, sent or canceled", () => {
     for (const st of ["submitting", "submitted", "canceled"] as ApplicationStatus[]) expect(() => assertEditable(st)).toThrow(/already sent/);
   });
-  it("refuses while Lookout is still drafting", () => {
+  it("refuses while Refd is still drafting", () => {
     for (const st of ["queued", "scanning", "drafting"] as ApplicationStatus[]) expect(() => assertEditable(st)).toThrow(/still drafting/);
   });
   it("passes every status the person can review", () => {
@@ -445,7 +445,7 @@ describe("lockEditable (#871, #2967)", () => {
     await expect(lock(appId)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/already sent/) });
   });
 
-  it("refuses an application Lookout is still drafting", async () => {
+  it("refuses an application Refd is still drafting", async () => {
     const { appId } = await seed("drafting", [{ kind: "answer", prompt: "Why us?" }]);
     await expect(lock(appId)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/still drafting/) });
   });

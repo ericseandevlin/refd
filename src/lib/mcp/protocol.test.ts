@@ -65,7 +65,7 @@ describe("handleMcp messages (#2936)", () => {
   });
 
   it("wraps modern results with resultType and server info, legacy ones bare", async () => {
-    expect((await send("ping", modern())).body.result).toMatchObject({ resultType: "complete", _meta: { "io.modelcontextprotocol/serverInfo": { title: "Lookout" } } });
+    expect((await send("ping", modern())).body.result).toMatchObject({ resultType: "complete", _meta: { "io.modelcontextprotocol/serverInfo": { title: "Refd" } } });
     expect((await send("ping")).body.result).toEqual({});
   });
 });

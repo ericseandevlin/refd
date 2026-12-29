@@ -1,11 +1,11 @@
 {
-  "name": "lookout",
+  "name": "refd",
   "owner": { "name": "Eric Devlin" },
   "plugins": [
     {
-      "name": "lookout",
+      "name": "refd",
       "source": "./",
-      "description": "Work your Lookout job board from Claude. Approving and sending applications stays in Lookout."
+      "description": "Work your Refd job board from Claude. Approving and sending applications stays in Refd."
     }
   ]
 }

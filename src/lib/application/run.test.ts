@@ -548,7 +548,7 @@ describe("cover letter strategies written once (#1484)", () => {
     const letter = await letterOf(app.id);
     expect(letter.versions).toHaveLength(1);
     const set = drafted.report.letters![letter.id];
-    // "Lead" in the title: Lookout suggests leading with proof.
+    // "Lead" in the title: Refd suggests leading with proof.
     expect(set.current).toBe("proof");
     expect(set.writing).toBeUndefined();
     expect(set.drafts.proof?.content).toBe("I have built design systems for 40 teams.");
@@ -1083,7 +1083,7 @@ describe("planted words, salary asks and saved answers in drafts (#569)", () => 
     const item = await salaryApp({ compMin: 180000, compMax: 220000 }, { floor: "170000", target: "200000" });
     expect(item.versions[0].content).toBe("$200,000");
     expect(item.versions[0].sources).toEqual(["posting range", "your profile: comp floor and target"]);
-    expect(item.versions[0].note).toContain("How Lookout picked $200,000 (their range: $180,000 – $220,000)");
+    expect(item.versions[0].note).toContain("How Refd picked $200,000 (their range: $180,000 – $220,000)");
     expect(item.question).toBeNull();
   });
 

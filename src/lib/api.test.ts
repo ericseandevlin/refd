@@ -28,7 +28,7 @@ describe("errorResponse (#201)", () => {
 
   it("says the budget is used up, as a 429, without logging a crash", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await read(errorResponse(new BudgetError("Lookout hit its daily spend cap. Try again tomorrow.")))).toEqual({ status: 429, body: { error: "Lookout hit its daily spend cap. Try again tomorrow." } });
+    expect(await read(errorResponse(new BudgetError("Refd hit its daily spend cap. Try again tomorrow.")))).toEqual({ status: 429, body: { error: "Refd hit its daily spend cap. Try again tomorrow." } });
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
   });

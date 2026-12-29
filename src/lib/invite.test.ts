@@ -95,14 +95,14 @@ describe("createInvite (#404)", () => {
     expect(r.emailed).toBe(true);
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("mail@example.com");
-    expect(sent[0].subject).toBe("Eric invited you to Lookout");
+    expect(sent[0].subject).toBe("Eric invited you to Refd");
     expect(sent[0].text).toContain(r.link);
   });
 
   it("falls back to the inviter's email when they have no name", async () => {
     process.env.SMTP_URL = "smtp://mail.example.com";
     await createInvite("fallback@example.com", lena, true);
-    expect(sent[0].subject).toBe("lena@example.com invited you to Lookout");
+    expect(sent[0].subject).toBe("lena@example.com invited you to Refd");
   });
 });
 

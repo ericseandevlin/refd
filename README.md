@@ -17,7 +17,7 @@ Two ways to use it:
 - [Run your own copy](#run-it-yourself) with Docker and an AI key
 - Ask for an invite at https://lookout.ericdevlin.co
 
-Refd used to be called Lookout. The app, its web address and most of the docs still say Lookout for now.
+Refd used to be called Lookout. Its web address still says Lookout for now.
 
 ![The Finds board: eight roles scored 1 to 5 against the profile, with pay, stage and location.](docs/screenshots/finds-board.png)
 
@@ -57,7 +57,7 @@ I set up an AI agent that reads job postings and says which ones fit. Friends as
 - **Profile** (`/profile`), three tabs:
   - **Your answers**: the five questions, with starter chips on Q1 (step-up phrases), Q4 (sentence starters) and Q5 (common dealbreakers).
   - **Materials** (`/profile/materials`): resume (PDF/DOCX, fills empty answers), LinkedIn PDF (LinkedIn has no usable API and blocks scraping, so people use its Save to PDF; steps are on the page), and other links, which Refd reads and shows as Read / why it couldn't.
-  - **What Lookout sees** (`/profile/sees`): the saved search profile every search uses, with links to edit each part and a Rebuild button.
+  - **What Refd sees** (`/profile/sees`): the saved search profile every search uses, with links to edit each part and a Rebuild button.
 - **Settings** (`/settings`): schedule, digest, density, name, change email, signed-in devices, export, reset board, delete everything, privacy link.
 - **Admin** (`/admin`, admins only): people, access mode, spend caps, access requests, invites (with Resend and copy link), recent runs. **AI settings** (`/admin/ai`): provider presets (OpenRouter, OpenCode Zen/Go, DeepInfra, Together, Groq, Ollama, Custom), model pickers, encrypted keys, Test buttons. Everything autosaves. **Metrics** (`/admin/metrics`): the beta goals from ROADMAP > Goals (weekly actives, finds acted on per active person, interviews, week-4 retention, cost per active person) and where each stands, plus AI spend this month and the OpenRouter key's count against its limit. **Errors** (`/admin/errors`): server errors Refd recorded, newest first, with search (#12).
 - **Privacy** (`/privacy`): what's kept, who sees it, services used, controls.
@@ -152,7 +152,7 @@ AI and search settings can live in env or be set in Admin > AI settings (the dat
 | `FEATURE_PREVIEW` | `on` shows the `/next` page of features still being built, for demos. Turn it off after |
 | `FEATURE_DEMO` | `on` serves `/demo`: the made-up Maya Ortiz board, read only, no sign-in. The server rebuilds that account at startup. Staging only |
 | `FEATURE_WAITLIST` | `on` serves `/jobs` and `/what-it-finds`, links them from `/`, adds "What would you want it to look for?" to the waitlist form, and sends a confirm email (double opt-in) for each new request. Admin > People can download every request as CSV either way (#9). Off in prod until the waitlist opens |
-| `FEATURE_INTERVIEW` | `on` serves `/interview` (one question at a time, from what your top finds ask for), `/profile/knows` (What Lookout knows: every fact, Shareable or Private) and the interview card on Finds. Shareable interview facts then count in drafts; private ones never do (#1449). Staging only until approved |
+| `FEATURE_INTERVIEW` | `on` serves `/interview` (one question at a time, from what your top finds ask for), `/profile/knows` (What Refd knows: every fact, Shareable or Private) and the interview card on Finds. Shareable interview facts then count in drafts; private ones never do (#1449). Staging only until approved |
 | `FEATURE_MCP` | `on` serves the MCP server at `/api/mcp` and adds AI assistants to Settings, where each person makes a token for Claude Code, Codex, Cursor or another assistant. See [docs/mcp.md](docs/mcp.md) (#2351). Off until approved |
 | `FEATURE_SEARCHES` | `on` allows more than one search per account and shows the kind picker at sign-up (staging only until released) |
 | `CHROMIUM_PATH` | Chromium used by auto-apply (default `/usr/bin/chromium-browser`, set in the Docker image) |

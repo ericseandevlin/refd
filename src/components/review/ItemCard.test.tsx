@@ -54,18 +54,18 @@ describe("the chat revise box and the last button (#1665)", () => {
     const html = card(false);
     expect(html).not.toContain(">Revise<");
     expect(html).toContain('aria-label="Send"');
-    expect(html).toContain("Ask Lookout to update your resume");
+    expect(html).toContain("Ask Refd to update your resume");
   });
 
   it("opens the letter's box with the top fix, ready to send", () => {
     const html = letterCard(false);
     expect(html).toContain("Replace the opening line with one sentence that ties my strongest result to what this team needs, from the posting.");
-    expect(html).toContain("Ask Lookout to update your letter");
+    expect(html).toContain("Ask Refd to update your letter");
   });
 
   it("links to the interview for a richer letter only when the interview feature is on", () => {
     expect(letterCard(true)).toContain('href="/interview?app=a1"');
-    expect(letterCard(true)).toContain("Tell Lookout more for a richer letter");
+    expect(letterCard(true)).toContain("Tell Refd more for a richer letter");
     expect(letterCard(false)).not.toContain('href="/interview?app=a1"');
   });
 

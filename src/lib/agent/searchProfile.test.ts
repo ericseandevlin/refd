@@ -184,14 +184,14 @@ describe("what the model is given (#581)", () => {
     expect(completeJSON).toHaveBeenCalledOnce();
   });
 
-  it("leaves out Lookout's own closed line, and notes that are only that or blank (#792)", async () => {
-    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.";
+  it("leaves out Refd's own closed line, and notes that are only that or blank (#792)", async () => {
+    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.";
     await find("Designer", `Ask Sam about this.\n\n${closed}`);
     await find("Engineer", closed);
     await find("Writer", "   ");
     const { raw } = await ensure();
     expect(prompt()).toContain('Find: "Designer" at Acme\nLookout said: + Leads design teams | - New to banking\nTheir note: Ask Sam about this.\n');
-    expect(prompt()).not.toMatch(/Engineer|Writer|Lookout archived it/);
+    expect(prompt()).not.toMatch(/Engineer|Writer|Refd archived it/);
     expect(raw.sources.notes).toBe(1);
 
     // A posting closing later doesn't change what the profile is built from, so it doesn't rebuild.
@@ -200,8 +200,8 @@ describe("what the model is given (#581)", () => {
     expect((await ensure()).raw.hash).toBe(before);
   });
 
-  it("leaves out Lookout's reposted line, so a repost doesn't feed or rebuild the profile (#1362)", async () => {
-    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.";
+  it("leaves out Refd's reposted line, so a repost doesn't feed or rebuild the profile (#1362)", async () => {
+    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.";
     await find("Engineer", closed);
     const { raw } = await ensure();
     expect(raw.sources.notes).toBe(0);
@@ -213,8 +213,8 @@ describe("what the model is given (#581)", () => {
     expect(prompt()).not.toContain("Reposted on");
   });
 
-  it("keeps an older note of theirs when 60 newer finds hold only Lookout's closed line (#1050)", async () => {
-    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.";
+  it("keeps an older note of theirs when 60 newer finds hold only Refd's closed line (#1050)", async () => {
+    const closed = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.";
     const [old] = await db.insert(schema.opportunities).values({ company: "Acme", title: "Designer", fingerprint: crypto.randomUUID() }).returning();
     await db.insert(schema.userOpportunities).values({ userId, searchId, opportunityId: old.id, score: 70, notes: "I have 5 years in banking.", addedAt: new Date("2026-09-01T00:00:00Z") });
     const opps = await db

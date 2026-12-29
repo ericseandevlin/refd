@@ -92,7 +92,7 @@ describe("sendDigest", () => {
 
     const [m] = sent();
     expect(m.to).toBe("me@example.com");
-    expect(m.subject).toBe("Lookout: 2 new finds");
+    expect(m.subject).toBe("Refd: 2 new finds");
     expect(m.html).toContain("2 new finds today");
     expect(m.html).not.toContain("this week");
     expect(m.html.indexOf("Great fit")).toBeLessThan(m.html.indexOf("Okay fit"));
@@ -141,7 +141,7 @@ describe("sendDigest", () => {
     await find("Other find", { score: 4 });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 2 new finds");
+    expect(m.subject).toBe("Refd: 2 new finds");
     expect(m.text.match(/Found twice/g)).toHaveLength(1);
     expect(m.text).toContain("5/5  Found twice");
     expect((await digests())[0].finds).toBe(2);
@@ -154,7 +154,7 @@ describe("sendDigest", () => {
     await find("Really new", { score: 4 });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).not.toContain("Already on the board");
     expect((await digests())[0].finds).toBe(1);
   });
@@ -175,7 +175,7 @@ describe("sendDigest", () => {
       .values({ userId, searchId: s2.id, opportunityId: id, score: 5, stage: "Closed", archived: true, closedFrom: "Not applied", addedAt: new Date(Date.now() - 14 * DAY) });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).toContain("Back at a new link");
   });
 
@@ -194,7 +194,7 @@ describe("sendDigest", () => {
     await sendDigest(userId);
 
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 18 new finds");
+    expect(m.subject).toBe("Refd: 18 new finds");
     expect(m.html).toContain("18 new finds today");
     expect(m.html).not.toContain("Role 16");
     expect(m.html).toContain("Role 15");
@@ -213,7 +213,7 @@ describe("sendDigest", () => {
   it("says one find, not one finds", async () => {
     await find("Only one");
     await sendDigest(userId);
-    expect(sent()[0].subject).toBe("Lookout: 1 new find");
+    expect(sent()[0].subject).toBe("Refd: 1 new find");
   });
 
   it("adds pinned finds due this week, and lists a new pinned find only once", async () => {
@@ -224,7 +224,7 @@ describe("sendDigest", () => {
     await sendDigest(userId);
 
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find, 1 due soon");
+    expect(m.subject).toBe("Refd: 1 new find, 1 due soon");
     expect(m.html).toContain("DUE TOMORROW");
     expect(m.html.split("New and pinned")).toHaveLength(2);
     expect(m.text).not.toContain("Due next month");
@@ -241,7 +241,7 @@ describe("sendDigest", () => {
     const id = await find("Still to apply", { ago: 5 * DAY, pinned: true, due: inDays(1) });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 pinned find due soon");
+    expect(m.subject).toBe("Refd: 1 pinned find due soon");
     expect(m.text).toContain(`/${id}`);
     expect(m.text).not.toContain("Applied");
     expect(m.text).not.toContain("Interview");
@@ -250,7 +250,7 @@ describe("sendDigest", () => {
   it("sends a due-soon-only email at most once a day", async () => {
     await find("Due today", { ago: 5 * DAY, pinned: true, due: inDays(0) });
     await sendDigest(userId);
-    expect(sent()[0].subject).toBe("Lookout: 1 pinned find due soon");
+    expect(sent()[0].subject).toBe("Refd: 1 pinned find due soon");
     expect(sent()[0].text).toContain("Due today: Due today, Acme <Labs>");
 
     await sendDigest(userId);
@@ -273,24 +273,24 @@ describe("sendDigest", () => {
     await find("Since then", { ago: 3600_000 });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).toContain("Since then");
     expect(m.text).not.toContain("Already emailed");
   });
 
-  it("says when Lookout searches and links Settings in the first finds email only (#992)", async () => {
+  it("says when Refd searches and links Settings in the first finds email only (#992)", async () => {
     await db.update(schema.settings).set({ freq: "Twice a week", runDays: ["Tue", "Fri"] }).where(eq(schema.settings.userId, userId));
     await find("First");
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.text).toContain("Lookout searches Tuesday and Friday. You can change how often, or turn off this email, in Settings: https://lookout.example.com/settings#discovery");
+    expect(m.text).toContain("Refd searches Tuesday and Friday. You can change how often, or turn off this email, in Settings: https://lookout.example.com/settings#discovery");
     expect(m.html).toContain('href="https://lookout.example.com/settings#discovery"');
 
     await db.update(schema.digests).set({ sentAt: new Date(Date.now() - 2 * DAY) }).where(eq(schema.digests.userId, userId));
     await find("Second");
     await sendDigest(userId);
     expect(sent()[1].text).toContain("Second");
-    expect(sent()[1].text).not.toContain("Lookout searches");
+    expect(sent()[1].text).not.toContain("Refd searches");
   });
 
   it("sends nothing when every find since the last email is already covered (#586)", async () => {
@@ -305,7 +305,7 @@ describe("sendDigest", () => {
     await find("Kept");
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).not.toContain("Archived");
   });
 
@@ -315,7 +315,7 @@ describe("sendDigest", () => {
     await find("Applied", { stage: "Applied" });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 2 new finds");
+    expect(m.subject).toBe("Refd: 2 new finds");
     expect(m.text).not.toMatch(/\/5 {2}(Nope|Not selected|Ghosted|Closed),/);
   });
 
@@ -350,7 +350,7 @@ describe("sendDigest", () => {
     await find("Imported", { via: "import", score: 5 });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).toContain("Found by search");
     expect(m.text).not.toContain("Added by link");
     expect(m.text).not.toContain("Imported");
@@ -371,7 +371,7 @@ describe("sendDigest", () => {
     await find("Really new", { score: 4 });
     await sendDigest(userId);
     const [m] = sent();
-    expect(m.subject).toBe("Lookout: 1 new find");
+    expect(m.subject).toBe("Refd: 1 new find");
     expect(m.text).not.toContain("Added by link");
   });
 

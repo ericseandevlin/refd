@@ -21,7 +21,7 @@ describe("buildTips", () => {
 
   it("says when postings it read couldn't be scored, without blaming the profile (#1456)", () => {
     const tips = buildTips(run({ postings: 4, known: 1, unscored: 3 }), profile);
-    expect(tips[0].text).toBe("Lookout couldn't score 3 postings it read. That's on our end, not your profile. It'll read them again next search.");
+    expect(tips[0].text).toBe("Refd couldn't score 3 postings it read. That's on our end, not your profile. It'll read them again next search.");
     expect(tips[0].href).toBeUndefined();
     expect(buildTips(run({ postings: 4, added: 4 }), profile).some((t) => /couldn't score/.test(t.text))).toBe(false);
   });
