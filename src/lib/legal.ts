@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 // changes in a way people should agree to again; everyone is asked again on their next visit.
 
 /** The privacy page's "Last updated" date (YYYY-MM-DD). The page shows this date. */
-export const PRIVACY_VERSION = "2026-11-13";
+export const PRIVACY_VERSION = "2026-12-29";
 
 /** The Terms page's "Last updated" date (YYYY-MM-DD, #20). The page shows this date. */
 export const TERMS_VERSION = "2026-11-07";

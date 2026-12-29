@@ -15,17 +15,20 @@ export default function Privacy() {
 
       <H>What it keeps</H>
       <ul>
-        <li>Your email, name, and the devices you&apos;re signed in on.</li>
+        <li>Your email, name, and the devices you&apos;re signed in on. If you set a password, a one-way scramble of it (an Argon2 hash), never the password.</li>
         <li>If you asked for an invite: your email, your answers on that form, and which version of its email notice you saw and when.</li>
         <li>If you unsubscribe: your email on a do-not-email list. It stays even after you delete your account, so {BRAND.name} never emails you news again.</li>
         <li>Which versions of the Terms and this page you agreed to, and when.</li>
         <li>Your answers to the five profile questions.</li>
+        <li>Your interview answers, and the facts {BRAND.name} takes from them. You can see, edit, delete or make each fact private under What {BRAND.name} knows.</li>
+        <li>Your current pay, if you enter it. It is stored encrypted and never sent to an AI.</li>
         <li>Your resume and LinkedIn PDF, if you upload them: the files and the text pulled from them. Uploaded files are stored encrypted.</li>
         <li>Links you add, and the text {BRAND.name} reads from those pages.</li>
-        <li>Your search profile: the summary {BRAND.name} builds from all of the above. You can see it under Search profile.</li>
+        <li>Your search profile: the summary {BRAND.name} builds from all of the above.</li>
         <li>Your searches: what each one looks for (jobs, or RFPs for a business), and its board: the finds, plus your stages, notes, pins and &ldquo;Not a fit&rdquo; reasons.</li>
         <li>If you turn on events: your event interests, and the public events {BRAND.name} found for you. Past events are deleted.</li>
         <li>Your application drafts and approved versions, including public people {BRAND.name} suggests you contact and your outreach message drafts. {BRAND.name} never sends those messages.</li>
+        <li>What you save for application forms: answers, experience notes and personal stories. Gender, race, veteran and disability answers are stored encrypted and never sent to an AI.</li>
         <li>A log of each search: when it ran, what it searched for, and what it cost. After 12 months the details are deleted; only the counts and cost stay.</li>
         <li>Your answers to the short beta surveys, if you answer them.</li>
         <li>What you do in {BRAND.name}: the pages you open and for how long, and actions like finishing the welcome step, searching, pinning, moving a find, opening a posting or turning auto-apply on or off. {BRAND.name} records this itself to see what&apos;s useful; no outside analytics or ad scripts are on the site.</li>
@@ -49,7 +52,7 @@ export default function Privacy() {
       <p>This is every outside service that touches your data, and what each one gets. {BRAND.name} adds to this list before it starts using a new one.</p>
       <ul>
         <li><b>Hostinger (server host).</b> Gets: everything above. The app and its database run on a private server rented from Hostinger. Hostinger runs the machine; it doesn&apos;t use what&apos;s on it.</li>
-        <li><b>OpenRouter, and the AI model host it picks.</b> Gets: your profile answers, the text of your resume, LinkedIn PDF and links, your search profile, and the postings being scored or drafted for. Why: to build your search profile, score finds and draft applications. {BRAND.name} tells OpenRouter to use only hosts that don&apos;t keep your data or train on it, and to try US hosts first. {BRAND.name} doesn&apos;t train any models on your data either.</li>
+        <li><b>OpenRouter, and the AI model host it picks.</b> Gets: your profile answers, your interview answers and facts (private ones too, so it doesn&apos;t ask twice), your saved form answers, experience notes and personal stories, the text of your resume, LinkedIn PDF and links, your search profile, and the postings being scored or drafted for. Why: to build your search profile, score finds, interview you and draft applications. {BRAND.name} tells OpenRouter to use only hosts that don&apos;t keep your data or train on it, and to try US hosts first. {BRAND.name} doesn&apos;t train any models on your data either. Private facts from the interview are never used in writing. Your answers to the five profile questions can be, like your pay floor in a salary answer.</li>
         <li><b>PostHog (AI request log).</b> Gets: a record of each AI request {BRAND.name} makes: which step it was, how long it took, what it cost, and a scrambled ID that stands for you. Never your name, your email, or the text that went to or came back from the AI. Why: to find the steps that fail or cost too much.</li>
         <li><b>Resend (email).</b> Gets: your email address and the emails {BRAND.name} sends you: sign-in links, invites, the finds email and account notices, like the one-year inactivity email. It also receives mail sent to {BRAND.name}&apos;s own addresses, like the one at the bottom of this page, and tells {BRAND.name} whether each email was delivered.</li>
         <li><b>Amazon S3 (backups).</b> Gets: a nightly copy of the database and uploaded files, encrypted before upload, so Amazon can&apos;t read it. Copies are kept for up to 60 days. Before upload, the server keeps 14 days of copies and Eric&apos;s own computer keeps 30.</li>
@@ -64,7 +67,7 @@ export default function Privacy() {
 
       <H>Your controls</H>
       <ul>
-        <li><b>Export:</b> Settings, Export data downloads your board, stages, notes, profile answers and what {BRAND.name} recorded you doing.</li>
+        <li><b>Export:</b> Settings, Export data downloads your board, stages, notes, profile answers, what {BRAND.name} knows, the interview, a list of your applications and what {BRAND.name} recorded you doing.</li>
         <li><b>Delete:</b> Settings, Delete everything removes your account and all of the above right away. Copies in encrypted backups age out within 60 days.</li>
         <li><b>Unsubscribe:</b> every email except sign-in links, invites and account notices has an unsubscribe link at the bottom. It works at once and needs no sign-in.</li>
         <li><b>Remove one thing:</b> delete your resume, LinkedIn PDF or any link on the Materials tab, and it stops being used.</li>
