@@ -32,7 +32,7 @@ describe("mail footer and headers", () => {
     expect(f.html).toContain("Because &lt;you&gt; asked.");
     expect(f.html).toContain('href="https://l.test/unsubscribe?t=a&amp;b"');
     expect(f.html).toContain("PO Box 1, New York, NY");
-    expect(f.text).toBe("Because <you> asked. Unsubscribe: https://l.test/unsubscribe?t=a&b\nLookout · PO Box 1, New York, NY");
+    expect(f.text).toBe("Because <you> asked. Unsubscribe: https://l.test/unsubscribe?t=a&b\nRefd · PO Box 1, New York, NY");
   });
 
   it("leaves the address line out when none is set", () => {

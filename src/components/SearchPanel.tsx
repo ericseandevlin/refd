@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { RunReport } from "@/lib/db/schema";
 import type { RunInfo } from "@/lib/types";
 import { addedCopy, dropLine, linkFailure, noNewBody, noPostingsBody } from "@/lib/agent/runOutcome";
@@ -14,14 +14,20 @@ import { color, font } from "@/lib/tokens";
 import { BRAND } from "@/lib/brand";
 
 const DISMISS_KEY = "lookout:dismissed-run";
+const SHOWN_LINK_KEY = "lookout:shown-link-run";
 
-function readDismissed() {
+const read = (key: string) => () => {
   try {
-    return localStorage.getItem(DISMISS_KEY) ?? "";
+    return localStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
-}
+};
+const readDismissed = read(DISMISS_KEY);
+const readShownLink = read(SHOWN_LINK_KEY);
+
+/** A link's result shows once; a search's shows for 30 minutes (Eric, 2026-12-20, ERI-3562). */
+export const showsAgain = (run: Pick<RunInfo, "id" | "trigger">, shownLink: string) => run.trigger !== "url" || run.id !== shownLink;
 
 /**
  * The dark panel at the top of the board that tells you what Lookout is doing:
@@ -36,11 +42,34 @@ export function SearchPanel({ ready, reportOpen = false }: { ready: boolean; rep
     readDismissed,
     () => "",
   );
+  const shownLink = useSyncExternalStore(
+    () => () => {},
+    readShownLink,
+    () => "",
+  );
   // Finished panels show for 30 minutes after a run ends, measured from page load.
   const [mountedAt] = useState(() => Date.now());
   const [err, setErr] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const run = state.run && state.run.trigger !== "resume" ? state.run : null;
+
+  // Marked as shown on the way out, so the result stays while the person is on the page and is gone when they come back.
+  const linkDone = run?.trigger === "url" && run.finishedAt ? run.id : "";
+  useEffect(() => {
+    if (!linkDone) return;
+    const mark = () => {
+      try {
+        localStorage.setItem(SHOWN_LINK_KEY, linkDone);
+      } catch {
+        // per-device convenience only
+      }
+    };
+    window.addEventListener("pagehide", mark);
+    return () => {
+      window.removeEventListener("pagehide", mark);
+      mark();
+    };
+  }, [linkDone]);
 
   const start = async () => {
     setErr(null);
@@ -68,7 +97,7 @@ export function SearchPanel({ ready, reportOpen = false }: { ready: boolean; rep
   const recent = run && run.finishedAt && mountedAt - new Date(run.finishedAt).getTime() < 30 * 60_000;
   // The open report shows the same search, so the finished panel steps aside for it.
   const sameAsReport = reportOpen && run?.status !== "failed" && run?.trigger !== "url";
-  if (run && recent && !sameAsReport && run.id !== dismissed && run.id !== stored) return <Finished run={run} onDismiss={() => dismiss(run.id)} onRetry={start} retrying={starting} retryError={err} />;
+  if (run && recent && !sameAsReport && showsAgain(run, shownLink) && run.id !== dismissed && run.id !== stored) return <Finished run={run} onDismiss={() => dismiss(run.id)} onRetry={start} retrying={starting} retryError={err} />;
 
   if (ready && !state.lastRunAt) {
     return (

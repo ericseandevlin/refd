@@ -21,7 +21,7 @@ describe("applicationLabel", () => {
 
 describe("anyApplying", () => {
   const f = (status: (typeof APPLICATION_STATUSES)[number] | null) => ({ application: status ? { status } : null });
-  it("is true while Lookout still works on an application (#1662)", () => {
+  it("is true while Refd still works on an application (#1662)", () => {
     expect(anyApplying([f(null), f("scanning")])).toBe(true);
     expect(anyApplying([f("queued")])).toBe(true);
     expect(anyApplying([f("drafting")])).toBe(true);
@@ -36,7 +36,7 @@ describe("where View application goes (#1662)", () => {
   it("opens the application itself once there is something to review or see", () => {
     for (const status of ["needs_review", "manual", "approved", "submitted"] as const) expect(applicationHref({ id: "a1", status })).toBe("/apply/a1");
   });
-  it("opens its row in the list while Lookout is still working, or after it failed or was canceled", () => {
+  it("opens its row in the list while Refd is still working, or after it failed or was canceled", () => {
     for (const status of ["queued", "scanning", "drafting", "failed", "canceled"] as const) expect(applicationHref({ id: "a1", status })).toBe("/apply#app-a1");
   });
 });

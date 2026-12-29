@@ -16,7 +16,7 @@ import { traceAs } from "@/lib/ai/trace";
 import { startBudgetedRun, finishRun, progress, startRun } from "@/lib/ai/runs";
 import { webSearch, type SearchHit } from "@/lib/ai/search";
 import { getAiConfig } from "@/lib/config";
-import { applyRules, bracketFingerprint, companyFingerprint, codedPlaceFingerprint, jobSiteQuery, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, modeBeforeFingerprint, onePlaceFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { applyRules, ampFingerprint, openCompoundFingerprint, clinicalOnlyFingerprint, shortTitleFingerprint, rankLastFingerprint, bracketFingerprint, companyFingerprint, codedPlaceFingerprint, jobSiteQuery, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, jobPageUrl, leadingModeFingerprint, modeBeforeFingerprint, onePlaceFingerprint, legacyFingerprint, listPage, looseModeFingerprint, metroAreaFingerprint, normUrl, placeId, placedTitleFingerprint, placesDiffer, rankOnlyFingerprint, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { closeGonePostings } from "./linkCheck";
 import { findEventsIfDue } from "./networking";
 import { featureOn } from "@/lib/features";
@@ -212,7 +212,8 @@ const Picks = z.object({ picks: z.array(z.number().int()).describe("Indexes of t
 
 // Single postings in the field, not only the ones that fit: asked for fits, the model picked too few of 54 results for a
 // nurse, and the top-up filled the rest from unpicked sites (agencies, articles) that would not open or were no job
-// (2026-12-16 walkthrough, #2349). The scorer judges fit once it reads the page.
+// (2026-12-16 walkthrough, #2349). The scorer judges fit once it reads the page. The employer's own page over an
+// aggregator's copy: a nurse's search read only reposting boards, and half would not open (2026-12-24 walkthrough, #2961).
 async function pickHits(ctx: Context, hits: SearchHit[], usage: Usage) {
   if (hits.length <= MAX_PICKS) return hits;
   const list = hits.map((h, i) => `[${i}] ${h.title}\n${h.url}\n${h.snippet.slice(0, 200)}`).join("\n\n");
@@ -223,7 +224,7 @@ async function pickHits(ctx: Context, hits: SearchHit[], usage: Usage) {
     usage,
     maxTokens: 800,
     system: "You triage search results for a recruiter.",
-    user: `${profileBlock(ctx)}\n\n<results>\n${list}\n</results>\n\nPick up to ${MAX_PICKS} results that are most likely a single, currently open job posting in this candidate's field, the best fits first. A near fit counts: the scorer judges fit after reading the page. Skip list pages (a careers home, or a category, area or city page such as "Nursing careers" or "Jobs in Columbus"), articles, salary guides, people's profiles, social posts, staffing agency pitches and expired posts. Return their indexes.`,
+    user: `${profileBlock(ctx)}\n\n<results>\n${list}\n</results>\n\nPick up to ${MAX_PICKS} results that are most likely a single, currently open job posting in this candidate's field, the best fits first. A near fit counts: the scorer judges fit after reading the page. Skip list pages (a careers home, or a category, area or city page such as "Nursing careers" or "Jobs in Columbus"), articles, salary guides, people's profiles, social posts, staffing agency pitches and expired posts. Prefer the employer's own careers page or its applicant tracking system (Workday, iCIMS, Greenhouse, Lever and the like) over a job board or aggregator that reposts jobs from other sites: those copies often will not open. Pick one of those only when nothing better is in the list. Return their indexes.`,
   }).catch((e) => {
     console.warn("[discover] picks failed, using top results", e instanceof Error ? e.message : e);
     return { picks: [] as number[] };
@@ -274,24 +275,66 @@ const host = (u: string) => {
 /**
  * Results to read in place of picks that would not open (#1662). One site answered "gone" for 6 of 7 picks, and a
  * first search ended with 1 find while 53 results went unread. As many as failed, in search order, from results that
- * were not picked, and none from a site where every pick failed: it will not open the next one either.
+ * were not picked, and none from a site where every pick failed: it will not open the next one either. None from a site
+ * that failed at least twice and more often than it opened either (#2919).
  */
 export function replacements(hits: { url: string }[], picked: string[], failed: string[]): string[] {
   if (!failed.length) return [];
   const bad = new Set(failed);
-  const dead = new Set(failed.map(host).filter((h) => picked.every((u) => host(u) !== h || bad.has(u))));
+  // A site whose picks failed at least twice and more often than they opened gives none either: one opened page did not
+  // make a site that failed five times worth reading again (2026-12-22 walkthrough, #2919).
+  const reads = new Map<string, { open: number; failed: number }>();
+  for (const u of picked) {
+    const r = reads.get(readSite(u)) ?? { open: 0, failed: 0 };
+    if (bad.has(u)) r.failed++;
+    else r.open++;
+    reads.set(readSite(u), r);
+  }
+  const dead = new Set([...reads].filter(([, r]) => r.failed > 0 && (r.open === 0 || (r.failed >= 2 && r.failed > r.open))).map(([s]) => s));
   const taken = new Set(picked);
-  return hits.map((h) => h.url).filter((u) => !taken.has(u) && !dead.has(host(u))).slice(0, failed.length);
+  return hits.map((h) => h.url).filter((u) => !taken.has(u) && !dead.has(readSite(u))).slice(0, failed.length);
 }
 
-/** failed: collects the URLs that gave no readable page, so the run can read others in their place (#1662). */
-async function fetchAll(urls: string[], report?: Report, failed?: string[]): Promise<Page[]> {
+// Job board hosts that many companies share: each company's board counts as its own site (#2919).
+const SHARED_BOARD = /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|jobvite\.com)$/i;
+// Shared hosts where a locale or a fixed step may come before the company: ats.rippling.com/en-GB/<company>,
+// recruiting.ultipro.com/<tenant>, jobs.dayforcehcm.com/en-US/<tenant>, <pod>.dayforcehcm.com/CandidatePortal/en-US/<tenant>,
+// wdN.myworkdaysite.com/en-US/recruiting/<tenant>, jobs.gem.com/<company>, app.dover.com/apply/<company> (#3047).
+const SHARED_BOARD_PREFIXED = /(?:^|\.)(?:ats\.rippling\.com|ultipro\.com|dayforcehcm\.com|myworkdaysite\.com|jobs\.gem\.com|app\.dover\.com)$/i;
+const NOT_COMPANY = /^(?:[a-z]{2}(?:[-_][a-z]{2})?|recruiting|apply|candidateportal)$/i;
+
+/** The site a link is on, for counting reads: its host, plus the company's board on a shared job board host. */
+export function readSite(u: string): string {
+  const h = host(u);
+  const prefixed = SHARED_BOARD_PREFIXED.test(h);
+  if (!prefixed && !SHARED_BOARD.test(h)) return h;
+  try {
+    const url = new URL(u);
+    const parts = url.pathname.split("/").filter(Boolean);
+    // Greenhouse's embedded form names the company in ?for=, not the path: boards.greenhouse.io/embed/job_app?for=acme.
+    const board = parts[0]?.toLowerCase() === "embed" && /greenhouse\.io$/i.test(h) ? url.searchParams.get("for") : prefixed ? parts.find((p) => !NOT_COMPANY.test(p)) : parts[0];
+    return board ? `${h}/${board.toLowerCase()}` : h;
+  } catch {
+    return h;
+  }
+}
+
+/**
+ * failed: collects the URLs that gave no readable page, so the run can read others in their place (#1662). from and span:
+ * the part of the progress bar this read fills, so reading replacements never sends it back (#2963). label: the log line.
+ */
+async function fetchAll(
+  urls: string[],
+  report?: Report,
+  failed?: string[],
+  { from = 40, span = 35, label = (h: string) => `Reading ${h}` }: { from?: number; span?: number; label?: (host: string) => string } = {},
+): Promise<Page[]> {
   const out: Page[] = [];
   const queue = [...urls];
   let done = 0;
   const worker = async () => {
     for (let u = queue.shift(); u; u = queue.shift()) {
-      await report?.(40 + (35 * done) / urls.length, `Reading ${host(u)}`);
+      await report?.(from + (span * done) / urls.length, label(host(u)));
       done++;
       try {
         const { url, html } = await fetchPage(u);
@@ -333,6 +376,8 @@ const Scored = z.object({
   reasons_gap: z.array(z.string()).describe("Up to 3 short, specific reasons it may not fit. Each one counts against the fit; never something the posting does not ask for (#1662)"),
   location_fit: z.boolean().describe("True if location and work mode fit the stated preferences (or none were given)"),
   dealbreaker: z.boolean().describe("True only if it clearly hits something the candidate ruled out"),
+  // Optional so the search agent's older answers still read (ERI-3562).
+  other_country: z.boolean().optional().describe("True only if the job must be done from a country other than the one the candidate lives or wants to work in, and they never said they would move there. False for a remote role they can do from their own country, and whenever either country is not clear"),
 });
 export const ScoredList = z.object({ finds: z.array(Scored) });
 /** currency: set only when the page's own pay read found a currency other than USD (#1095). */
@@ -342,7 +387,8 @@ export type ScoredT = z.infer<typeof Scored> & { url: string; currency?: string 
 const scorerSystem = () => `You score job postings for one candidate. Today is ${today()}.
 Only use facts on the page. Never invent pay or dates; use null when the page doesn't state them. A pay range the job site marks as its own estimate is not posted pay: use null. Annualize hourly pay only if it is clearly full time.
 Reasons are read on a phone: short, concrete, no filler. No em dashes.
-Read the resume before you write a reason it may not fit. Never claim a gap the resume contradicts: if it lists an iOS app, the person is not "web only".`;
+Read the resume before you write a reason it may not fit. Never claim a gap the resume contradicts: if it lists an iOS app, the person is not "web only".
+A credential they hold meets every earlier step toward it: a licensed PE has passed the EIT, a CPA has met the exam, an RN has the nursing degree. Never list an earlier step as a gap or ask for it.`;
 
 /**
  * strict: a failed scoring call throws instead of skipping the batch, for a single page someone added (#628).
@@ -459,7 +505,12 @@ const reposted = sql`(${goneSql} and excluded.source_url is distinct from ${sche
 const noPay = sql`(${schema.opportunities.compMin} is null and ${schema.opportunities.compMax} is null)`;
 
 /**
- * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #2839
+ * The fingerprint, or an older key a posting is stored under when none is under the new one: the key from before #3091
+ * ("ML Engineer" keyed apart from "Machine Learning Engineer"), then the one from before #3057
+ * ("RN - ICU" keyed apart from "Registered Nurse - ICU"), then the one from before #3049
+ * ("Front-End Engineer" keyed apart from "Frontend Engineer"), then the one from before #3020
+ * ("Product Designer, Senior" keyed with the level last), then the one from before #3019
+ * ("Procter & Gamble" keyed with "&" as a space), then the one from before #2839
  * ("Product Designer at Acme" keyed with the company's name), then the one from before #2714
  * ("Designer (New York, NY)" keyed as "designer new york"), then the one from before #2705
  * ("Product Designer - JR12345" keyed with its requisition number), then the one from before #2703
@@ -488,6 +539,11 @@ async function baseKey(f: { company: string; title: string; location: string }) 
   const keys = [
     ...new Set([
       fp,
+      clinicalOnlyFingerprint(f.company, f.title, f.location),
+      shortTitleFingerprint(f.company, f.title, f.location),
+      openCompoundFingerprint(f.company, f.title, f.location),
+      rankLastFingerprint(f.company, f.title, f.location),
+      ampFingerprint(f.company, f.title, f.location),
       companyFingerprint(f.company, f.title, f.location),
       bracketFingerprint(f.company, f.title, f.location),
       reqFingerprint(f.company, f.title, f.location),
@@ -786,6 +842,16 @@ export async function save(ctx: Context, finds: ScoredT[], via: "agent" | "manua
     );
     if (!ruled) {
       t.dealbreaker++;
+      // Named in the report, so the person can tell whether the cut was right (#3073).
+      const role = [f.title.trim(), f.company.trim()].filter(Boolean).join(" at ");
+      if (role && (t.dealbreakerRoles ??= []).length < 5) t.dealbreakerRoles.push(role.slice(0, 120));
+      cut.set(key, { title: f.title, sourceUrl: f.url, location: f.location });
+      continue;
+    }
+    // A role in another country is left off, unless they said they would move there (Eric, 2026-12-20, ERI-3562). Another
+    // city in their own country stays, marked down. A link the person adds still goes on.
+    if (f.other_country === true && via !== "manual") {
+      t.otherCountry = (t.otherCountry ?? 0) + 1;
       cut.set(key, { title: f.title, sourceUrl: f.url, location: f.location });
       continue;
     }
@@ -867,10 +933,11 @@ export async function discover(searchId: string, trigger: "scheduled" | "manual"
     await report(37, `Found ${hits.length} new results. Picking the most promising`);
     const picks = await pickHits(ctx, hits, usage);
     const failed: string[] = [];
-    const opened = await fetchAll(picks.map((h) => h.url), report, failed);
+    // The picks fill 40% to 65% of the bar and any replacements 65% to 75%, so the bar only moves forward (#2963).
+    const opened = await fetchAll(picks.map((h) => h.url), report, failed, { span: 25 });
     // Picks that would not open are replaced once from the results nobody picked (#1662).
     const more = replacements(hits, picks.map((h) => h.url), failed);
-    if (more.length) opened.push(...(await fetchAll(more, report)));
+    if (more.length) opened.push(...(await fetchAll(more, report, undefined, { from: 65, span: 10, label: (h) => `Reading ${h} in place of a page that would not open` })));
     const landed = uniquePages(opened, ctx.knownUrls);
     const pages = landed.pages;
     await report(75, `Read ${pages.length} ${pages.length === 1 ? "page" : "pages"}`);

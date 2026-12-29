@@ -1,6 +1,6 @@
-# Every feature in Lookout, and where it stands
+# Every feature in Refd, and where it stands
 
-The owner's map: what Lookout can do, where each piece lives, and whether it is on production. For every page and its address, see [screens.md](screens.md). For how the pieces connect, see the diagrams in [flows.md](flows.md). For the folders, see [architecture.md](architecture.md).
+The owner's map: what Refd can do, where each piece lives, and whether it is on production. For every page and its address, see [screens.md](screens.md). For how the pieces connect, see the diagrams in [flows.md](flows.md). For the folders, see [architecture.md](architecture.md).
 
 Checked against the code on 2026-11-16. Numbers like (#527) are GitHub issues.
 
@@ -43,13 +43,13 @@ Production switches today: `FEATURE_PREVIEW` on, `FEATURE_AUTO_APPLY` on (admins
 | Feature | What it does for a person | Code | Issues |
 |---|---|---|---|
 | Profile questions | Five questions that steer every search. | `src/components/Profile.tsx`, `src/lib/kinds/index.ts` | |
-| Resume, LinkedIn PDF and links | Upload them; Lookout reads them into your profile. Uploaded files are stored encrypted. | `src/components/Materials.tsx`, `src/lib/agent/resume.ts`, `src/lib/agent/links.ts`, `src/lib/files.ts` | #16, #301 |
+| Resume, LinkedIn PDF and links | Upload them; Refd reads them into your profile. Uploaded files are stored encrypted. | `src/components/Materials.tsx`, `src/lib/agent/resume.ts`, `src/lib/agent/links.ts`, `src/lib/files.ts` | #16, #301 |
 | Current pay | Your current pay, compared against posted ranges. | `src/components/CurrentComp.tsx`, `src/lib/currentComp.ts` | #109 |
-| "What Lookout sees" | The short summary of you that searches use. You can read it. | `src/components/SearchProfileView.tsx`, `src/lib/agent/searchProfile.ts` | |
+| "What Refd sees" | The short summary of you that searches use. You can read it. | `src/components/SearchProfileView.tsx`, `src/lib/agent/searchProfile.ts` | |
 | The search itself | Writes queries, searches the web, reads each posting, scores it 1 to 5 with a plain reason, applies your hard rules (pay floor, dealbreakers), and adds matches to the board. | `src/lib/agent/discover.ts`, `src/lib/agent/rules.ts`, `src/lib/ai/` | #740, #862 |
 | Scheduled searches | Runs on your chosen days, once per local day, 3 people at a time. | `src/lib/scheduler.ts` | #988, #1222 |
-| Search now | Run a search right away, up to 3 a day. Live progress shows on the board, then a short report with tips. | `src/components/SearchPanel.tsx`, `src/components/finds/SearchNowButton.tsx`, `src/lib/runState.ts` | |
-| Not a fit feedback | Your "Not a fit" reasons and notes about how Lookout reads you go into later searches. | `src/lib/agent/searchProfile.ts` | #49 |
+| Find new jobs (Finds), Search now (Settings) | Run a search right away, up to 3 a day. Live progress shows on the board, then a short report with tips. | `src/components/SearchPanel.tsx`, `src/components/finds/SearchNowButton.tsx`, `src/lib/runState.ts` | |
+| Not a fit feedback | Your "Not a fit" reasons and notes about how Refd reads you go into later searches. | `src/lib/agent/searchProfile.ts` | #49 |
 | Closed postings close themselves | Each search re-checks open finds. One gone twice, 20+ hours apart, moves to Closed. Applied and later stages are never touched. | `src/lib/agent/linkCheck.ts`, `src/lib/agent/linkState.ts` | #70 |
 | Spend caps and alerts | Searches stop at a daily total and a per-person cap. Admins get an email before and when that happens. | `src/lib/ai/runs.ts`, `src/lib/spend.ts`, `src/lib/spendAlerts.ts` | #990, #1038 |
 | AI choice and privacy | Any OpenAI-compatible model, set in Admin > AI. Strict mode uses only hosts that keep nothing. | `src/lib/ai/llm.ts`, `src/lib/config.ts`, `src/components/admin/Ai.tsx` | |
@@ -61,7 +61,7 @@ Production switches today: `FEATURE_PREVIEW` on, `FEATURE_AUTO_APPLY` on (admins
 |---|---|---|---|
 | Finds board and drawer | Every find with score, pay, stage, location. Open one for the reason, stage, pin, notes. Previous and next with arrow keys. | `src/components/Finds.tsx`, `src/components/finds/` | #48, #57 |
 | Stages and archive | Stages from Not applied to Offer. Closed, Ghosted, Not selected and Nope archive the find. | `src/lib/kinds/index.ts`, `src/lib/board.ts` | #55, #180 |
-| Add a link | Paste a posting you found yourself; Lookout reads and scores it. | `src/components/finds/AddLink.tsx`, `src/app/api/finds/route.ts` | |
+| Add a link | Paste a posting you found yourself; Refd reads and scores it. | `src/components/finds/AddLink.tsx`, `src/app/api/finds/route.ts` | |
 | First-week tips | A tips card on the board for new people. | `src/components/finds/FirstWeek.tsx`, `src/lib/firstWeek.ts` | #992 |
 | Finds email | After each search, a short email of new finds, with a due-soon section. Clicks go through `/go` so they are counted. One-click unsubscribe. | `src/lib/digest.ts`, `src/app/go/`, `src/lib/emailRules.ts` | #28, #34, #304 |
 | Settings and your data | Schedule, email on or off, devices, change email, Export, Reset board, Delete everything. | `src/components/Settings.tsx`, `src/app/api/account/`, `src/app/api/export/` | #197 |
@@ -87,7 +87,7 @@ Production switches today: `FEATURE_PREVIEW` on, `FEATURE_AUTO_APPLY` on (admins
 |---|---|---|---|
 | Admin > People | Access, caps, invites, group links, requests, every account, recent searches. | `src/components/admin/People.tsx`, `src/app/api/admin/` | #993 |
 | View someone's board | Read-only, logged, and the privacy page says so. | `src/app/view/[userId]/page.tsx` | #47 |
-| Metrics, Quality, Activity | Beta goals, what people did with finds, and Lookout's own usage events. No third-party trackers. | `src/lib/metrics.ts`, `src/lib/quality.ts`, `src/components/track.ts`, `src/app/api/events/` | #31, #35, #36, #526 |
+| Metrics, Quality, Activity | Beta goals, what people did with finds, and Refd's own usage events. No third-party trackers. | `src/lib/metrics.ts`, `src/lib/quality.ts`, `src/components/track.ts`, `src/app/api/events/` | #31, #35, #36, #526 |
 | Surveys | One question at a time, shown at most every few days. Only runs when an admin switches a question on. | `src/lib/survey.ts`, `src/lib/surveyStore.ts`, `src/components/SurveyDialog.tsx` | #5, #37, #836 |
 | Errors | Server errors kept 30 days in Admin > Errors. | `src/lib/errorLog.ts` | #12 |
 | Coming-next page | `/next` lists features being built, for demos. | `src/app/next/page.tsx` | #602 |
@@ -113,7 +113,7 @@ The public demo (`/demo`, #1317) also merged after v0.6.2; it is listed under sw
 | RFP searches | `FEATURE_SEARCHES` (it is a kind you pick) | Government contract opportunities from SAM.gov for freelancers and small firms, with agency, due date, value and set-aside columns. Also needs a SAM.gov key on the server. | `src/lib/agent/rfp.ts`, `src/lib/samGov.ts`, `src/lib/kinds/index.ts` | #8, #272, #300 |
 | Submit for me | `FEATURE_AUTO_SUBMIT` | Lets auto-apply press Submit itself. Off, so every application ends with the person pressing Submit. | `src/lib/application/submitMode.ts`, `src/lib/application/submit.ts`, `src/components/review/SendForMe.tsx` | #42, #187 |
 | Public demo board | `FEATURE_DEMO` | `/demo`: the made-up Maya Ortiz board, read only, no sign-in. Rebuilt at startup. Meant for staging. Also merged after v0.6.2. | `src/app/demo/page.tsx`, `src/lib/demo.ts` | #1317 |
-| Interview and What Lookout knows | `FEATURE_INTERVIEW` | `/interview` asks one question at a time from gaps in the top 5 finds, after the setup questions still unanswered. `/profile/knows` lists every fact with its source, a Shareable or Private switch, Edit and Delete. Shareable facts count in drafts; private ones and pay never reach a drafting step. On its own branch until Eric approves. | `src/lib/interview/`, `src/components/Interview.tsx`, `src/components/Knows.tsx` | #1449 |
+| Interview and What Refd knows | `FEATURE_INTERVIEW` | `/interview` asks one question at a time from gaps in the top 5 finds, after the setup questions still unanswered. `/profile/knows` lists every fact with its source, a Shareable or Private switch, Edit and Delete. Shareable facts count in drafts; private ones and pay never reach a drafting step. On its own branch until Eric approves. | `src/lib/interview/`, `src/components/Interview.tsx`, `src/components/Knows.tsx` | #1449 |
 
 ## Built but unused
 
@@ -127,7 +127,7 @@ The public demo (`/demo`, #1317) also merged after v0.6.2; it is listed under sw
 
 | Idea | What it would do | Issues |
 |---|---|---|
-| Newsletter through Resend | Eric writes each issue in Resend; Lookout only keeps Resend's contact list in step with who agreed and who opted out. | #1322 |
+| Newsletter through Resend | Eric writes each issue in Resend; Refd only keeps Resend's contact list in step with who agreed and who opted out. | #1322 |
 | Help pages | A public help section for every feature, with search. | #1330 |
 | Split board on desktop | The list on the left and the open find on the right, no slide-in. | #1331 |
 | Public changelog | A changelog page and a What's new link in the app. | #1332 |

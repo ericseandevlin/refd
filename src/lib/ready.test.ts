@@ -9,7 +9,7 @@ describe("searchBlocker", () => {
   it("then asks for a resume", () => {
     expect(searchBlocker(5, null)).toEqual({ text: "Add your resume to search", href: "/profile/materials" });
     expect(searchBlocker(5, "failed")?.text).toBe("Add your resume to search");
-    expect(searchBlocker(5, "scanning")?.text).toBe("Lookout is still reading your resume");
+    expect(searchBlocker(5, "scanning")?.text).toBe("Refd is still reading your resume");
   });
   it("lets a finished profile search", () => {
     expect(searchBlocker(5, "done")).toBeNull();

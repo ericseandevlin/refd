@@ -189,7 +189,7 @@ export function ApplicationReview({ id }: { id: string }) {
       </div>
 
       {!working && d.items.length > 0 && (
-        <nav aria-label="Sections" style={{ position: "sticky", top: 0, zIndex: 5, margin: "0 -4px", padding: "8px 4px", background: color.page, borderBottom: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 4, overflowX: "auto" }}>
+        <nav className="tab-fade" aria-label="Sections" style={{ position: "sticky", top: 0, zIndex: 5, margin: "0 -4px", padding: "8px 4px", background: color.page, borderBottom: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 4, overflowX: "auto" }}>
           {[
             ...(open.length > 0 && !locked ? [{ id: "s-needs", label: "Needs you" }] : []),
             ...SECTIONS.filter((s) => sectionItems(d.items, s.kinds, locked).length > 0).map((s) => ({ id: `s-${slug(s.title)}`, label: s.title })),

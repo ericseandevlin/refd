@@ -1,4 +1,4 @@
-# How Lookout works: the flows
+# How Refd works: the flows
 
 Every main flow as a diagram, for someone who has not read the code. For where the code lives, see [architecture.md](architecture.md). For every page, see [screens.md](screens.md); for every feature and its status, see [features.md](features.md).
 
@@ -37,7 +37,7 @@ flowchart TD
 
 ## 2. The search profile
 
-Lookout does not search with the raw resume. It builds one short picture of the person and searches with that. The person can read it on Profile, under "What Lookout sees".
+Refd does not search with the raw resume. It builds one short picture of the person and searches with that. The person can read it on Profile, under "What Refd sees".
 
 ```mermaid
 flowchart TD
@@ -56,16 +56,16 @@ flowchart TD
   classDef code fill:#f1f5f9,stroke:#64748b,color:#0f172a
 ```
 
-Notes are the feedback loop. Most notes are private jottings. The model keeps only the ones that say something about what Lookout found, for example "too junior" or "I do not want agencies".
+Notes are the feedback loop. Most notes are private jottings. The model keeps only the ones that say something about what Refd found, for example "too junior" or "I do not want agencies".
 
 ## 3. One search run
 
-A run starts on the person's schedule (the scheduler checks every 10 minutes) or when the person presses Search now. Searches run one at a time.
+A run starts on the person's schedule (the scheduler checks every 10 minutes) or when the person presses Find new jobs on Finds, or Search now in Settings. Searches run one at a time.
 
 ```mermaid
 flowchart TD
   A[Schedule is due]:::code --> C
-  B[Presses Search now]:::person --> C
+  B[Presses Find new jobs]:::person --> C
   C{Under the daily spend caps?}:::code
   C -- no --> C2[Run stops. No search today]:::code
   C -- yes --> D[Load the profile, rebuild it if inputs changed]:::code
@@ -106,7 +106,7 @@ flowchart TD
   F --> H[Pins it or moves it to Applied or later]:::person
   F --> I[Writes a note]:::person
   F --> J[Archives it]:::person
-  F --> K[Presses Apply with Lookout, see flow 5]:::person
+  F --> K[Presses Apply with Refd, see flow 5]:::person
   G --> L[Counted as acted on]:::code
   H --> L
   I --> M[Note feeds the next profile build, see flow 2]:::code
@@ -121,7 +121,7 @@ The rule that holds this flow together: nothing is sent until the person approve
 
 ```mermaid
 flowchart TD
-  A[Presses Apply with Lookout, or the find was queued by a search]:::person --> B[Status: queued]:::code
+  A[Presses Apply with Refd, or the find was queued by a search]:::person --> B[Status: queued]:::code
   B --> C[Code opens the posting and its application form]:::code
   C --> D[Model lists what the form asks for: step apply-scan]:::ai
   D --> E[Code adds the basic fields and notes which site runs the form]:::code
@@ -140,7 +140,7 @@ flowchart TD
   N -- has unanswered questions --> Q[Person answers. The answer is saved for later applications]:::person --> M
   N -- yes --> R[Approves each required item]:::person
   R --> S{Who presses Submit?}:::code
-  S -- Greenhouse, Lever or Ashby, and Submit for me is on --> T[Lookout fills the form and submits]:::code
+  S -- Greenhouse, Lever or Ashby, and Submit for me is on --> T[Refd fills the form and submits]:::code
   S -- any other site, or the switch is off --> U[Browser extension fills the form. Person presses Submit]:::person
   T -- CAPTCHA or a field it cannot fill --> V[Nothing is sent. Manual checklist with copy buttons]:::person
   T --> W[Status: submitted. The find moves to Applied]:::code
@@ -169,7 +169,7 @@ These are all the places a model is asked something. Everything else is code.
 | `apply-resume` | Auto-apply | Draft the resume for this posting | Code flags new numbers and swapped roles |
 | `apply-letter` | Auto-apply | Draft the cover letter | Same checks, then the person |
 | `apply-answers` | Auto-apply | Draft answers to the form's questions | Unknowns become questions for the person |
-| `apply-outreach` | Auto-apply | Suggest people to contact and a message | Drafts only. Lookout never sends them |
+| `apply-outreach` | Auto-apply | Suggest people to contact and a message | Drafts only. Refd never sends them |
 | `apply-revise` | Auto-apply | Change one item as the person asked | Saved as a new version with a note |
 | `apply-recruiter` | Auto-apply | Critique an item as a recruiter | Shown as advice, changes nothing |
 | `master-resume` | Auto-apply | Build one master resume from the person's materials | Date and role checks |
@@ -183,7 +183,7 @@ These are all the places a model is asked something. Everything else is code.
 4. Search frequency and the finds email, in Settings. Nothing prompts for these; the defaults apply until the person changes them.
 5. Review and approval of every auto-apply item.
 6. Unanswered application questions.
-7. The final Submit, on every site where Lookout does not submit by itself.
+7. The final Submit, on every site where Refd does not submit by itself.
 
 ## What can stop a run
 

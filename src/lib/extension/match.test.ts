@@ -492,3 +492,50 @@ describe("hashRoute (#2136)", () => {
     expect(h("https://x.com/careers")).toBe("");
   });
 });
+
+describe("Pinpoint with or without a locale, and Eightfold's two job addresses (#2955)", () => {
+  const a = "1234abcd-1234-1234-1234-123456789abc";
+  const b = "bbbbbbbb-1234-1234-1234-123456789abc";
+  it("matches a Pinpoint posting and its form, with or without a locale", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/en/postings/${a}/applications/new`], [`https://acme.pinpointhq.com/postings/${a}`])).toBe(true);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/en-GB/postings/${a}`])).toBe(true);
+  });
+  it("keeps two Pinpoint postings, or two employers, apart", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/postings/${b}`])).toBe(false);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://beta.pinpointhq.com/postings/${a}`])).toBe(false);
+  });
+  it("matches Eightfold's /careers/job/<pid>, ?pid= and the apply form", () => {
+    const job = "https://acme.eightfold.ai/careers/job/563362123";
+    expect(sameJob([job], ["https://acme.eightfold.ai/careers?pid=563362123&domain=acme.com"])).toBe(true);
+    expect(sameJob(["https://acme.eightfold.ai/careers/apply?pid=563362123"], [job])).toBe(true);
+  });
+  it("keeps two Eightfold jobs, or two employers, apart, and the board stays a board", () => {
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://acme.eightfold.ai/careers?pid=563362124"])).toBe(false);
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://beta.eightfold.ai/careers/job/563362123"])).toBe(false);
+    expect(jobKey("https://acme.eightfold.ai/careers?query=designer")).toMatch(/^url:/);
+  });
+});
+
+describe("Personio on .de and .com, and JazzHR's /apply/jobs/details/<code> (#3013)", () => {
+  it("matches a Personio job on either domain, and its apply step", () => {
+    const job = "https://acme.jobs.personio.de/job/1234567?language=en";
+    expect(jobKey(job)).toBe("personio:acme:1234567");
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234567?language=en&display=en"], [job])).toBe(true);
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234567/apply#apply"], [job])).toBe(true);
+  });
+
+  it("keeps two Personio jobs, or two companies, apart", () => {
+    const job = "https://acme.jobs.personio.de/job/1234567";
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234568"], [job])).toBe(false);
+    expect(sameJob(["https://globex.jobs.personio.com/job/1234567"], [job])).toBe(false);
+    expect(jobKey("https://acme.jobs.personio.de/")).toMatch(/^url:/);
+  });
+
+  it("matches a JazzHR job linked at /apply/jobs/details/<code>", () => {
+    const job = "https://acme.applytojob.com/apply/AbC123xYz/Product-Designer";
+    expect(jobKey("https://acme.applytojob.com/apply/jobs/details/AbC123xYz")).toBe("jazzhr:acme.applytojob.com:abc123xyz");
+    expect(sameJob(["https://acme.applytojob.com/apply/jobs/details/AbC123xYz?source=LinkedIn"], [job])).toBe(true);
+    expect(sameJob(["https://acme.applytojob.com/apply/jobs/details/ZzZ987wVu"], [job])).toBe(false);
+    expect(jobKey("https://acme.applytojob.com/apply/jobs")).toMatch(/^url:/);
+  });
+});

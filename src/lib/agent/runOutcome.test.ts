@@ -39,12 +39,12 @@ describe("noNewBody for a pasted link already on the board (walkthrough 12-08)",
 
 describe("noNewBody (#862)", () => {
   it("keeps the old line for runs without a tally, or where every posting is known", () => {
-    expect(noNewBody(2, null)).toBe("Lookout read 2 matching postings, and they're already on your board. It'll look again on your schedule.");
-    expect(noNewBody(1, tally({ postings: 1, known: 1 }))).toBe("Lookout read 1 matching posting, and it's already on your board. It'll look again on your schedule.");
+    expect(noNewBody(2, null)).toBe("Refd read 2 matching postings, and they're already on your board. It'll look again on your schedule.");
+    expect(noNewBody(1, tally({ postings: 1, known: 1 }))).toBe("Refd read 1 matching posting, and it's already on your board. It'll look again on your schedule.");
   });
 
   it("says why when postings were left off", () => {
-    expect(noNewBody(3, tally({ postings: 3, dealbreaker: 1, belowFloor: 2 }))).toBe("Lookout read 3 matching postings and added none: 1 hit a dealbreaker, 2 under your pay floor. It'll look again on your schedule.");
+    expect(noNewBody(3, tally({ postings: 3, dealbreaker: 1, belowFloor: 2 }))).toBe("Refd read 3 matching postings and added none: 1 hit a dealbreaker, 2 under your pay floor. It'll look again on your schedule.");
   });
 
   it("lists nothing for empty counts", () => {
@@ -65,7 +65,7 @@ describe("board results skipped before reading don't hide cuts (#1138)", () => {
     expect(doneStep(t)).toBe("No new finds this time: 3 already on your board, 2 hit a dealbreaker");
   });
   it("noNewBody names the dealbreakers", () => {
-    expect(noNewBody(2, t)).toBe("Lookout read 2 matching postings and added none: 3 already on your board, 2 hit a dealbreaker. It'll look again on your schedule.");
+    expect(noNewBody(2, t)).toBe("Refd read 2 matching postings and added none: 3 already on your board, 2 hit a dealbreaker. It'll look again on your schedule.");
   });
   it("all known with nothing cut keeps the short line", () => {
     expect(doneStep(tally({ postings: 2, known: 5 }))).toBe("No new finds this time. Everything matching is already on your board");
@@ -80,12 +80,12 @@ describe("postings that couldn't be scored (#1456)", () => {
   });
   it("noNewBody names them", () => {
     expect(noNewBody(2, tally({ postings: 2, known: 2, unscored: 1 }))).toBe(
-      "Lookout read 2 matching postings and added none: 2 already on your board, 1 couldn't be scored this time. It'll look again on your schedule.",
+      "Refd read 2 matching postings and added none: 2 already on your board, 1 couldn't be scored this time. It'll look again on your schedule.",
     );
-    expect(noNewBody(0, tally({ unscored: 5 }))).toBe("Lookout couldn't score 5 postings this time. It'll read them again on your schedule.");
-    expect(noNewBody(0, tally({ known: 1, unscored: 1 }))).toBe("Lookout couldn't score 1 posting this time, and 1 is already on your board. It'll read it again on your schedule.");
+    expect(noNewBody(0, tally({ unscored: 5 }))).toBe("Refd couldn't score 5 postings this time. It'll read them again on your schedule.");
+    expect(noNewBody(0, tally({ known: 1, unscored: 1 }))).toBe("Refd couldn't score 1 posting this time, and 1 is already on your board. It'll read it again on your schedule.");
     // One posting is "it", not "them" (#1982).
-    expect(noNewBody(0, tally({ unscored: 1 }))).toBe("Lookout couldn't score 1 posting this time. It'll read it again on your schedule.");
+    expect(noNewBody(0, tally({ unscored: 1 }))).toBe("Refd couldn't score 1 posting this time. It'll read it again on your schedule.");
   });
   it("a tally from before #1456 reads as before", () => {
     expect(doneStep(tally({ postings: 2, known: 2 }))).toBe("No new finds this time. Everything matching is already on your board");
@@ -154,5 +154,14 @@ describe("linkFailure (walkthrough 12-17)", () => {
   it("passes other errors through", () => {
     expect(linkFailure("That address isn't allowed")).toBe("That address isn't allowed");
     expect(linkFailure(null)).toBe("Something went wrong.");
+  });
+});
+
+describe("roles in another country (ERI-3562)", () => {
+  it("says they were left off, never that they are on the board", () => {
+    const t = { postings: 3, known: 0, dealbreaker: 0, belowFloor: 0, offLocation: 0, added: 0, otherCountry: 3 };
+    expect(dropLine(t)).toBe("Of the job posts: 3 in another country.");
+    expect(doneStep(t)).toContain("3 in another country");
+    expect(doneStep(t)).not.toContain("already on your board");
   });
 });

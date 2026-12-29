@@ -1,6 +1,8 @@
 # Design decisions
 
-The calls that shaped Lookout, what each one costs, and where it lives in the code. Newest decisions go at the bottom. If a decision changes, edit its entry and say when and why.
+Refd was called Lookout until 0.8.0 (#30); entries written before then keep the old name.
+
+The calls that shaped Refd, what each one costs, and where it lives in the code. Newest decisions go at the bottom. If a decision changes, edit its entry and say when and why.
 
 ## 1. Cheap open models, swappable without a deploy (2026-10-04)
 

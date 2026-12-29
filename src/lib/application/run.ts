@@ -31,6 +31,8 @@ import {
   AnswersDraft,
   ResumeDraft,
   dropKeywordTags,
+  dropPastedKeywords,
+  phoneFromResume,
   answersPrompt,
   askedAs,
   checkAnswer,
@@ -353,7 +355,7 @@ const untailored = (inp: DraftInputs): Drafted => ({
 /** The ATS resume and its keyword report, from the person's master resume, the cleaned posting and their approved keywords. */
 async function draftResume(inp: DraftInputs, usage: Usage, rows: KeywordRow[], layout: ResumeLayout = "summary") {
   const raw = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: resumeSystem(layout), user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
-  const d = { ...raw, resume: dropKeywordTags(raw.resume, finalTerms(rows)) };
+  const d = { ...raw, resume: dropPastedKeywords(dropKeywordTags(raw.resume, finalTerms(rows)), inp.resume, finalTerms(rows)) };
   // The report covers exactly the approved list; the model's own keyword picks don't count here.
   const keywords = keywordReport(inp.resume, d.resume, { ...d, keywords: [] }, undefined, { include: finalTerms(rows), exclude: [] });
   const stray = unapprovedIn(d.resume, inp.resume, rows);
@@ -702,7 +704,8 @@ async function draftAll(id: string, userId: string, opp: typeof schema.opportuni
     // A preferred name they typed once ("Bob") beats the account's first name ("Robert") (#1048).
     const fact = saved && PREFERRED_NAME.test(it.prompt) ? saved : ((it.kind === "field" ? fillField(it.prompt, inp) : null) ?? saved);
     // A middle name or initial with no saved answer goes to the person, never a model guess (#2472).
-    const filled = fact ?? (it.kind === "field" ? middleNameAsk(it.prompt) : null);
+    // A saved phone wins over the resume's (walkthrough 12-22).
+    const filled = fact ?? (it.kind === "field" ? (it.options?.length ? null : phoneFromResume(it.prompt, inp.resume)) ?? middleNameAsk(it.prompt) : null);
     if (filled) out.set(it.id, filled);
     else rest.push({ id: it.id, index, kind: it.kind, prompt: it.prompt, required: it.required, options: it.options, multi: it.fieldType === "multiselect", follows: follows[index] });
   }

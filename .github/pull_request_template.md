@@ -2,7 +2,7 @@ Fixes #
 
 ## What changed
 
-<!-- For the person using Lookout first, then the code. -->
+<!-- For the person using Refd first, then the code. -->
 
 ## How I checked it
 

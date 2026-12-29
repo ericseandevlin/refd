@@ -42,18 +42,18 @@ type Rules = {
   checksBox: (a: string) => boolean;
   answersBox: (a: string) => boolean;
 };
-const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "consentOption", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
+const NAMES = ["norm", "startsWord", "compact", "sameText", "placeOf", "placeName", "pickOptions", "checksBox", "answersBox", "inRange", "degreeOf", "unfinishedDegree", "degreeOption", "sameMeaning", "listedIn", "cityKey", "cityOption", "partOption", "consentOption", "negationOption", "consentSaid", "pickOne", "pickRadio", "pickChecks", "numberAnswer", "numberIn", "dateAnswer"];
 const ext = new Function(`${NAMES.map(grab).join("\n")}\nreturn { numberAnswer, numberIn, dateAnswer, pickOne, pickOptions, pickRadio, pickChecks, checksBox, answersBox, placeOf, placeName };`)() as Rules;
 
 describe("fill.js answer rules match the worker's (#1541)", () => {
   it("reads the same number", () => {
-    for (const t of ["$165,000", "$165k", "165K", "$120-150k", "120 - 150k", "100 to 120k", "$1.5M", "1.2m", "$95.50", "12", "5+ years", "Over a decade", "", "$1,200,000", "150k-180k", "about 2,000 hours", "$120 K", "$120 K - $150 K", "165 thousand", "1.2 million", "5 m", "5 months", "2 Months", "120 TO 150K", "€90.000", "90.000,00 €", "1.250.000", "$2.300K", "150 000 €", "CHF 150'000", "1\u00a0250\u00a0000", "150 000,00 €", "12 3456", "CHF 150’000", "1’250’000", "€ 90.000,-", "90.000,-- EUR", "150 000,- €", "it’s 5 years", "Between 150 and 170k", "150 and 170k", "5 years and 3 months", "1,2 Mio", "1.2 mil", "$1.2MM", "25 lakh", "30L", "25-30 lakh", "1.5 crore", "5 l", "5 mm", "3 miles", "Mid 170s", "Low 200s", "$180s", "high $90s", "late 20s", "1990s", "$120-150,000", "$120 - $150,000", "150 to 180,000", "5 - 10 years", "2 to 3", "5 to 10,000", "Eight years", "twenty-five", "Twenty five years", "five to ten years", "one hundred fifty thousand", "None", "Fifty k", "Two and a half years", "2½ years", "8 1/2 years", "1-1/2 years", "1/2 year", "1/2/2027", "half a year", "a decade", "A dozen years", "half a dozen", "two decades", "half a million", "Dozens of projects", "decades of experience", "3.857", "GPA 3.750", "3.900 / 4.000", "€5.000", "5.000,00", "90.000", "5.000 euros"])
+    for (const t of ["$165,000", "$165k", "165K", "$120-150k", "120 - 150k", "100 to 120k", "$1.5M", "1.2m", "$95.50", "12", "5+ years", "Over a decade", "", "$1,200,000", "150k-180k", "about 2,000 hours", "$120 K", "$120 K - $150 K", "165 thousand", "1.2 million", "5 m", "5 months", "2 Months", "120 TO 150K", "€90.000", "90.000,00 €", "1.250.000", "$2.300K", "150 000 €", "CHF 150'000", "1\u00a0250\u00a0000", "150 000,00 €", "12 3456", "CHF 150’000", "1’250’000", "€ 90.000,-", "90.000,-- EUR", "150 000,- €", "it’s 5 years", "Between 150 and 170k", "150 and 170k", "5 years and 3 months", "1,2 Mio", "1.2 mil", "$1.2MM", "25 lakh", "30L", "25-30 lakh", "1.5 crore", "5 l", "5 mm", "3 miles", "Mid 170s", "Low 200s", "$180s", "high $90s", "late 20s", "1990s", "$120-150,000", "$120 - $150,000", "150 to 180,000", "5 - 10 years", "2 to 3", "5 to 10,000", "Eight years", "twenty-five", "Twenty five years", "five to ten years", "one hundred fifty thousand", "None", "Fifty k", "Two and a half years", "2½ years", "8 1/2 years", "1-1/2 years", "1/2 year", "1/2/2027", "half a year", "a decade", "A dozen years", "half a dozen", "two decades", "half a million", "Half a decade", "Over half a decade", "A decade and a half", "One and a half decades", "1.5 decades", "2½ decades", "A dozen and a half", "1.5 dozen", "half of a dozen", "Dozens of projects", "decades of experience", "3.857", "GPA 3.750", "3.900 / 4.000", "€5.000", "5.000,00", "90.000", "5.000 euros"])
       expect(ext.numberAnswer(t), t).toBe(numberAnswer(t));
   });
 
   it("reads the same number in the unit the question asks (#2311)", () => {
-    const prompts = ["How many years of experience do you have with Figma?", "Months of experience", "Notice period (weeks)", "Notice period (days)", "Expected salary per month", "How many hours per week can you work?", ""];
-    for (const t of ["18 months", "6 mos", "2 years", "3 weeks", "1 year", "$12,500 a month", "40 hours a week", "150k per year", "5 years and 3 months", "Eight months", "A year and a half", "About a year", "Less than a year", "8 years, 6 months", "one year and six months", "8 yrs 6 mos", "half a year", "$5,000 a month", "a month and a half", "Since 2016", "Since March 2019", "Started in 2016", "10 years (since 2016)", "2016", "From 2016 to 2020", "from 2016 until 2019", "Started in 2016, left in 2019", "From March 2016 to September 2019", "From 2016-2020", "From 2020 to 2016", "Since 2016, with a 2 year break", "Less than 1 year", "less than one year", "Under 1 month", "5 years, less than 1 year in management", "Immediately", "ASAP", "None", "No notice", "Not immediately"])
+    const prompts = ["How many years of experience do you have with Figma?", "Months of experience", "Notice period (weeks)", "Notice period (days)", "Expected salary per month", "How many hours per week can you work?", "Maximum commute (minutes)", "Commute time (hours)", ""];
+    for (const t of ["18 months", "6 mos", "2 years", "3 weeks", "1 year", "$12,500 a month", "40 hours a week", "150k per year", "5 years and 3 months", "Eight months", "A year and a half", "About a year", "Less than a year", "8 years, 6 months", "one year and six months", "8 yrs 6 mos", "half a year", "$5,000 a month", "a month and a half", "Since 2016", "Since March 2019", "Started in 2016", "10 years (since 2016)", "2016", "From 2016 to 2020", "from 2016 until 2019", "Started in 2016, left in 2019", "From March 2016 to September 2019", "From 2016-2020", "From 2020 to 2016", "Since 2016, with a 2 year break", "2016 - present", "Jan 2016 to today", "2016–Present", "8 years (2016-present)", "Less than 1 year", "less than one year", "Under 1 month", "5 years, less than 1 year in management", "Immediately", "ASAP", "None", "No notice", "Not immediately", "No experience", "None yet", "I don't have any", "Never", "1 hour", "1.5 hours", "An hour", "Half an hour", "an hour and a half", "1 hour 30 minutes", "1 hr, 15 mins", "90 minutes", "45 min", "$30 an hour", "65 words per minute"])
       for (const p of prompts) expect(ext.numberIn(t, p), `${t} | ${p}`).toBe(numberIn(t, p));
   });
 
@@ -196,6 +196,8 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
       ["Under a year", "A year or two", "2+ years"],
       ["Less than an hour", "1-2 hours"],
       ["High school", "Associate's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate"],
+      ["Bachelor's Degree", "Master's Degree", "Doctorate (PhD, EdD)", "Professional Degree (JD, MD)", "Other"],
+      ["Bachelor's", "Professional degree (e.g. J.D., M.D., DDS)", "Maryland (MD)"],
       ["Bachelors", "Masters", "No degree", "Degree"],
       ["High School or equivalent", "Associate Degree", "Bachelor's Degree", "Post-secondary certificate"],
       ["High School Diploma / GED", "Associate's", "Bachelor's"],
@@ -207,6 +209,13 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
       ["MA", "MS", "NY"],
       ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"],
       ["Some college", "Two-year college degree", "Four-year college degree", "Graduate degree"],
+      ["Less than high school", "High school or equivalent", "Some college", "Bachelor's degree", "Master's degree"],
+      ["Secondary School", "Undergraduate", "Postgraduate", "PhD"],
+      ["Grade 12", "Undergraduate degree", "Master's or above"],
+      ["Bachelor's Degree", "Master's Degree", "Postgraduate certificate"],
+      ["I will require sponsorship", "I will not require sponsorship"],
+      ["Require sponsorship", "Do not require sponsorship", "Prefer not to say"],
+      ["I'm authorized to work in the US.", "I'm not authorized to work in the US."],
       ["0-2 years", "2-4 years", "4 years or more"],
       ["1 week", "2 weeks", "1 month"],
       ["7 days", "14 days", "30 days"],
@@ -255,7 +264,7 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
       ["London, England, United Kingdom", "London, Ontario, Canada", "London, Kentucky, United States"],
       ["No, I will not require sponsorship", "No, but I will in the future", "Yes"],
     ];
-    const answers = ["USA", "US", "U.S.", "us", "United States of America", "UK", "United Kingdom", "NY", "New York", "IN", "in", "Washington, D.C.", "No", "None", "Yes", "Full time", "Onsite", "Yes - I am authorized", "Yes—I am authorized", "I don't wish to answer", "yes", "Bachelors", "Masters", "Referral", "LinkedIn profile", "Something else", "12 years", "12", "15", "1 - 2 years", "3–5 years", "7", "7 years", "0.5", "10", "11 years of experience", "2 weeks", "2 months", "7+ years", "$150,000", "150000", "$160k", "$160,000 per year", "USD 95,000", "$60/hour", "$60", "1", "$80,000", "3", "£80,000", "80000 GBP", "€75.000", "75.000,00 €", "EUR 75,000", "C$110,000", "130000 CAD", "US$120,000", "1.5", "Less than 1 year", "<1 year", "More than 10 years", "10+ years", "3 to 5 years", "6 to 10 years", "1 year or less", "50%", "50 %", "50 percent", "25%", "0%", "60%", "15+ years", "12-15 years", "At least 12 years", "1-2 years", "about 4 years", "~4 years", "Approx. 7 years", "4 years approx.", "7 years or so", "About $150,000", "nearly 5 years", "Two years", "twenty-five", "One", "No one", "6 months", "18 months", "24 months", "26 weeks", "180 days", "Less than a year", "A year", "$150,000 a year", "an hour", "Bachelor's degree", "Master's Degree", "Degree", "PhD", "Ph.D.", "Doctorate", "MBA", "PhD candidate", "Master's", "No degree", "Associate's degree", "4-year degree", "2 year degree", "Associate of Arts", "AA", "High school diploma", "GED", "Secondary school", "Some high school", "Post-secondary", "14 days", "10 days", "30 days", "60 days", "45 days", "1 month", "1 week", "3 weeks", "London", "London, Ontario", "No, I will not", "ON", "Ontario", "Québec", "Immediately", "ASAP", "A.S.A.P.", "As soon as possible", "Right away", "Now", "Remote", "On-site", "In office", "Hybrid", "LinkedIn", "Indeed", "Glassdoor", "Twitter", "Other", "etc.", "Prefer not to say", "I’d rather not say", "Decline", "Prefer not to relocate", ""];
+    const answers = ["USA", "US", "U.S.", "us", "United States of America", "UK", "United Kingdom", "NY", "New York", "IN", "in", "Washington, D.C.", "No", "None", "Yes", "Full time", "Onsite", "Yes - I am authorized", "Yes—I am authorized", "I don't wish to answer", "yes", "Bachelors", "Masters", "Referral", "LinkedIn profile", "Something else", "12 years", "12", "15", "1 - 2 years", "3–5 years", "7", "7 years", "0.5", "10", "11 years of experience", "2 weeks", "2 months", "7+ years", "$150,000", "150000", "$160k", "$160,000 per year", "USD 95,000", "$60/hour", "$60", "1", "$80,000", "3", "£80,000", "80000 GBP", "€75.000", "75.000,00 €", "EUR 75,000", "C$110,000", "130000 CAD", "US$120,000", "1.5", "Less than 1 year", "<1 year", "More than 10 years", "10+ years", "3 to 5 years", "6 to 10 years", "1 year or less", "50%", "50 %", "50 percent", "25%", "0%", "60%", "15+ years", "12-15 years", "At least 12 years", "1-2 years", "about 4 years", "~4 years", "Approx. 7 years", "4 years approx.", "7 years or so", "About $150,000", "nearly 5 years", "Two years", "twenty-five", "One", "No one", "6 months", "18 months", "24 months", "26 weeks", "180 days", "Less than a year", "A year", "$150,000 a year", "an hour", "Bachelor's degree", "Master's Degree", "Degree", "PhD", "Ph.D.", "Doctorate", "MBA", "PhD candidate", "Master's", "No degree", "Associate's degree", "4-year degree", "2 year degree", "Associate of Arts", "AA", "High school diploma", "GED", "Secondary school", "Some high school", "Post-secondary", "14 days", "10 days", "30 days", "60 days", "45 days", "1 month", "1 week", "3 weeks", "London", "London, Ontario", "No, I will not", "ON", "Ontario", "Québec", "Immediately", "ASAP", "A.S.A.P.", "As soon as possible", "Right away", "Now", "Remote", "On-site", "In office", "Hybrid", "LinkedIn", "Indeed", "Glassdoor", "Twitter", "Other", "etc.", "Prefer not to say", "I’d rather not say", "Decline", "Prefer not to relocate", "I agree", "I accept", "Agreed", "I do not agree", "Yes, I agree", "No, I do not consent", "No, I agree", "Bachelor's degree (incomplete)", "Bachelor's degree, expected May 2027", "Master's (unfinished)", "Master's degree - not completed", "Some college, no degree", "JD", "MD", "J.D.", "M.D.", "Juris Doctor", "Doctor of Medicine", ""];
     it.each(lists.map((labels) => [labels.join("|"), labels] as const))("in %s", (_, labels) => {
       for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
     });
@@ -294,6 +303,36 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
   it("picks the same option for intern, temp and perm short or long (#2745)", () => {
     const lists = [["Intern", "Full-time"], ["Full-time", "Internship"], ["Temp", "Permanent"], ["Permanent", "Temporary"], ["Temp", "Perm"], ["Permanent resident", "Citizen"], ["Temp-to-perm", "Full-time"], ["Temp", "Temp work", "Full-time"]];
     const answers = ["Internship", "Intern", "Temporary", "Temp", "Permanent", "Perm", "Permanent position", "Full-time", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("picks the same option for no travel in other words (#3082)", () => {
+    const lists = [["None", "Up to 25%", "Up to 50%", "Over 50%"], ["0%", "1-25%", "26-50%", "51-75%", "76-100%"], ["None (0%)", "Up to 25%"], ["None", "0%", "Up to 25%"], ["None of the above", "Other"]];
+    const answers = ["0%", "None", "No travel", "Not willing to travel", "Zero", "0 percent", "I cannot travel", "25%", "20%", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("reads the same short yes or no in other words (#3083)", () => {
+    const lists = [["Yes", "No"], ["Y", "N"], ["True", "False"], ["I will relocate", "I will not relocate"], ["I am authorized", "I am not authorized"], ["Yes, I am willing", "No"], ["Remote", "Hybrid"]];
+    const answers = ["I do", "I will", "I am", "Of course", "Absolutely", "Yep", "Correct", "Yes, I do", "I don't", "I won't", "I'm not", "Definitely not", "Absolutely not", "Not at all", "Nope", "No, I don't", "Yes, I don't", "I am not", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("reads the same 'Not at this time', 'Never' and 'Sure' (#3087)", () => {
+    const lists = [["Yes", "No"], ["Y", "N"], ["True", "False"], ["Yes", "Not at this time", "No"], ["Not yet, but within a year", "No"], ["I will require sponsorship", "I will not require sponsorship"]];
+    const answers = ["Sure", "Affirmative", "Not at this time", "Not currently", "Not yet", "Never", "Not now or in the future", "No, never", "Yes, never", "Not sure", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("picks the same state or country from a written-out location (#3088)", () => {
+    const lists = [["Alabama", "New York", "Texas", "Washington", "District of Columbia"], ["AL", "NY", "TX", "WA", "DC"], ["United States", "Canada", "United Kingdom", "Germany"], ["Austin", "Dallas", "Remote"], ["Ontario", "Quebec", "Canada"], ["Yes", "No"]];
+    const answers = ["Austin, TX", "Austin, Texas, USA", "Brooklyn, New York", "Seattle, WA 98101", "Washington, DC", "Toronto, ON, Canada", "Toronto, ON M5V 2T6, Canada", "Ontario, Canada", "London, UK", "Yes, of course", "Austin", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("picks the same shift written as a word or a number (#3075)", () => {
+    const lists = [["1st shift", "2nd shift", "3rd shift"], ["First Shift", "Second Shift", "Third Shift"], ["Shift 1", "Shift 2", "Shift 3"], ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)"], ["2nd shift", "Second shift (3pm - 11pm)"], ["2nd choice", "3rd choice"], ["Day", "Night", "Any"]];
+    const answers = ["Second shift", "Third shift", "First", "2nd", "Shift two", "third shift", "Swing shift", "Any", ""];
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 
@@ -355,6 +394,12 @@ describe("fill.js answer rules match the worker's (#1541)", () => {
   it("picks the same dropdown option for a named degree (#2682)", () => {
     const lists = [["Bachelor's Degree", "Master's Degree", "Doctorate"], ["BS/BA", "MS/MA", "PhD"], ["Bachelor's", "MBA", "Master's", "PhD"], ["Bachelor's", "MFA", "PhD"], ["MA", "MS", "NY"]];
     const answers = ["MBA", "MFA", "M.F.A.", "BFA", "B.Eng.", "MEng", "MPH", "EdD", "JD", "MD", "MBA candidate", "BFA and MFA", "Master's degree", "March", ""];
+    for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
+  });
+
+  it("picks the same dropdown option for a doctorate in words (#2987)", () => {
+    const lists = [["High School", "Bachelor's Degree", "Master's Degree", "Doctorate"], ["Bachelor's Degree", "Master's Degree", "Doctor of Philosophy"], ["Bachelor's", "Master's", "Doctor of Medicine", "Juris Doctor"]];
+    const answers = ["Doctor of Philosophy", "Doctor of Philosophy in HCI", "PhD", "Doctor of Education", "Doctor of Business Administration", "Doctor of Medicine", "Juris Doctor", "Doctor of Philosophy candidate", ""];
     for (const labels of lists) for (const a of answers) expect(ext.pickOne(a, labels), `${a} in ${labels.join("|")}`).toBe(pickOne(a, labels));
   });
 

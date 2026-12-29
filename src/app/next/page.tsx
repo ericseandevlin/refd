@@ -29,7 +29,7 @@ export default function NextPage() {
         <Link href="/" className="wordmark" style={{ fontSize: font["3xl"], color: color.ink, textDecoration: "none" }}>{BRAND.name}</Link>
         <div style={{ fontSize: font.sm, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: color.brick, marginTop: 48 }}>What&apos;s next</div>
         <h1 style={{ fontFamily: "var(--wordmark)", fontSize: "clamp(38px, 5.4vw, 64px)", lineHeight: 1, letterSpacing: "-0.03em", margin: "12px 0 0", maxWidth: "13em" }}>
-          The same lookout, pointed at more things.
+          The same agent, pointed at more things.
         </h1>
         <p style={{ fontSize: font.xl, lineHeight: 1.55, color: "#4A4339", maxWidth: "36em", marginTop: 18 }}>
           Jobs came first because a friend needed one. Underneath, {BRAND.name} is a search that reads, scores and explains. Here&apos;s where it goes next. Some of it

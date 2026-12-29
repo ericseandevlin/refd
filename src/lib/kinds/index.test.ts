@@ -85,7 +85,7 @@ describe("answeredCount", () => {
     expect(answeredCount(job, { floor: "$120k", target: "$160k" })).toBe(1);
   });
 
-  it("doesn't count pay Lookout can't read, like \"abc\" or \"-5\" (#1662)", () => {
+  it("doesn't count pay Refd can't read, like \"abc\" or \"-5\" (#1662)", () => {
     expect(answeredCount(job, { floor: "abc" })).toBe(0);
     expect(answeredCount(job, { floor: "-5" })).toBe(0);
     expect(answeredCount(job, { floor: "abc", target: "160k" })).toBe(1);

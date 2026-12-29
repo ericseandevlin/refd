@@ -1,24 +1,24 @@
 ---
-title: Search, filter and sort
+title: Filter and sort
 section: app
 group: Finds
 order: 5
 description: Find a role on your board by name, show only strong matches, and sort by any column.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 The bar above the table narrows the board down. The board starts sorted by **Match**, strongest first.
 
 ## What you can do
 
-- **Search.** Type in **Search company, role, notes...** It matches the company, role, location and your notes.
+- **Filter by words.** Type in **Filter these jobs**. The table narrows as you type, by company, role, location and your notes. It only looks at roles already on your board. To look for new ones, press **Find new jobs** at the top of the page.
 - **Filter by score.** **Match · Any** opens **Any match**, **5 only**, **4 and up** and **3 and up**, each with a count.
 - **Only roles with pay posted.** Turn on the small switch in the **Comp** header.
 - **Sort.** Click any column header: **Match**, **Company**, **Role**, **Comp**, **Posted**, **Stage** or **Location**. Click it again to flip the order.
 
 ## On a phone
 
-Press **Filter & sort**. A sheet opens with:
+**Filter these jobs** is above the cards. For the rest, press **Filter & sort**. A sheet opens with:
 
 - **Match**: Any, 5, 4+ or 3+
 - **Only roles with comp posted**

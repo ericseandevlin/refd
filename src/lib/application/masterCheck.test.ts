@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { finishMaster, masterForDrafts, roleSwaps, unplacedLines } from "./masterCheck";
+import { finishMaster, layoutNote, masterForDrafts, roleSwaps, unplacedLines } from "./masterCheck";
 import { parseDraft } from "./resumeLayout";
 
 // The Oct 18 layout: a two-column PDF where each job's bullets come out BEFORE its title line.
@@ -186,5 +186,14 @@ describe("drafting from the confirmed master", () => {
     const draft =
       "## Experience\n### Lead Product Designer, Acme Inc | 2022 – Present\n- Led the checkout redesign that lifted conversion by twelve percent\n- Ran weekly design critiques for the payments squad team\n### Product Designer, Acme | 2019 – 2022\n- Built the mobile onboarding flow used by two million members";
     expect(roleSwaps(promoted, draft)).toEqual([]);
+  });
+});
+
+describe("layoutNote (ERI-3462)", () => {
+  it("drops a note that only says how the page was laid out", () => {
+    for (const n of ["I placed the two Carolina Surgical Systems titles under one company heading.", "I used 'Senior Accountant' as the headline because the resume has no title line of its own; swap in whatever you prefer.", "I gave the Piedmont title the same span as the company."]) expect(layoutNote(n)).toBe(true);
+  });
+  it("keeps a real warning", () => {
+    for (const n of ["I left The Harbor Company undated; the 01/2016 to 04/2016 dates could belong to it or to your Film Academy course.", "I took the promotion to Director from LinkedIn.", "I placed this bullet under Acme, but it might belong to Beta.", "The dates for Acme and Beta overlap."]) expect(layoutNote(n)).toBe(false);
   });
 });

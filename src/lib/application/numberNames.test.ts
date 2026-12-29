@@ -39,6 +39,18 @@ describe("blankNamedNumbers", () => {
     expect(digits("SOC 2 in 3 months")).toEqual(["3"]);
   });
 
+  it("blanks 2FA, 1Password, 401(k), S/4HANA, PCI DSS, GPT, H.264 and iPhone names (#3001)", () => {
+    for (const s of ["Rolled out 2FA for all staff", "Moved secrets to 1Password", "Ran the 401(k) enrollment flow", "Built the 403(b) plan page", "Managed the SAP S/4HANA rollout", "Implemented PCI DSS 4.0", "Got PCI-DSS v3.2.1 sign-off", "Moved to GPT-4 and GPT-4o", "Tested GPT-3.5", "Built H.264 encoders", "Added H.265 playback", "Built the iPhone 15 launch page", "Shipped the iPhone 14 Pro Max page"]) {
+      expect(digits(s), s).toEqual([]);
+    }
+  });
+
+  it("keeps scale after those names (#3001)", () => {
+    expect(digits("2FA adoption up 40%")).toEqual(["40"]);
+    expect(digits("401(k) sign-ups grew 3x")).toEqual(["3"]);
+    expect(digits("Sold 2 iPhone cases")).toEqual(["2"]);
+  });
+
   it("does not blank a SOC number outside 1 to 3", () => {
     expect(digits("Ran SOC 4 shifts")).toEqual(["4"]);
   });
@@ -47,6 +59,18 @@ describe("blankNamedNumbers", () => {
     for (const s of ["Took it 0-to-1", "Built the product 0→1", "Zero to one launch", "Ran 24/7 support", "Kept it up 24x7", "On call 24/7/365", "Ran 360-degree reviews", "Ran 360 feedback", "A 360° view of the customer"]) {
       expect(digits(s), s).toEqual([]);
     }
+  });
+
+  it("blanks 1st-party, 3rd-party, Fortune 500, 9-to-5 and Title 1 (#3002)", () => {
+    for (const s of ["Built 3rd-party integrations", "Owned 1st-party data pipelines", "Ran 3rd party audits", "Handled Fortune 500 clients", "Sold to the Fortune 100", "Left a 9-to-5 job", "Supported Title 1 schools"]) {
+      expect(digits(s), s).toEqual([]);
+    }
+  });
+
+  it("keeps a rank, a count and scale near those phrases (#3002)", () => {
+    expect(digits("Ranked 1st of 40")).toEqual(["1", "40"]);
+    expect(digits("Signed 500 clients")).toEqual(["500"]);
+    expect(digits("Fortune 500 revenue up 20%")).toEqual(["20"]);
   });
 
   it("keeps a real figure written like a stock phrase", () => {

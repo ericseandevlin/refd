@@ -224,6 +224,23 @@ describe("keepPresent (walkthrough 12-08)", () => {
     expect(keepPresent("### Acme | NYC | 2021 - present", "### Acme | NYC | 2021-2026", dec)).toBe("### Acme | NYC | 2021-present");
   });
 
+  it("puts present back after a tight hyphen before a month/year end (#2951)", () => {
+    const dec = new Date("2026-12-08T12:00:00Z");
+    const m = "### Acme | NYC | 03/2021 – Present";
+    expect(keepPresent(m, "### Acme | NYC | 03/2021-12/2026", dec)).toBe("### Acme | NYC | 03/2021-Present");
+    expect(keepPresent(m, "### Acme | NYC | 3/2021-12/2026", dec)).toBe("### Acme | NYC | 3/2021-Present");
+    expect(keepPresent(m, "### Acme | NYC | 03/2021-11/2026", dec)).toBe("### Acme | NYC | 03/2021-11/2026");
+  });
+
+  it("puts present back when the dates use short years (#3022)", () => {
+    const dec = new Date("2026-12-08T12:00:00Z");
+    expect(keepPresent("### Acme | NYC | Jan '21 - Present", "### Acme | NYC | Jan '21 - Dec '26", dec)).toBe("### Acme | NYC | Jan '21 - Present");
+    expect(keepPresent("### Acme | NYC | Jan ’21 – Present", "### Acme | NYC | Jan ’21 – Dec ’26", dec)).toBe("### Acme | NYC | Jan ’21 – Present");
+    expect(keepPresent("### Acme | NYC | Jan '21 - Present", "### Acme | NYC | Jan 2021 - Dec 2026", dec)).toBe("### Acme | NYC | Jan 2021 - Present");
+    expect(keepPresent("### Acme | NYC | Jan 2021 - Present", "### Acme | NYC | Jan '21 - Dec '26", dec)).toBe("### Acme | NYC | Jan '21 - Present");
+    expect(keepPresent("### Acme | NYC | Jan '21 - Present", "### Acme | NYC | Jan '21 - Nov '26", dec)).toBe("### Acme | NYC | Jan '21 - Nov '26");
+  });
+
   it("puts present back when the draft writes the dates with a word between them (#2263)", () => {
     expect(keepPresent(master, "#### Senior Litigation Paralegal | 2021 to Dec 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 to present");
     expect(keepPresent(master, "#### Senior Litigation Paralegal | 2021 through December 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 through present");
@@ -263,3 +280,26 @@ describe("keepPresent (walkthrough 12-08)", () => {
     expect(keepPresent(closed, "#### Senior Litigation Paralegal | 2021 – Nov 2026", now)).toBe("#### Senior Litigation Paralegal | 2021 – Nov 2026");
   });
 });
+
+describe("keepPresent reads a month and short year with a slash (#3029)", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  const line = (d: string) => `### Acme | NYC | ${d}`;
+  it.each([
+    ["01/21 - Present", "01/21 - 12/26", "01/21 - Present"],
+    ["01/21 - Present", "01/2021 - 12/2026", "01/2021 - Present"],
+    ["01/2021 - Present", "01/2021 - 12/26", "01/2021 - Present"],
+    ["1/21 - Present", "1/21 - 12/26", "1/21 - Present"],
+    ["01/21 – Present", "01/21 – Dec 2026", "01/21 – Present"],
+    ["01/21 - Present", "01/21-12/26", "01/21-Present"],
+  ])("%s, drafted %s, is %s", (master, draft, want) => {
+    expect(keepPresent(line(master), line(draft), now)).toBe(line(want));
+  });
+  it.each([
+    // Ended before this month, or a different start: left as drafted.
+    ["01/21 - Present", "01/21 - 11/26"],
+    ["01/21 - Present", "03/21 - 12/26"],
+  ])("%s, drafted %s, stays", (master, draft) => {
+    expect(keepPresent(line(master), line(draft), now)).toBe(line(draft));
+  });
+});
+

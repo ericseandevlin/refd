@@ -154,6 +154,37 @@ describe("career shape from the master resume", () => {
     // A field change: no shared word of work.
     expect(differentField("Senior Designer", "Senior Accountant")).toBe(true);
   });
+
+  it("reads 'Sr.', 'Jr.', 'Snr' and 'Intern' as rank, not shared work (#3007)", () => {
+    expect(differentField("Sr. Product Designer", "Sr. Software Engineer")).toBe(true);
+    expect(differentField("Jr. Designer", "Jr. Accountant")).toBe(true);
+    expect(differentField("Snr Designer", "Snr Engineer")).toBe(true);
+    expect(differentField("Asst. Designer", "Asst. Accountant")).toBe(true);
+    expect(differentField("Intern, Design", "Intern, Finance")).toBe(true);
+    expect(sameKindOfJob("Sr. Product Designer", "Product Designer")).toBe(true);
+    // Only a trailing dot goes: a tool name keeps its own.
+    expect(differentField("Node.js Developer", "Node.js Engineer")).toBe(false);
+  });
+
+  it("reads 'and', 'the' and 'for' as filler, not shared work (#3008)", () => {
+    expect(differentField("Head of Design and Research", "VP of Sales and Marketing")).toBe(true);
+    expect(differentField("Designer for the Web", "Accountant for the Firm")).toBe(true);
+    expect(differentField("Engineer with Data", "Engineer from Data")).toBe(false);
+    expect(sameKindOfJob("Head of Design and Research", "Design Research Lead")).toBe(true);
+  });
+
+  it("reads work mode and schedule in a posting title as how the job is held, not shared work (#3009)", () => {
+    expect(differentField("Product Designer - Remote", "Software Engineer - Remote")).toBe(true);
+    expect(differentField("Senior Product Designer (Hybrid)", "Accountant (Hybrid)")).toBe(true);
+    expect(differentField("Product Designer (Full-time)", "Software Engineer (Full-time)")).toBe(true);
+    expect(differentField("Product Designer (Full Time)", "Software Engineer (Full Time)")).toBe(true);
+    expect(differentField("Designer - Part-time", "Engineer - Part-time")).toBe(true);
+    expect(differentField("Designer (Temporary)", "Engineer (Temporary)")).toBe(true);
+    expect(differentField("Senior Designer - Onsite", "Accountant - On-site")).toBe(true);
+    expect(sameKindOfJob("Product Designer", "Senior Product Designer - Remote")).toBe(true);
+    // A word that is the work stays: an office manager's office is the job.
+    expect(differentField("Office Manager", "Office Coordinator")).toBe(false);
+  });
 });
 
 describe("the Career Highlights suggestion (#1326)", () => {

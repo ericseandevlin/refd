@@ -1,5 +1,5 @@
 <svg viewBox="0 0 842 324" width="1263" height="486" role="img" aria-labelledby="t d" xmlns="http://www.w3.org/2000/svg">
-<title id="t">How a Lookout search works</title><desc id="d">A person answers five questions and adds materials. Lookout writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and the rules, and puts the matches on the Finds board.</desc>
+<title id="t">How a Refd search works</title><desc id="d">A person answers five questions and adds materials. Refd writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and the rules, and puts the matches on the Finds board.</desc>
 <defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="0.8" fill="#1d252d" fill-opacity=".10"/></pattern><marker id="ar" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#354a5f"/></marker><marker id="ara" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#006ac0"/></marker></defs>
 <rect width="842" height="324" fill="#a5ddff"/><rect width="842" height="324" fill="url(#dots)" opacity=".55"/>
 <rect x="110" y="40" width="732" height="80" fill="#1d252d" fill-opacity=".03"/>

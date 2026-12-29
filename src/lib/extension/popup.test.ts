@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 /**
  * The Firefox extension's popup (#593): extension/firefox/popup.js run on its own popup.html in jsdom.
- * It finds this tab's application in Lookout, picks the frame that holds the form, fills it and reports
+ * It finds this tab's application in Refd, picks the frame that holds the form, fills it and reports
  * what filled. Only the extension API and fetch are stubbed.
  */
 const DIR = path.resolve(__dirname, "../../../extension/firefox");
@@ -120,13 +120,13 @@ describe("extension popup (#593)", () => {
     expect(init.headers.authorization).toBe("Bearer lkx_test");
   });
 
-  it("says so when Lookout has no approved application for the page", async () => {
+  it("says so when Refd has no approved application for the page", async () => {
     const p = await popup();
-    expect(p.status()).toMatch(/^No approved Lookout application for this page/);
+    expect(p.status()).toMatch(/^No approved Refd application for this page/);
     expect(p.rows()).toEqual([]);
   });
 
-  it("shows Lookout's error when the lookup fails", async () => {
+  it("shows Refd's error when the lookup fails", async () => {
     const p = await popup({ routes: { match: { status: 401, body: { error: "That extension token was revoked." } } } });
     expect(p.status()).toBe("That extension token was revoked.");
   });
@@ -192,12 +192,12 @@ describe("extension popup (#593)", () => {
   it("stops when site access is refused or the packet can't load", async () => {
     const refused = await popup({ matches: [job], probe: { 0: 3 }, granted: false });
     await refused.click(refused.button());
-    expect(refused.status()).toBe("Lookout Autofill needs access to job sites to fill the form.");
+    expect(refused.status()).toBe("Refd Autofill needs access to job sites to fill the form.");
     expect(refused.fetch).toHaveBeenCalledTimes(1);
 
-    const gone = await popup({ matches: [job], probe: { 0: 3 }, routes: { packet: { status: 404, body: { error: "Approve it in Lookout first." } } } });
+    const gone = await popup({ matches: [job], probe: { 0: 3 }, routes: { packet: { status: 404, body: { error: "Approve it in Refd first." } } } });
     await gone.click(gone.button());
-    expect(gone.status()).toBe("Approve it in Lookout first.");
+    expect(gone.status()).toBe("Approve it in Refd first.");
     expect(gone.browser.scripting.executeScript).not.toHaveBeenCalled();
   });
 
@@ -206,7 +206,7 @@ describe("extension popup (#593)", () => {
     await p.click(p.button());
     await p.click(p.$("done"));
     expect(p.runtimeMessages.at(-1)).toEqual({ type: "lookout-mark", tabId: 7 });
-    expect(p.status()).toBe("Marked as submitted in Lookout.");
+    expect(p.status()).toBe("Marked as submitted in Refd.");
     expect((p.$("done") as HTMLButtonElement).disabled).toBe(true);
 
     const q = await popup({ matches: [job], probe: { 0: 3 }, mark: { ok: false, error: "Fill an application in this tab first." } });
@@ -218,7 +218,7 @@ describe("extension popup (#593)", () => {
     const r = await popup({ matches: [job], probe: { 0: 3 }, mark: null });
     await r.click(r.button());
     await r.click(r.$("done"));
-    expect(r.status()).toBe("Couldn't reach Lookout.");
+    expect(r.status()).toBe("Couldn't reach Refd.");
   });
 
   it("saves Settings, trims the token, and looks the page up again", async () => {

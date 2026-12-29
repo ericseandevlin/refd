@@ -1,6 +1,6 @@
 # Run it yourself in 5 minutes
 
-Lookout runs on your own machine with Docker and your own AI key. Your profile, resume and finds stay in your Postgres. The only things that leave are search queries (through the bundled SearXNG) and model calls to the provider you pick.
+Refd runs on your own machine with Docker and your own AI key. Your profile, resume and finds stay in your Postgres. The only things that leave are search queries (through the bundled SearXNG) and model calls to the provider you pick.
 
 You need Docker with Compose v2, about 2 GB of free memory for the first build, and an API key for a model (or Ollama running locally).
 
@@ -56,7 +56,7 @@ Links work once. The one in the log expires after 15 minutes, a minted one after
 
 ## 5. First search
 
-Answer the five questions on **Profile**, add your resume if you have one, then press **Search now** on **Finds**. The dark panel shows each step; the report after it says where posts dropped out and what to change.
+Answer the five questions on **Profile**, add your resume if you have one, then press **Find new jobs** on **Finds**. The dark panel shows each step; the report after it says where posts dropped out and what to change.
 
 ## Day to day
 

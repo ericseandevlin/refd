@@ -326,8 +326,25 @@ const YES_WORD = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept
 const NO_WORD = /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/;
 // A long consent option: "I consent to Deliveroo retaining my CV", "I do not agree to the terms" (#2650), and "I have read
 // and agree", "I have read and understood the privacy policy" (#2709).
+// A short yes or no in other words, read only from an answer (#3083): "I do", "I will", "Of course" are yes; "I don't", "I won't",
+// "Definitely not" are no. "Sure" is yes, and "Not at this time", "Not currently", "Never" and "Not yet" are no (#3087). Never matched against options, so the consent and negation rules stay as they were.
+const SAID_YES = /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct|sure|affirmative)[.!]?$/;
+const SAID_NO = /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah|never|not (?:yet|now|currently|presently|right now|at (?:this time|the moment|present|the present time))|not (?:now|currently|at this time)?,? (?:or|nor) in the future)[.!]?$/;
 const LONG_YES = /^(?:i )?(?:(?:have )?read,? and )?(?:agree|accept|consent|acknowledge|understand|understood)\b/;
 const LONG_NO = /^(?:i )?(?:(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|disagree|decline)\b/;
+
+/**
+ * The Yes or No a saved consent answer means, or null (#3032): "I agree", "Accepted" and "Yes, I agree" are yes, "I do not
+ * consent" and "No, I decline" are no. "I do", "I will" and "Of course" are yes, "I don't" and "Definitely not" no (#3083). A form with "I agree / I do not agree" saves "I agree", and the next form asks it with
+ * Yes and No. "No, I agree" says both and is neither.
+ */
+export function consentSaid(answer: string): "yes" | "no" | null {
+  const a = normChoice(answer);
+  const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
+  const w = m ? m[2] : a;
+  const side = YES_WORD.test(w) || SAID_YES.test(w) ? "yes" : NO_WORD.test(w) || SAID_NO.test(w) ? "no" : null;
+  return side && (!m || m[1] === side) ? side : null;
+}
 
 /**
  * The one long consent option a "Yes" or "No" means, or -1 (#2650): "Yes" is "I consent to X retaining my CV" beside
@@ -343,6 +360,33 @@ export function consentOption(answer: string, labels: string[]): number {
   if (yes.length !== 1 || no.length !== 1) return -1;
   return a === "yes" ? yes[0] : no[0];
 }
+
+/**
+ * The one statement a "Yes" or "No" means when the options are a statement and its negation, or -1 (#2997): "No" is "I will
+ * not require sponsorship" beside "I will require sponsorship", "Yes" is "I am authorized" beside "I am not authorized".
+ * Only when exactly one such pair is on the list; "Prefer not to say" and the like have no pair and are left alone.
+ */
+export function negationOption(answer: string, labels: string[]): number {
+  const a = normChoice(answer);
+  if (a !== "yes" && a !== "no") return -1;
+  const plain = labels.map((l) =>
+    normChoice(l)
+      .replace(/[.!]+$/, "")
+      .replace(/\b(do|does|is|are|was|were|have|has|would|could|should)n't\b/g, "$1 not")
+      .replace(/\bwon't\b/g, "will not")
+      .replace(/\bcan't\b|\bcannot\b/g, "can not")
+      .replace(/\bi'm\b/g, "i am"),
+  );
+  const nots = (t: string) => (t.match(/\bnot\b/g) ?? []).length;
+  const base = (t: string) => t.replace(/\bnot /, "").replace(/\b(?:do|does) (?=\S)/g, "");
+  const pairs = plain.flatMap((n, j) => (nots(n) === 1 ? plain.flatMap((p, i) => (i !== j && nots(p) === 0 && base(p) === base(n) ? [[i, j]] : [])) : []));
+  if (pairs.length !== 1) return -1;
+  return a === "yes" ? pairs[0][0] : pairs[0][1];
+}
+
+// No travel in any of its words: "0%", "None", "No travel", "Not willing to travel", "None (0%)" (#3082). In SAME_MEANING, and
+// pickOne tries it before the range rule, so "0%" is "None" and never "Up to 25%".
+const NO_TRAVEL = /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/;
 
 // Contract work in any of its words (#2722). In SAME_MEANING, and pickOne keeps a contract answer off "Contract-to-hire" (#2726).
 const CONTRACT = /^(?:contract(?:or)?|freelancer?|independent contractor|(?:contract(?:or)?|freelancer?) ?(?:\/|&| - | or | and ) ?(?:contract(?:or)?|freelancer?)|contract (?:role|position|work|job|basis)|1099(?: contract(?:or)?)?)$/;
@@ -404,6 +448,12 @@ const SAME_MEANING: RegExp[] = [
   /^(?:temp|temporary)(?: (?:role|position|job|work|employment|basis))?$/,
   /^(?:perm|permanent)(?: (?:role|position|job|employment|basis))?$/,
   CONTRACT,
+  NO_TRAVEL,
+  // A shift by its order, as a word or a number: "Second shift" is "2nd shift", "Shift 2" and "2nd Shift (3pm - 11pm)" (#3075).
+  // "Swing" and "graveyard" stay out: which number they are varies by employer.
+  /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
+  /^(?:(?:2nd|second)(?: shift)?|shift (?:2|two))(?: \([^()]*\))?$/,
+  /^(?:(?:3rd|third)(?: shift)?|shift (?:3|three))(?: \([^()]*\))?$/,
 ];
 
 // "Contract-to-hire", "Contract to perm", "Temp-to-perm", "Temporary to permanent": a trial that turns into a job, not contract work (#2726).
@@ -413,7 +463,7 @@ const isContract = (t: string) => CONTRACT.test(normChoice(t).replace(/[.!]/g, "
 /**
  * The one option that says what the answer says in other words, or -1: "Immediately" is "ASAP" or "Available immediately"
  * (#2632), "Remote" is "Fully remote" and "On-site" is "In office" (#2633), "ET" is "Eastern Time" (#2640), "Prefer not to say" is
- * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843), "January" is "Jan" (#2845). Whole
+ * "I don't wish to answer" (#2644), "Referral" is "Employee referral" and "Company website" is "Careers page" (#2683), "US citizen" is "Citizen of the United States" (#2720), "Not applicable" is "N/A" (#2721), "Contract" is "Contractor / Freelance" (#2722), "Temp" is "Temporary" (#2745), "Green card holder" is "U.S. Permanent Resident" (#2843), "January" is "Jan" (#2845), "Second shift" is "2nd shift" (#3075). Whole
  * answer and whole option only, and only one option may say it.
  */
 export function sameMeaning(answer: string, labels: string[]): number {
@@ -460,6 +510,22 @@ export function cityOption(answer: string, labels: string[]): number {
 }
 
 /**
+ * The one option naming a place in a written-out location, or -1 (#3088): "Austin, TX" is "Texas" on a State list,
+ * "Toronto, ON, Canada" is "Canada" on a Country list and "Washington, DC" is "District of Columbia". The last part goes
+ * first, a trailing ZIP or postal code aside; the first part that names exactly one option picks it. fill.js carries the same.
+ */
+export function partOption(answer: string, labels: string[]): number {
+  const parts = answer.split(",").map((p) => p.replace(/\s+(?:\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/, "").trim()).filter(Boolean);
+  if (parts.length < 2) return -1;
+  for (const part of parts.reverse()) {
+    const place = placeOf(part);
+    const hits = place ? labels.flatMap((l, i) => (placeOf(l) === place ? [i] : [])) : [];
+    if (hits.length === 1) return hits[0];
+  }
+  return -1;
+}
+
+/**
  * The one option whose parentheses list the answer as a whole item, or -1: "LinkedIn" is "Job board (LinkedIn, Indeed,
  * etc.)" and "Indeed" is "Online job board (e.g. Indeed, Glassdoor)" (#2634). Two options listing it pick nothing, and a
  * short answer like "Yes", "No" or "Other" never counts. A slash joins items the same way outside brackets, so
@@ -467,8 +533,16 @@ export function cityOption(answer: string, labels: string[]): number {
  * Twitter)" and "Facebook" is "Meta (previously Facebook)" (#2818).
  */
 export function listedIn(answer: string, labels: string[]): number {
+  // JD and MD are degrees under 3 letters, and "Juris Doctor" and "Doctor of Medicine" are them written out: each is the "JD" or
+  // "MD" in "Professional Degree (JD, MD)" (#3039). Any other answer under 3 letters ("US", "No") still matches no item.
+  const pro = (t: string) => {
+    const s = t.replace(/\./g, "").trim();
+    return /^(?:jd|juris doctor(?:ate)?)$/.test(s) ? "jd" : /^(?:md|doctor of medicine)$/.test(s) ? "md" : null;
+  };
   const a = normChoice(answer).replace(/\.$/, "");
-  if (a.length < 3 || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+  const degree = pro(a);
+  if ((a.length < 3 && !degree) || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+  const holds = (xs: string[]) => xs.includes(a) || (!!degree && xs.some((x) => pro(x) === degree));
   const items = (l: string) =>
     [...normChoice(l).matchAll(/\(([^()]*)\)/g)]
       .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like|(?:formerly|previously)(?: known as| called)?|f\.?k\.?a\.?|a\.?k\.?a\.?|also known as)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
@@ -490,7 +564,7 @@ export function listedIn(answer: string, labels: string[]): number {
     const parts = l.replace(/\([^()]*\)/g, " ").split(/\s[‐‑‒–—―-]\s|:\s/);
     return parts.length > 1 ? parts.map((s) => normChoice(s).replace(/\.+$/, "").trim()).filter(Boolean) : [];
   };
-  const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) || marked(l).includes(a) ? [i] : []));
+  const hits = labels.flatMap((l, i) => (holds(items(l)) || holds(sides(l)) || holds(marked(l)) ? [i] : []));
   return hits.length === 1 ? hits[0] : -1;
 }
 
@@ -505,8 +579,9 @@ const DEGREE_LEVELS: [string, RegExp][] = [
   ["master", /^(?:master'?s?|ma|ms|msc)$/],
   ["doctorate", /^(?:doctorate|doctoral|phd|dphil)$/],
 ];
-// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college".
-const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd)\b/;
+// A degree not held yet is not the degree: "PhD candidate", "Master's student", "Some college", "Master's (unfinished)" (#3037). Nor is a level below one:
+// "Less than high school" beside "High school or equivalent" kept a "High school diploma" answer from picking (#2995).
+const DEGREE_UNFINISHED = /\b(?:candidate|student|pursuing|in progress|incomplete|unfinished|uncompleted|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/;
 
 // Named degrees by level, read on the answer side only (#2682): "MBA" picks "Master's Degree" and "BFA" picks "Bachelor's". An
 // option is still read by DEGREE_LEVELS alone, so a "Master's" answer never lands on an "MBA" option. JD and MD stay out:
@@ -517,11 +592,13 @@ const NAMED_DEGREES: [string, RegExp][] = [
   ["doctorate", /^(?:edd|psyd|dba|dnp)$/],
 ];
 
+const DOCTOR_OF: Record<string, string> = { philosophy: "phd", education: "edd", psychology: "psyd", "business administration": "dba", "nursing practice": "dnp" };
+
 /**
  * The one degree level a text names: "PhD" and "Doctorate (PhD)" are doctorate, "BS/BA" is bachelor (#2626), "GED" is high
  * school (#2645). With named set, a named degree counts too: "MBA" is master (#2682).
  */
-export function degreeOf(t: string, named = false): string | null {
+export function degreeOf(t: string, named = false, stages = !named, held = true): string | null {
   // "High school", "Secondary school" and "HS diploma" are one word here; "Post-secondary" is not high school (#2645).
   const s = normChoice(t)
     .replace(/\./g, "")
@@ -529,12 +606,28 @@ export function degreeOf(t: string, named = false): string | null {
     .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool")
     // A 4-year degree is a bachelor's and a 2-year degree an associate's, as Workday lists them (#2776). Only before "degree",
     // "college" or "university", so "4 years" of experience is no degree.
-    .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"));
-  if (DEGREE_UNFINISHED.test(s)) return null;
+    .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"))
+    // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987). Doctor of
+    // Medicine and Juris Doctor stay out, as NAMED_DEGREES leaves MD and JD.
+    .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f: string) => DOCTOR_OF[f]);
+  if (held && DEGREE_UNFINISHED.test(s)) return null;
+  // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate", "Graduate degree" and a bare "Graduate"
+  // are master (#2996). Not on the answer side, so a "Graduate degree" answer still picks nothing.
+  const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
+  return levelOf(staged, named);
+}
+
+function levelOf(s: string, named: boolean): string | null {
   const known = named ? [...DEGREE_LEVELS, ...NAMED_DEGREES] : DEGREE_LEVELS;
   const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
   return levels.size === 1 ? [...levels][0] : null;
 }
+
+/**
+ * An answer that names a degree and says it is not finished: "Bachelor's degree, expected May 2027", "Master's (unfinished)"
+ * (#3037). Such an answer never picks a finished degree's option, whatever rule would.
+ */
+export const unfinishedDegree = (answer: string) => degreeOf(answer, true) === null && degreeOf(answer, true, false, false) !== null;
 
 /**
  * The one option at the answer's degree level, on a list that names two or more levels, or -1. "PhD" is "Doctorate (PhD)",
@@ -549,6 +642,9 @@ export function degreeOption(answer: string, labels: string[]): number {
   if (new Set(levels.filter(Boolean)).size < 2) return -1;
   const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
   if (hits.length === 1) return hits[0];
+  // A level named outright beats one read from a stage: "Master's Degree" over "Postgraduate certificate" (#2996).
+  const plain = hits.filter((i) => degreeOf(labels[i], false, false) === want);
+  if (plain.length === 1 && plain.length < hits.length) return plain[0];
   // Arts or science, from the words or the letters: "Bachelor of Arts", "BA", "M.Sc." (#2815). "Fine arts" is neither.
   const kind = (t: string) => {
     const s = normChoice(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");
@@ -591,6 +687,22 @@ export function pickOne(answer: string, labels: string[]): number {
   const a = norm(answer);
   const exact = labels.findIndex((l) => norm(l) === a);
   if (exact >= 0) return exact;
+  // A saved "I agree" is "Yes" on a Yes/No question, "Yes, I agree" is "I agree" (#3032). Not when an option starts with the
+  // answer as written: "I agree" stays "I agree to the terms".
+  const said = a === "yes" || a === "no" ? null : consentSaid(answer);
+  if (said && !labels.some((l) => startsWord(a, norm(l)))) {
+    const asSaid = pickOne(said, labels);
+    if (asSaid >= 0) return asSaid;
+  }
+  // An unfinished degree picks from the options that name no finished degree, so "Bachelor's degree, expected 2027" is never
+  // "Bachelor's Degree" by its prefix (#3037). Most often that is nothing, and the field is left for them.
+  if (unfinishedDegree(answer)) {
+    const keep = labels.flatMap((l, i) => (degreeOf(l) ? [] : [i]));
+    if (keep.length < labels.length) {
+      const i = pickOne(answer, keep.map((k) => labels[k]));
+      return i < 0 ? -1 : keep[i];
+    }
+  }
   // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
   // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
   // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).
@@ -599,10 +711,16 @@ export function pickOne(answer: string, labels: string[]): number {
   // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650), but not over "Yes, I am willing" (#2881).
   const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
   if (consent >= 0) return consent;
+  // "No" on "I will not require sponsorship" beside "I will require sponsorship" (#2997), not over "No, I will not" (#2881).
+  const negated = labels.some((l) => startsWord(a, norm(l))) ? -1 : negationOption(answer, labels);
+  if (negated >= 0) return negated;
   // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
   const place = placeOf(answer);
   const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;
   if (named >= 0) return named;
+  // "0%" is "None", not inside "Up to 25%", and "No travel" is "0%" (#3082).
+  const zero = NO_TRAVEL.test(normChoice(answer).replace(/[.!]/g, "").trim()) ? sameMeaning(answer, labels) : -1;
+  if (zero >= 0) return zero;
   // A contract answer is never "Contract-to-hire" or "Temp-to-perm" by prefix: that is another answer (#2726).
   const [hit] = pickOptions(answer, isContract(answer) ? labels.filter((l) => !TO_HIRE.test(normChoice(l))) : labels);
   if (hit != null) return labels.indexOf(hit);
@@ -618,6 +736,9 @@ export function pickOne(answer: string, labels: string[]): number {
   // "New York, NY" is "New York City" or "NYC", "San Francisco" is "SF Bay Area" (#2733).
   const city = cityOption(answer, labels);
   if (city >= 0) return city;
+  // "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada" (#3088).
+  const part = partOption(answer, labels);
+  if (part >= 0) return part;
   // "LinkedIn" is "Job board (LinkedIn, Indeed, etc.)" (#2634), "Permanent resident" is "Green Card Holder / Permanent Resident" (#2638).
   const listed = listedIn(answer, labels);
   if (listed >= 0) return listed;

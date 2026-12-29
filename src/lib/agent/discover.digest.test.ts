@@ -43,5 +43,5 @@ it("a repost that save() brings back as a new find is in that day's finds email 
   expect(r.added).toBe(1);
   await sendDigest(u.id);
   expect(sendMail).toHaveBeenCalledOnce();
-  expect(sendMail.mock.calls[0][0].subject).toBe("Lookout: 1 new find");
+  expect(sendMail.mock.calls[0][0].subject).toBe("Refd: 1 new find");
 });

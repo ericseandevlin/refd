@@ -78,7 +78,7 @@ describe("fetchPage", () => {
     expect(opts.redirect).toBe("manual");
     expect(opts.dispatcher).toBeDefined();
     expect(opts.signal).toBeInstanceOf(AbortSignal);
-    expect(opts.headers["user-agent"]).toMatch(/LookoutBot/);
+    expect(opts.headers["user-agent"]).toMatch(/RefdBot/);
   });
 
   it("follows relative and absolute redirects and reports the final URL and each hop (#1925)", async () => {

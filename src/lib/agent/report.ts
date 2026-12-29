@@ -14,6 +14,18 @@ const clip = (s: string, n: number) => {
 };
 
 /**
+ * The roles a tip is about, named after a colon (#3073): ": Night Shift Manager at Acme and Driver at Beta", or the first
+ * three and "and 2 more". Empty for a report from before names were kept.
+ */
+const namedRoles = (roles: string[] | undefined, count: number) => {
+  const names = (roles ?? []).map((r) => clip(r.trim(), 60)).filter(Boolean).slice(0, 3);
+  if (!names.length) return "";
+  const more = count - names.length;
+  if (more > 0) return `: ${names.join(", ")} and ${plural(more, "more", "more")}`;
+  return `: ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`;
+};
+
+/**
  * Up to two specific, fixable reasons a search came back thin, each linked to
  * the field that would change it. Pure, so it's easy to test. Wording and links
  * follow the search's kind (#300): rfp profiles have no titles, dealbreakers or resume.
@@ -44,7 +56,7 @@ export function buildTips(
     );
   }
   if (job && t.dealbreaker > 0 && a("q5")) {
-    tips.push({ text: `${plural(t.dealbreaker, "role")} hit your dealbreakers and ${t.dealbreaker === 1 ? "was" : "were"} left off. If “${clip(a("q5").replace(/[.;,]?[ \t]*\n+\s*/g, "; "), 60)}” is stricter than you mean, loosen it.`, href: "/profile#q-q5", label: "Edit dealbreakers" });
+    tips.push({ text: `${plural(t.dealbreaker, "role")} hit your dealbreakers and ${t.dealbreaker === 1 ? "was" : "were"} left off${namedRoles(t.dealbreakerRoles, t.dealbreaker)}. If “${clip(a("q5").replace(/[.;,]?[ \t]*\n+\s*/g, "; "), 60)}” is stricter than you mean, loosen it.`, href: "/profile#q-q5", label: "Edit dealbreakers" });
   }
   if (t.belowFloor > 0) {
     tips.push(
@@ -72,7 +84,7 @@ export function buildTips(
   }
   // known also counts results skipped unread because they're on the board (#1125), so "most" is out of
   // everything the run matched, not just the pages it read (#1261).
-  const matched = t.known + t.added + t.dealbreaker + t.belowFloor;
+  const matched = t.known + t.added + t.dealbreaker + t.belowFloor + (t.otherCountry ?? 0);
   if (t.known >= Math.max(2, matched / 2)) {
     tips.push({ text: `Most of what matched is already on your board. New ${kind.noun.many} show up as they're posted.` });
   }

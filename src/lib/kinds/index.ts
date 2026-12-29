@@ -26,6 +26,8 @@ export type Question =
 export type ColumnKey = "company" | "role" | "comp" | "listed" | "location" | "value" | "due" | "setAside";
 
 export type KindBoard = {
+  /** What the board's own controls call its rows: "Filter these jobs", "Find new jobs". */
+  items: string;
   /** Columns between Match and Stage. Exactly three today. */
   columns: { key: ColumnKey; label: string }[];
   /** The column right before Stage (job: Posted; rfp: Due). */
@@ -151,6 +153,7 @@ export const job: KindConfig = {
   endedStages: ["Closed", "Ghosted", "Not selected", "Nope"],
   defaultStage: "Not applied",
   board: {
+    items: "jobs",
     columns: [
       { key: "company", label: "Company" },
       { key: "role", label: "Role" },
@@ -243,6 +246,7 @@ export const rfp: KindConfig = {
   endedStages: ["Lost"],
   defaultStage: "Reviewing",
   board: {
+    items: "opportunities",
     columns: [
       { key: "company", label: "Agency" },
       { key: "role", label: "Opportunity" },

@@ -193,6 +193,20 @@ describe("matchOption", () => {
     expect(matchOption("Man", ["Menopause", "Decline"])).toBeNull();
   });
 
+  it("matches Males and Females, 2 or more races and African-American (#2917)", () => {
+    const sexes = ["Males", "Females", "Prefer not to say"];
+    expect(matchOption("Man", sexes)).toBe("Males");
+    expect(matchOption("Woman", sexes)).toBe("Females");
+    expect(matchOption("Man", ["Females", "Decline"])).toBeNull();
+    expect(matchOption("Woman", ["Males", "Decline"])).toBeNull();
+    expect(matchOption("Two or more races", ["White", "2 or more races", "Asian"])).toBe("2 or more races");
+    expect(matchOption("Two or more races", ["White", "Two+ races"])).toBe("Two+ races");
+    expect(matchOption("Two or more races", ["White", "Two or More Races (Not Hispanic or Latino)"])).toBe("Two or More Races (Not Hispanic or Latino)");
+    expect(matchOption("Two or more races", ["White", "Asian", "2 years"])).toBeNull();
+    expect(matchOption("Black or African American", ["African-American", "White"])).toBe("African-American");
+    expect(matchOption("White", ["African-American", "White"])).toBe("White");
+  });
+
   it("finds the decline option however it's worded", () => {
     expect(matchOption(DECLINE, attentiveGender)).toBe("Decline to self-identify");
     expect(matchOption(DECLINE, clearGender)).toBe("I don't wish to answer");
@@ -656,5 +670,52 @@ describe("transgender No on 'Not transgender' or 'Cisgender', and a bare 'Bi' (#
   it("reads a bare Bi as Bisexual, and no word that starts with bi", () => {
     expect(matchOption("Bisexual or pansexual", ["Straight", "Gay", "Bi", "Prefer not to say"])).toBe("Bi");
     expect(matchOption("Bisexual or pansexual", ["Straight", "Biracial"])).toBeNull();
+  });
+});
+
+describe("'Gay' and 'Lesbian' on an older form's 'Homosexual' (#2915)", () => {
+  const options = ["Heterosexual", "Homosexual", "Bisexual", "I don't wish to answer"];
+  it("picks Homosexual for Gay and for Lesbian", () => {
+    expect(matchOption("Gay", options)).toBe("Homosexual");
+    expect(matchOption("Lesbian", options)).toBe("Homosexual");
+    expect(matchOption("Gay", ["Homosexual", "Heterosexual"])).toBe("Homosexual");
+  });
+  it("keeps Heterosexual or straight off Homosexual, and Gay on a Gay option when one is listed", () => {
+    expect(matchOption("Heterosexual or straight", options)).toBe("Heterosexual");
+    expect(matchOption("Heterosexual or straight", ["Homosexual", "Bisexual"])).toBeNull();
+    expect(matchOption("Gay", ["Gay", "Lesbian", "Straight"])).toBe("Gay");
+    expect(matchOption("Lesbian", ["Gay", "Lesbian", "Straight"])).toBe("Lesbian");
+  });
+});
+
+describe("'Disabled', 'Person without a disability', 'I have not served' and a bare 'trans' (#2954)", () => {
+  const short = ["Disabled", "Not disabled", "Prefer not to say"];
+  const person = ["Person with disability", "Person without disability", "Prefer not to say"];
+  it("reads Disabled and Not disabled, each on its own side", () => {
+    expect(matchOption("No", short)).toBe("Not disabled");
+    expect(matchOption("Yes", short)).toBe("Disabled");
+    expect(matchOption("Yes", ["Not disabled", "Disabled"])).toBe("Disabled");
+  });
+  it("reads a person with or without a disability, each on its own side", () => {
+    expect(matchOption("No", person)).toBe("Person without disability");
+    expect(matchOption("Yes", person)).toBe("Person with disability");
+    expect(matchOption("No", ["A person with a disability", "A person without a disability"])).toBe("A person without a disability");
+    expect(matchOption("Yes", ["Without a disability", "With a disability"])).toBe("With a disability");
+  });
+  it("fills the disability question from the profile", () => {
+    const p: EeoProfile = { ...emptyEeo(), answers: { disability: "No" } };
+    expect(resolve(p, "Disability", short)).toBe("Not disabled");
+  });
+  it("reads I have not served as Not a veteran, never as Veteran", () => {
+    const options = ["I have not served in the military", "I have served", "Prefer not to say"];
+    expect(matchOption("Not a veteran", options)).toBe("I have not served in the military");
+    expect(matchOption("Not a veteran", ["I haven't served", "I am a veteran"])).toBe("I haven't served");
+    expect(matchOption("Veteran", options)).toBeNull();
+  });
+  it("classifies a bare trans as the transgender question, but not a word that starts with it", () => {
+    expect(classify("Do you identify as trans?")).toBe("transgender");
+    expect(classify("Are you trans?")).toBe("transgender");
+    expect(classify("Do you identify as trans or non-binary?")).toBeNull();
+    expect(classify("Are you willing to work at a trans-inclusive employer?")).toBeNull();
   });
 });

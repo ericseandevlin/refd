@@ -1,20 +1,43 @@
-# Lookout
+# Refd
 
-[![CI](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml)
-
-A personal search agent. Each person answers five questions and adds their resume, LinkedIn PDF and links. On their schedule, Lookout searches the web, reads the postings, scores each one against their profile, and puts the matches on a board ("Finds"). There they pin, archive, take notes, move roles through stages, and mark things "Not a fit" so later searches learn.
-
-Why it exists: I built it for my own job search. An agent read the postings and scored them against me, and it worked well enough that friends asked if they could use it too. So it turned into an app where each person gets their own profile and their own search. - Eric
-
-Jobs are the first opportunity type. Type-specific pieces live in `src/lib/kinds` so other types (RFPs next) can reuse the engine. See [ROADMAP.md](ROADMAP.md) for what's next and [CHANGELOG.md](CHANGELOG.md) for every release. Live at https://lookout.ericdevlin.co. Invite only.
+Refd looks for jobs for you. You answer five questions about what you want, and it searches the web on the days you pick.
 
 ![Opening a find from the board and closing it again.](docs/screenshots/hero.gif)
+
+What you get:
+
+- A board of open jobs that fit you, each with a score from 1 to 5 and the reasons
+- Location, stage and pay (when it's posted) for each job in one place, with room for your notes
+- Your dealbreakers and lowest pay, checked before a job gets on the board
+- Searches that listen: mark a job "Not a fit", say why, and the next search uses that
+- A resume and cover letter drafted for the jobs you pick, and you approve them (beta, off by default in your own copy)
+
+Two ways to use it:
+
+- [Run your own copy](#run-it-yourself) with Docker and an AI key
+- Ask for an invite at https://lookout.ericdevlin.co
+
+Refd used to be called Lookout. Its web address still says Lookout for now.
 
 ![The Finds board: eight roles scored 1 to 5 against the profile, with pay, stage and location.](docs/screenshots/finds-board.png)
 
 ![A find opened: why it's a match, the stage picker and notes.](docs/screenshots/find-detail.png)
 
-Screenshots use a made-up demo account; no real user data. The Screenshots workflow redraws them: run it from the Actions tab and copy its artifact into `docs/screenshots`.
+The people and jobs in these pictures are made up.
+
+## Why I built it
+
+I set up an AI agent that reads job postings and says which ones fit. Friends asked if they could use it too, so it turned into an app where each person gets their own profile and their own search. - Eric
+
+## For developers
+
+[![CI](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ericseandevlin/refd/actions/workflows/ci.yml)
+
+- What's next: [ROADMAP.md](ROADMAP.md)
+- Every release: [CHANGELOG.md](CHANGELOG.md)
+- Want to help: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Jobs are the first thing it searches for. The parts that only apply to jobs live in `src/lib/kinds`, so other kinds can use the same search.
+- The Screenshots workflow redraws the pictures: run it from the Actions tab and copy its artifact into `docs/screenshots`.
 
 ## Stack
 
@@ -29,21 +52,21 @@ Screenshots use a made-up demo account; no real user data. The Screenshots workf
 
 - **Sign in / Request access** (`/`): email magic link only. In invite mode, strangers can request access by email plus one multiple-choice question; admins approve.
 - **Welcome** (`/welcome`): first sign-in quick picks (salary range, work mode) that prefill the profile.
-- **Finds** (`/finds`): the board. Header has **Search now**, **Add** (paste a posting link), and **See search report** for the last search. A dark panel shows live search progress and, after a search, a report: searches, results, pages read, job posts, added; where posts dropped out (already on board, dealbreaker, under pay floor, off on location); up to two tips that link to the field to change; and the queries it ran. The detail drawer has stages, notes, and **Not a fit** with a reason.
-- **Events** (`/events`): networking events (meetups, panels, conferences, talks) the search finds for your interests, nearby or online, on their own list. Set interests there; empty means no event search. Event searches ride along with a job search weekly or monthly (your pick), or run now with Search now. Each event gets a 1 to 5 fit and rough distance; pinned events survive Clear, which archives the rest. Past events drop off.
+- **Finds** (`/finds`): the board. Header has **Find new jobs** (runs a search), **Add** (paste a posting link), and **See search report** for the last search. A dark panel shows live search progress and, after a search, a report: searches, results, pages read, job posts, added; where posts dropped out (already on board, dealbreaker, under pay floor, off on location); up to two tips that link to the field to change; and the queries it ran. The detail drawer has stages, notes, and **Not a fit** with a reason.
+- **Events** (`/events`): networking events (meetups, panels, conferences, talks) the search finds for your interests, nearby or online, on their own list. Set interests there; empty means no event search. Event searches ride along with a job search weekly or monthly (your pick), or run now with Find new events. Each event gets a 1 to 5 fit and rough distance; pinned events survive Clear, which archives the rest. Past events drop off.
 - **Profile** (`/profile`), three tabs:
   - **Your answers**: the five questions, with starter chips on Q1 (step-up phrases), Q4 (sentence starters) and Q5 (common dealbreakers).
-  - **Materials** (`/profile/materials`): resume (PDF/DOCX, fills empty answers), LinkedIn PDF (LinkedIn has no usable API and blocks scraping, so people use its Save to PDF; steps are on the page), and other links, which Lookout reads and shows as Read / why it couldn't.
-  - **What Lookout sees** (`/profile/sees`): the saved search profile every search uses, with links to edit each part and a Rebuild button.
+  - **Materials** (`/profile/materials`): resume (PDF/DOCX, fills empty answers), LinkedIn PDF (LinkedIn has no usable API and blocks scraping, so people use its Save to PDF; steps are on the page), and other links, which Refd reads and shows as Read / why it couldn't.
+  - **What Refd sees** (`/profile/sees`): the saved search profile every search uses, with links to edit each part and a Rebuild button.
 - **Settings** (`/settings`): schedule, digest, density, name, change email, signed-in devices, export, reset board, delete everything, privacy link.
-- **Admin** (`/admin`, admins only): people, access mode, spend caps, access requests, invites (with Resend and copy link), recent runs. **AI settings** (`/admin/ai`): provider presets (OpenRouter, OpenCode Zen/Go, DeepInfra, Together, Groq, Ollama, Custom), model pickers, encrypted keys, Test buttons. Everything autosaves. **Metrics** (`/admin/metrics`): the beta goals from ROADMAP > Goals (weekly actives, finds acted on per active person, interviews, week-4 retention, cost per active person) and where each stands, plus AI spend this month and the OpenRouter key's count against its limit. **Errors** (`/admin/errors`): server errors Lookout recorded, newest first, with search (#12).
+- **Admin** (`/admin`, admins only): people, access mode, spend caps, access requests, invites (with Resend and copy link), recent runs. **AI settings** (`/admin/ai`): provider presets (OpenRouter, OpenCode Zen/Go, DeepInfra, Together, Groq, Ollama, Custom), model pickers, encrypted keys, Test buttons. Everything autosaves. **Metrics** (`/admin/metrics`): the beta goals from ROADMAP > Goals (weekly actives, finds acted on per active person, interviews, week-4 retention, cost per active person) and where each stands, plus AI spend this month and the OpenRouter key's count against its limit. **Errors** (`/admin/errors`): server errors Refd recorded, newest first, with search (#12).
 - **Privacy** (`/privacy`): what's kept, who sees it, services used, controls.
 
 ## How a search works
 
 `src/lib/agent/discover.ts`, built to work with small, cheap models:
 
-![A person answers five questions. Lookout writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and rules, and puts matches on the Finds board.](docs/search-flow.svg)
+![A person answers five questions. Refd writes queries, searches the web with SearXNG, reads each posting, scores it against the profile and rules, and puts matches on the Finds board.](docs/search-flow.svg)
 
 1. **Search profile.** `src/lib/agent/searchProfile.ts` builds a compact profile (summary, target titles, level, industries, strengths, results, where, pay, rules-out, keywords) from the answers, resume text, LinkedIn PDF text and link text. It's stored on `profiles.search_profile` with a hash of its inputs and rebuilt only when they change. Without a model it falls back to sending the raw text.
 2. **Queries.** The model writes 4 to 6 search queries.
@@ -129,7 +152,7 @@ AI and search settings can live in env or be set in Admin > AI settings (the dat
 | `FEATURE_PREVIEW` | `on` shows the `/next` page of features still being built, for demos. Turn it off after |
 | `FEATURE_DEMO` | `on` serves `/demo`: the made-up Maya Ortiz board, read only, no sign-in. The server rebuilds that account at startup. Staging only |
 | `FEATURE_WAITLIST` | `on` serves `/jobs` and `/what-it-finds`, links them from `/`, adds "What would you want it to look for?" to the waitlist form, and sends a confirm email (double opt-in) for each new request. Admin > People can download every request as CSV either way (#9). Off in prod until the waitlist opens |
-| `FEATURE_INTERVIEW` | `on` serves `/interview` (one question at a time, from what your top finds ask for), `/profile/knows` (What Lookout knows: every fact, Shareable or Private) and the interview card on Finds. Shareable interview facts then count in drafts; private ones never do (#1449). Staging only until approved |
+| `FEATURE_INTERVIEW` | `on` serves `/interview` (one question at a time, from what your top finds ask for), `/profile/knows` (What Refd knows: every fact, Shareable or Private) and the interview card on Finds. Shareable interview facts then count in drafts; private ones never do (#1449). Staging only until approved |
 | `FEATURE_MCP` | `on` serves the MCP server at `/api/mcp` and adds AI assistants to Settings, where each person makes a token for Claude Code, Codex, Cursor or another assistant. See [docs/mcp.md](docs/mcp.md) (#2351). Off until approved |
 | `FEATURE_SEARCHES` | `on` allows more than one search per account and shows the kind picker at sign-up (staging only until released) |
 | `CHROMIUM_PATH` | Chromium used by auto-apply (default `/usr/bin/chromium-browser`, set in the Docker image) |
@@ -156,7 +179,7 @@ Three environments, promoted in order: **dev** is your machine (`npm run dev`, f
 
 **From CI (#18).** `.github/workflows/release.yml` builds the image in GitHub Actions, scans it with Trivy (high and critical findings in the run summary, a CycloneDX SBOM as an artifact, fails on fixable critical ones), and pushes it to the private registry as `ghcr.io/ericseandevlin/refd:sha-<commit>` plus `:stage` or `:prod`. **Staging** is `release/stage` with the branches in `deploy/preview-branches` merged on top; a merge to `main` fast-forwards `release/stage` and rebuilds it, and so does a push to a listed preview branch. Add or remove a preview with a PR that edits that file. **Production** is `release/prod` exactly, after the CI checks; only Eric can push it (branch protection), and pushing it is the release. The VPS pulls on its own: root cron runs `deploy/pull-deploy.sh stage|prod` every two minutes, deploys a new image, checks `/api/health` and rolls back if it fails. GitHub holds no key to the server; the server holds a read-only registry token. Install once per channel with `deploy/install-pull-deploy.sh [prod]` as root (steps in its header). Until staging is installed, it deploys with `sudo /root/bin/lookout-deploy-staging` from `/opt/lookout-staging/PREVIEW_BRANCHES`; after, that command only pulls. Until prod is installed, production deploys as below.
 
-**Deploy visibility (#292).** `/api/health` returns the running commit (`{"ok":true,"commit":"abc1234"}`; `null` if the image was built without `--build-arg GIT_COMMIT`). Every deploy, rollback or failed deploy by `pull-deploy.sh` appends one line to `/opt/lookout-staging/DEPLOYS.txt` (both channels, readable by everyone on the server): time, channel, what happened, the new and previous commit, the health answer and a link to the Release run with the image scan, e.g. `2026-11-07T07:00:00Z stage deployed abc1234 (was def5678), health={"ok":true,"commit":"abc1234"} scan=https://github.com/ericseandevlin/refd/actions/runs/123`. To also post it somewhere (for example a Paperclip comment), set `LOOKOUT_DEPLOY_NOTIFY` in the cron line to an executable that reads the line on stdin; it stays on the server and a failing notifier never fails the deploy.
+**Deploy visibility (#292, #2981).** `/api/health` returns the running commit (`{"ok":true,"commit":"abc1234"}`; `null` if the image was built without `--build-arg GIT_COMMIT`). The staging deploy (`deploy/deploy.sh staging`, or `/root/bin/lookout-deploy-staging` on the VPS) writes three files next to the stack, readable by everyone on the server: `DEPLOYED` holds the latest deploy as one line, `<commit> <utc time>[ merged:<sha>][ preview:<branches>]`, where `<commit>` is the newest repo commit of the built branch, so it is also the first line of `PENDING.txt`, and `merged:` names the local merge the image actually runs when `main` or preview branches ride on top of the release branch; `PENDING.txt` lists the built branch's commits not yet on `prod`, newest first (`<sha> <date> <subject>`), for the weekly release meeting; `RELEASED.txt` lists the issue numbers already on `prod`. When the pull-based deploy is installed (deploy/install-pull-deploy.sh), deploy/pull-deploy.sh also appends one line per deploy, rollback or failed deploy to `DEPLOYS.txt` (both channels): time, channel, what happened, the new and previous commit, the health answer and a link to the Release run with the image scan, e.g. `2026-11-07T07:00:00Z stage deployed abc1234 (was def5678), health={"ok":true,"commit":"abc1234"} scan=https://github.com/ericseandevlin/refd/actions/runs/123`. To also post it somewhere (for example a Paperclip comment), set `LOOKOUT_DEPLOY_NOTIFY` in the cron line to an executable that reads the line on stdin; it stays on the server and a failing notifier never fails the deploy.
 
 `deploy/deploy.sh` builds a `linux/amd64` image, ships it over SSH (`deploy_key` key), copies the Compose file, SearXNG settings and backup script, installs the backup cron, restarts the stack in `/opt/lookout`, and checks `/api/health`. The server needs `/opt/lookout/.env` (from `deploy/env.example`, mode 600) and `/opt/lookout/secrets/db_password`. The app listens on `172.17.0.1:3200`; Caddy in Plane's proxy container (`/root/Caddyfile.proper`) serves both domains. DNS for ericdevlin.co is Route 53.
 
@@ -193,4 +216,4 @@ Sign someone in without email (on the server): `docker compose exec app node scr
 
 ## License
 
-Copyright (c) 2026 Eric Devlin. Lookout is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10).
+Copyright (c) 2026 Eric Devlin. Refd is open source under the [MIT License](LICENSE). You can use, change and run it however you like as long as the copyright notice stays. Why MIT: [docs/decisions](docs/decisions/README.md#7-mit-license-2026-11-10). The icons are from Lucide, whose license is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

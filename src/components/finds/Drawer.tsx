@@ -248,11 +248,11 @@ export function Drawer({
           </div>
           <div>
             <Label style={{ marginBottom: 8 }}>Stage</Label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
               {stageChoices(cfg.stages, state.user.autoApply, f.stage).stages.map((s) => {
                 const on = f.stage === s, ss = stageStyle(s);
                 return (
-                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: "0 4px" }}>
+                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
                     {s}
                   </button>
                 );
@@ -273,7 +273,7 @@ export function Drawer({
           </div>
         </div>
         {state.user.autoApply && !f.archived && (
-          <div style={{ padding: "14px 26px 0", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ padding: "14px 26px", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             {f.application ? (
               (() => {
                 const st = applicationLabel(f.application.status, f.application.queuedBy);

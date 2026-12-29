@@ -44,7 +44,7 @@ try {
   page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && consoleErrors.push(m.text()));
   page.on("pageerror", (e) => consoleErrors.push(String(e?.message ?? e)));
   page.on("response", (r) => {
-    // Our own requests only: a third-party widget failing is not a Lookout bug.
+    // Our own requests only: a third-party widget failing is not a Refd bug.
     // The page's own document is not counted here; its status is checked as the page's.
     const doc = r.request().isNavigationRequest() && r.frame() === page.mainFrame();
     if (r.status() >= 400 && r.url().startsWith(base) && !doc) failedRequests.push({ url: r.url().slice(base.length), status: r.status() });
@@ -185,7 +185,7 @@ try {
 
     // Flow 2, the search profile, and the rest of the signed-in pages.
     await visit("Profile", "/profile");
-    await visit("What Lookout sees", "/profile/sees");
+    await visit("What Refd sees", "/profile/sees");
     await visit("Profile materials", "/profile/materials");
     await visit("Application answers", "/profile/application", { ifLinked: true });
     // Flow 5, auto-apply. A beta, so a person without it may see a "not on" page; that page should still say so.

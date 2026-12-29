@@ -189,6 +189,13 @@ describe("save", () => {
     expect(o).toEqual({ min: 150000, max: 200000 });
   });
 
+  it("leaves off a role in another country, keeps another city marked down, and keeps a link the person adds (ERI-3562)", async () => {
+    const r = await save(ctx(), [find({ url: "https://jobs.example.com/harbour-101", company: "Harbour", location_fit: false, other_country: true }), find({ url: "https://jobs.example.com/b", company: "Beta", location_fit: false, other_country: false })], "agent");
+    expect(r).toMatchObject({ postings: 2, added: 1, offLocation: 1, otherCountry: 1 });
+    expect((await board()).map((x) => x.company)).toEqual(["Beta"]);
+    expect(await save(ctx(), [find({ url: "https://jobs.example.com/harbour-102", company: "Harbour Two", location_fit: false, other_country: true })], "manual")).toMatchObject({ added: 1 });
+  });
+
   it("leaves off pay that tops out under the floor; marks down off-location roles (#740)", async () => {
     const r = await save(
       ctx({ floor: 180000 }),
@@ -362,7 +369,7 @@ describe("save", () => {
   });
 
   describe("a repost of a find the link check closed (#922)", () => {
-    const closedLine = "Closed: the posting was gone (404) as of 2026-10-31. Lookout archived it.";
+    const closedLine = "Closed: the posting was gone (404) as of 2026-10-31. Refd archived it.";
     const repost = () => find({ url: "https://jobs.example.com/acme/456" });
     // The find saved, then closed the way closeGonePostings closes it.
     const closeIt = async (closedFrom: string | null, notes = `Ask Sam.\n\n${closedLine}`) => {

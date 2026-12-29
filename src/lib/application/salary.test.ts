@@ -362,6 +362,42 @@ describe("asksBase", () => {
 
 describe("isSalaryQuestion", () => {
   it.each([
+    "Desired annual income",
+    "Income expectations",
+    "Expected income",
+    "What are your income expectations?",
+    "Expected earnings",
+    "Desired earnings",
+    "Earnings expectations",
+    "What income are you looking for?",
+    "Expected yearly earnings (USD)",
+    "Target earnings",
+    "Desired monthly income",
+    "Expected total earnings including commission",
+  ])("reads %s as a salary ask (#3055)", (q) => expect(isSalaryQuestion(q)).toBe(true));
+  it.each(["What is your current income?", "Income history", "Do you have other sources of income?", "Fixed income expertise", "Years of fixed income experience"])(
+    "does not read %s as a salary ask (#3055)",
+    (q) => expect(isSalaryQuestion(q)).toBe(false),
+  );
+  it("reads the period of a monthly income ask (#3055)", () => expect(askPer("Desired monthly income")).toBe("month"));
+  it.each([
+    ["Desired biweekly pay", "biweek"],
+    ["Desired bi-weekly pay", "biweek"],
+    ["Expected biweekly pay", "biweek"],
+    ["Desired semimonthly pay", "semimonth"],
+    ["Desired semi-monthly pay", "semimonth"],
+    ["Desired fortnightly pay", "fortnight"],
+  ])("reads %s as a salary ask per %s (#3081)", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each(["Desired starting pay", "Expected starting pay", "Desired total pay", "Expected total pay"])("reads %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(true),
+  );
+  it.each(["What was your starting pay at your last job?", "Total pay history", "What was your total pay last year?"])("does not read %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(false),
+  );
+  it.each([
     "What pay range are you targeting?",
     "Pay range you're seeking",
     "What base pay are you targeting?",
@@ -442,6 +478,19 @@ describe("isSalaryQuestion", () => {
       "Do you agree the stated pay range meets your needs?",
     ])
       expect(isSalaryQuestion(q)).toBe(false);
+  });
+
+  it("leaves out yes/no checks that say match, within, fit or in line with (#2945)", () => {
+    for (const q of [
+      "Does the salary match your expectations?",
+      "Is the compensation within your expectations?",
+      "Does a salary of $140,000 - $160,000 fit your expectations?",
+      "Is this pay in line with your expectations?",
+    ]) {
+      expect(isSalaryQuestion(q)).toBe(false);
+      expect(asksOnlyPay(q)).toBe(false);
+    }
+    for (const q of ["What are your salary expectations?", "Would you share your salary expectations?", "Expected salary within the next year"]) expect(isSalaryQuestion(q)).toBe(true);
   });
 
   it("still sees asks phrased as a yes/no or with other words (#687)", () => {
@@ -538,6 +587,18 @@ describe("isSalaryQuestion (#1192)", () => {
     expect(askPer("What hourly rate would you accept?")).toBe("hour");
     expect(askPer("How much do you expect to be paid per month?")).toBe("month");
   });
+
+  it("reads a monthly ask that says how many salaries a year as monthly (#2946)", () => {
+    for (const q of [
+      "Expected monthly salary (paid 13 times a year)",
+      "Expected monthly gross salary (14 salaries per year)",
+      "Desired monthly pay, in 14 payments a year",
+      "Monthly salary expectation (fourteen salaries per annum)",
+    ])
+      expect(askPer(q)).toBe("month");
+    expect(askPer("Expected annual salary (paid in 14 instalments)")).toBeNull();
+    expect(askPer("Desired salary per year")).toBeNull();
+  });
 });
 
 describe("isSalaryQuestion (#718)", () => {
@@ -563,7 +624,7 @@ describe("salary note wording", () => {
     expect(r.amount).toBe("$245,000");
     expect(r.note).toBe(
       [
-        "How Lookout picked $245,000 (their range: $235,000 – $250,000)",
+        "How Refd picked $245,000 (their range: $235,000 – $250,000)",
         "• Top quarter of their range ($245,000). You start high, and they still have room to come down to a number you'd take.",
         "• Your target, if it's inside their range. It's your number, and they can afford it.",
         "• Never below your floor ($220,000) or above their max ($250,000). Your walk-away number isn't your ask, and asking over budget gets you screened out.",
@@ -1092,6 +1153,29 @@ describe("salary asks: OTE, on-target earnings and weekly or monthly rates (#172
   });
 });
 
+describe("'What is your hourly rate?' and 'What's your rate?' wording (#3043)", () => {
+  it.each([
+    ["What is your rate per hour?", "hour"],
+    ["What's your rate per hour?", "hour"],
+    ["What is your hourly rate?", "hour"],
+    ["What’s your hourly rate (USD)?", "hour"],
+    ["What is your day rate?", "day"],
+    ["What is your day-rate?", "day"],
+  ])("reads %s as a pay ask", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each([
+    "What is your rate?",
+    "What is your current hourly rate?",
+    "What's your current salary?",
+    "What was your response rate per month?",
+    "What's your experience with compensation tools?",
+  ])("does not read %s as an ask", (q) => {
+    expect(isSalaryQuestion(q)).toBe(false);
+  });
+});
+
 describe("salary asks: remuneration and CTC (#1753)", () => {
   it.each([
     "Remuneration expectations",
@@ -1330,6 +1414,18 @@ describe("askCurrency: won, rupiah, riyals, shillings and other currencies named
     expect(r?.amount).toBeNull();
     expect(r?.question).toMatch(/KRW/);
   });
+});
+
+describe("askCurrency: a bare $ in an example beside another dollar is that dollar (#2947)", () => {
+  it.each([
+    ["What are your salary expectations (AUD)? e.g. $150,000 + super", "AUD"],
+    ["Salary expectations in CAD, e.g. $120,000", "CAD"],
+    ["Expected salary (NZD), e.g. $95,000", "NZD"],
+    ["Expected salary in Singapore dollars, e.g. $8,000 a month", "SGD"],
+    ["Expected salary (USD or CAD), e.g. $120,000", "USD"],
+    ["Expected salary in U.S. dollars? Our Canadian roles pay in CAD, e.g. $120,000", "USD"],
+    ["Expected salary, e.g. $120,000", "USD"],
+  ])("%s -> %s", (q, code) => expect(askCurrency(q)).toBe(code));
 });
 
 describe("askCurrency: a dollar sign after the country's name, NT$ and RM (#2570)", () => {

@@ -4,7 +4,7 @@ section: app
 group: Settings
 order: 1
 description: Choose how often {brand} searches, and on which days. Or press Search now.
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 {brand} searches on a schedule you set, so new roles come to you without asking. Change it in **Settings**, under **Search**.
@@ -19,7 +19,7 @@ updated: 2026-12-15
 
 - **Search more often.** Pick **Daily**.
 - **Move your search day.** Pick another **Run day**.
-- **Search right now.** Press **Search now** here or on **Finds**. You can do this up to 3 times a day.
+- **Search right now.** Press **Search now** here, or **Find new jobs** on **Finds**. You can do this up to 3 times a day.
 
 ## Good to know
 

@@ -1,4 +1,4 @@
-# Run Lookout on your own machine: docs/self-host.md.
+# Run Refd on your own machine: docs/self-host.md.
 #   scripts/selfhost-env.sh you@example.com   # writes .env once
 #   docker compose up -d --build
 # Then open http://localhost:3000. The VPS deploy uses deploy/docker-compose.yml, not this file.

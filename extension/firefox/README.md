@@ -1,10 +1,10 @@
-# Lookout Autofill (Firefox)
+# Refd Autofill (Firefox)
 
-Fills an approved Lookout application on the job's own page in your Firefox. You check it and press the site's Submit button. When the thank-you page shows, the extension marks the application Submitted in Lookout and the find moves to Applied. Issue #169.
+Fills an approved Refd application on the job's own page in your Firefox. You check it and press the site's Submit button. When the thank-you page shows, the extension marks the application Submitted in Refd and the find moves to Applied. Issue #169.
 
 ## Use
 
-1. Lookout: Auto-apply, Settings, Firefox extension, then **Connect the extension**. Copy the token.
+1. Refd: Auto-apply, Settings, Firefox extension, then **Connect the extension**. Copy the token.
 2. Install: click **Install the extension** in the same panel (serves `public/ext/lookout-autofill.xpi`).
 3. Extension, then Settings: pick Production or Staging, paste the token, Save.
 4. Open the job's apply page and click the extension, then **Fill this application**. Fix anything marked red, then press Submit.

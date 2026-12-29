@@ -47,7 +47,9 @@ const CLOSED = [
   // Not "This role is no longer available as fully remote" or "no longer available in Austin": the job changed, it did not
   // end (#1494).
   // UK "This advert is no longer available" too (#2461). Seek's "This job is no longer advertised" too (#2550).
-  /(?<!\b(?:for|of|to|on|with|in|about) (?:this |the |a |our )?(?:(?:job|role|position) )?)\b(job|position|posting|role|opening|requisition|listing|vacancy|opportunity|page|advert|advertisement)\b(?!\s+to\b)[^.!?\n]{0,30}?\bno longer (available|active|posted|advertised|live|open(?! to\b))\b(?!\s+(?:as|in|at)\b|\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+for\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+(?:to|for)\s+(?:[\w’'-]+\s+){0,3}?(?:candidates|applicants|people|persons|residents|anyone|those|individuals|workers|contractors|students|graduates|citizens|employees)\b)/i,
+  // "At this time", "at the moment", "at present" and "as of <day>" still close: only a place or a work mode after "as",
+  // "in" or "at" keeps it open (#2985).
+  /(?<!\b(?:for|of|to|on|with|in|about) (?:this |the |a |our )?(?:(?:job|role|position) )?)\b(job|position|posting|role|opening|requisition|listing|vacancy|opportunity|page|advert|advertisement)\b(?!\s+to\b)[^.!?\n]{0,30}?\bno longer (available|active|posted|advertised|live|open(?! to\b))\b(?!\s+(?:as(?!\s+of\b)|in|at(?!\s+(?:this|the)\s+(?:time|moment)\b|\s+present\b))\b|\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+for\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+(?:to|for)\s+(?:[\w’'-]+\s+){0,3}?(?:candidates|applicants|people|persons|residents|anyone|those|individuals|workers|contractors|students|graduates|citizens|employees)\b)/i,
   // "Open" likewise: "Our San Francisco office is no longer open" is about the office (#1298).
   // A colon starts one only after a status label: "Visa sponsorship: No longer available" is about the visa (#1007).
   /(?:^|[.!?\n]\s*|\b(?:text|status|job status|posting status|job|posting|position|role):\s*)(?:sorry[,!]?\s*)?no longer (available|active|posted|advertised|live|open(?! to\b))\b(?!\s+(?:to|for)\s+(?:[\w’'-]+\s+){0,3}?(?:candidates|applicants|people|persons|residents|anyone|those|individuals|workers|contractors|students|graduates|citizens|employees)\b)/im,
@@ -57,7 +59,8 @@ const CLOSED = [
   // Deleted, withdrawn, unpublished, cancelled and taken down too, but not "taken down to three days a week" (#1451).
   // "No longer available" and "has been filled", but not "has been available since October 1" or "no longer filled by a
   // contractor": those describe a live job (#1935). "This job post has been filled" and "This job advert was removed" too (#1995).
-  /(?<!\b(?:(?:until|till|til)(?: such time as)?|once|when|after|if|before|unless|for|of|to|on|with|in|about) (?:the |this |a |our )?(?:(?:job|role|position) )?)(?<!\b(?:each|every|any|all|no|which|whether) (?:(?:job|role|position) )?)(job|position|posting|role|requisition|opening|vacancy|opportunity|listing)( ad| advert| post)? ((is )?no longer (available|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)(?!\s+(?:as|in|at)\b|\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+for\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+(?:to|for)\s+(?:[\w’'-]+\s+){0,3}?(?:candidates|applicants|people|persons|residents|anyone|those|individuals|workers|contractors|students|graduates|citizens|employees)\b)|(is )?has (?:already |now )?been (filled|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)|was (filled|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)\b)(?! to\b)/i,
+  // "No longer available at this time" and "as of <day>" too, as above (#2985).
+  /(?<!\b(?:(?:until|till|til)(?: such time as)?|once|when|after|if|before|unless|for|of|to|on|with|in|about) (?:the |this |a |our )?(?:(?:job|role|position) )?)(?<!\b(?:each|every|any|all|no|which|whether) (?:(?:job|role|position) )?)(job|position|posting|role|requisition|opening|vacancy|opportunity|listing)( ad| advert| post)? ((is )?no longer (available|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)(?!\s+(?:as(?!\s+of\b)|in|at(?!\s+(?:this|the)\s+(?:time|moment)\b|\s+present\b))\b|\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+for\s+(?:fully\s+)?(?:remote|hybrid|on-?site)\b|\s+(?:to|for)\s+(?:[\w’'-]+\s+){0,3}?(?:candidates|applicants|people|persons|residents|anyone|those|individuals|workers|contractors|students|graduates|citizens|employees)\b)|(is )?has (?:already |now )?been (filled|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)|was (filled|closed|removed|archived|deleted|withdrawn|unpublished|cancell?ed|taken down)\b)(?! to\b)/i,
   // Ending there too, as below (#1516). "Role not found", "Vacancy not found" and the other job nouns too (#2281).
   // Not as a question: "Job not found? Use our search." is a prompt in a live page's header (#2378).
   /\b(job|posting|position|page|role|vacancy|opening|listing|requisition) (was )?not found(?=\s*(?:[.!,;:|)\n-]|$))/i,
@@ -129,8 +132,11 @@ const CLOSED = [
   /(?:\bpage not found|\b404\b.{0,40}(not found|doesn.t exist))(?=\s*(?:[.!?,;:|)\n-]|$))/i,
   // Stock closed-job pages (#1427): "This job no longer exists", "The job you are looking for does not exist", "Sorry, this
   // job is not available". Only as the end of the sentence, so "a role that doesn't exist yet" or "this role is not
-  // available for visa sponsorship" stay open.
-  /\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)?\b[^.!?\n]{0,40}?\b(no longer exists?|does(?:n['’]t| not) exist)( anymore| any longer)?\s*(?:[.!?\n]|$)/i,
+  // available for visa sponsorship" stay open. "This job does not exist or has been removed" too (#2976).
+  /\b(job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)?\b[^.!?\n]{0,40}?\b(no longer exists?|does(?:n['’]t| not) exist)( anymore| any longer)?(?:,? or (?:has been|was|may have been|might have been) (?:removed|deleted|filled|closed|taken down|expired))?\s*(?:[.!?\n]|$)/i,
+  // A heading on its own line: "Position Filled", as "Job Closed" above. Only the whole line, so "Position filled by an
+  // internal candidate" in a posting stays open (#2976).
+  /(?:^|\n)[^\S\n]*(?:job|position|role|vacancy|opening)(?: has been| is)?(?: now)? filled[^\S\n]*[.!]?[^\S\n]*(?:\n|$)/i,
   // Not "sponsorship for this role is not available": the job must be the subject, as above (#2608).
   /(?<!\b(?:for|of|to|on|with|in|about) )\b(this|the) (job|position|posting|role|opening|listing|vacancy)( you(['’]re| are) looking for)? is (currently )?not available( any ?more)?\s*(?:[.!?\n]|$)/i,
   // "This job is not open for applications." Only as the end of the sentence, so "not open for applications until March"
@@ -175,7 +181,8 @@ const CLOSED = [
   /\b(application|applications|submission) deadline (has|have) (now )?passed\b/i,
   // "Applications closed on 5 December 2026", "Applications closed on Dec 5", "Applications closed as of 2026-12-05": past
   // tense with a date after it (#2476). "Applications close on 31 December" is still ahead and stays open.
-  /\bapplications? closed (?:on|as of) (?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,? )?(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\d{4}-\d{2}-\d{2}\b|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b)/i,
+  // "Applications closed in November 2026": a month and year, no day (#2980).
+  /\bapplications? closed (?:in (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b|(?:on|as of) (?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,? )?(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\d{4}-\d{2}-\d{2}\b|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b))/i,
   // "The deadline to apply for this job has passed", "The deadline for this position has passed", "The application
   // deadline for this role has now passed" (#1714). The job or applying must follow "deadline".
   // "The closing date for this vacancy has passed", as UK and public-sector boards say (#2157). It needs "has passed", so a
@@ -185,6 +192,9 @@ const CLOSED = [
   // "We're no longer hiring for this role", "We are no longer recruiting for this position" (#1458). The job must follow,
   // so "no longer hiring for our old office" or "we're no longer recruiting through agencies" stays open.
   /\bno longer (hiring|recruiting) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity)\b/i,
+  // "We've hired for this role", "This position has been hired", "We have found our candidate for this role", "We've made a
+  // hire for this position" (#3045). Only as the whole sentence, so "We have hired for this role before" stays open.
+  /(?:^|[.!?\n]\s*)(?:we(?:['’]ve| have) (?:now |already )?(?:hired|made (?:a|our) hire|found (?:our|the|a|the right|a suitable|the successful) (?:candidate|person|hire|applicant)) for (?:this|the) (?:job|role|position|posting|opening|vacancy|requisition|opportunity)|(?:this|the) (?:job|role|position|opening|vacancy) has (?:now |already )?been hired(?: for)?)\s*(?:[.!?\n]|$)/i,
   // "We're not hiring for this role anymore", "We are not recruiting for this position any longer" (#2803). Only with
   // "anymore" ending the sentence, so "we're not hiring for this role in Berlin" stays open.
   /\bnot (hiring|recruiting) for (this|the) (job|role|position|posting|opening|vacancy|requisition|opportunity) (?:any ?more|any longer)\s*(?:[.!?\n]|$)/i,
@@ -209,6 +219,11 @@ const CLOSED = [
   // "This job is archived", "This job is paused", "This role has been paused", the same way. Only with "this", so a duty like
   // "make sure the job is archived" stays open, and "this role is paused until Q2" stays open too (#2559).
   /\bthis (job|position|posting|role|opening|listing|vacancy|requisition)( listing| posting| post| ad)? (?:is (currently |now )?(?:paused|archived)|has (?:now )?been paused)\s*(?:[.!?\n]|$)/i,
+  // "Applications are paused for this role", "Applications for this job are on hold", only as the end of the sentence, so
+  // "applications are paused for our Berlin office" stays open, and "until January 5" is a condition (#2913).
+  /\bapplications (?:for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition) )?(?:are|have been) (?:currently |now )?(?:paused|(?:put |placed )?on hold)(?: for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition))?\s*(?:[.!?\n]|$)/i,
+  // "Applications are not being accepted at this time", but not from agencies, by email or for some people, as above (#2913).
+  limited(/\bapplications (?:for (?:this|the) (?:job|position|posting|role|opening|vacancy|requisition) )?(?:are|is) (?:currently )?(?:not|no longer) being (?:accepted|taken|received|considered)\b/i),
   // "This posting has ended", "This job listing has now ended", "This position is filled", "This role is now filled",
   // only as the end of the sentence and with the job as the subject, so "the position is filled on a rolling basis" and
   // "our contract for the role has ended" stay open (#1995). "Until the position is filled" is a condition, as above.
@@ -284,11 +299,128 @@ const OTHER_POSTING = /\b(?:previous|prior|earlier|original|former|old|older|las
 // role was closed in 2023 and is now open again" (#2251). Not "and will not be reopened".
 const REOPENED = /^(?:(?!\b(?:not|never)\b|n['’]t\b)[^.!?\n;])*?\b(?:re-?opened|open again|back open|(?:is|are) now open|now open(?:ed)? (?:again|for applications))\b/i;
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;
+const DAY_MONTH = new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH}(?:,?\s+(\d{4}))?\b`, "i");
+const MONTH_DAY = new RegExp(String.raw`\b${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "i");
+// "2027-01-30", and year first with slashes or dots the way many Canadian and East Asian boards write it: "2027/01/30",
+// "2027.1.30" (#3093). The same separator twice, and not part of a longer run of numbers.
+const ISO_DATE = String.raw`(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(?![/.-]?\d)`;
+const ISO_DAY = new RegExp(String.raw`(?<![\d/.-])${ISO_DATE}`);
+// "01/31/2027", "31.01.27", "01-31-2027": the same "/", "." or "-" twice, and a year of four digits or two (20yy). Not
+// part of a longer run of numbers, such as a version or a phone number (#3041).
+const NUMERIC_DATE = String.raw`(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![/.-]?\d)`;
+const NUMERIC_DAY = new RegExp(String.raw`(?<![\d/.-])${NUMERIC_DATE}`);
+const fullYear = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
+const MONTH_YEAR = new RegExp(String.raw`\b${MONTH}\s+(\d{4})\b`, "i");
+
+/**
+ * A day named in the text ("30 January 2027", "January 30", "2027-01-30"). With no year, the one nearest to now, or null
+ * when nearest is false.
+ */
+function namedDay(text: string, now: Date, nearest = true): Date | null {
+  let y: number | null, mo: number, d: number;
+  const iso = ISO_DAY.exec(text), dm = DAY_MONTH.exec(text), md = MONTH_DAY.exec(text);
+  if (iso) [y, mo, d] = [Number(iso[1]), Number(iso[3]) - 1, Number(iso[4])];
+  else if (dm) [y, mo, d] = [dm[3] ? Number(dm[3]) : null, MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])];
+  else if (md) [y, mo, d] = [md[3] ? Number(md[3]) : null, MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])];
+  else {
+    // "01/31/2027" or "31/01/2027": the earlier of the readings that make a date, so a deadline is never read later than
+    // it may be.
+    const num = NUMERIC_DAY.exec(text);
+    if (num) {
+      const [a, b, yy] = [Number(num[1]), Number(num[3]), fullYear(num[4])];
+      const reads = [[a, b], [b, a]].filter(([m, dd]) => m >= 1 && m <= 12 && dd >= 1 && dd <= 31).map(([m, dd]) => Date.UTC(yy, m - 1, dd, 23, 59));
+      return reads.length ? new Date(Math.min(...reads)) : null;
+    }
+    // "end of January 2027", "in February 2027": the month's last day.
+    const my = MONTH_YEAR.exec(text);
+    if (!my) return null;
+    return new Date(Date.UTC(Number(my[2]), MONTHS.indexOf(my[1].slice(0, 3).toLowerCase()) + 1, 0, 23, 59));
+  }
+  if (mo < 0 || mo > 11 || d < 1 || d > 31) return null;
+  if (y !== null) return new Date(Date.UTC(y, mo, d, 23, 59));
+  if (!nearest) return null;
+  const year = now.getUTCFullYear();
+  const days = [year - 1, year, year + 1].map((yy) => new Date(Date.UTC(yy, mo, d, 23, 59)));
+  return days.reduce((a, b) => (Math.abs(b.getTime() - now.getTime()) < Math.abs(a.getTime() - now.getTime()) ? b : a));
+}
+
+// "Applications are closed on 30 January 2027", "closed at 11:59pm on January 30": a deadline still ahead, not a notice
+// (#2978). The date must come right after the phrase, in the same sentence, and be later than today.
+// A full stop inside an abbreviation ("Jan. 30", "11:59 p.m.") does not end the sentence; one before a capital does.
+const DEADLINE_AFTER = /^\s*(?:[Oo]n|[Aa]t|[Bb]y|[Aa]s of|[Ff]rom|[Aa]fter|[Ii]n|(?:at the )?[Ee]nd of)\b(?:[^.!?\n;]|\.(?!\s+[A-Z]|\s*$)){0,60}/;
+// A day with no year is a deadline only after "is closed" or "are closed". "This job closed on January 5", "expired on 5
+// January" and "no longer available as of 2 January" say it already happened: in late December the nearest January 5 is
+// ahead, and the closed posting stayed on the board (#2983).
+const SCHEDULED = /\b(?:is|are)\s+(?:now\s+)?closed\s*$/i;
+function futureDeadline(phrase: string, after: string, now: Date) {
+  const m = DEADLINE_AFTER.exec(after);
+  const day = m && namedDay(m[0], now, SCHEDULED.test(phrase));
+  return !!day && day.getTime() > now.getTime();
+}
+
+// A deadline label right before its date: "Application deadline: November 30, 2026", "Apply by December 1, 2026",
+// "Applications close 1 December 2026", "Closing date: 2026-12-01" (#2991), "Accepting applications until November 1,
+// 2026", "Last day to apply: 2026-11-15", "Posting close date: November 20, 2026" (#3025), "Job close date: 12/01/2026"
+// (#3051). A bare "Deadline:", "Closes:", "Close date:", "Expires:", "Valid through:" or "Open until:" only as a label
+// starting its line, so a project deadline or "the program closes" in the description is no deadline to apply (#3051).
+// "Vacancy closes: 1 December 2026", "This position closes on ...", "Advert closing date: ...", and at the start of a
+// line "Closes 20 Dec 2026" or "Date closing: ..."; a dash may stand for the colon: "Closing Date - 1 December 2026"
+// (#3094). Never "End date:": on a contract role that is the contract's end.
+const DEADLINE_LABEL =
+  /(?:\b(?:application|applications|submission)\s+deadline|\bdeadline\s+(?:to\s+apply|for\s+(?:applications|applying|submissions))|\bclosing\s+date(?:\s+for\s+(?:applications|applying|submissions))?|\bapply\s+(?:by|before|no\s+later\s+than)|\b(?:submit|send)\s+(?:your\s+|all\s+)?applications?\s+no\s+later\s+than|\bapplications?\s+(?:must\s+be\s+(?:received|submitted)\s+|(?:are\s+)?due\s+)?no\s+later\s+than|\blast\s+day\s+to\s+(?:apply|submit)(?:\s+is)?|\b(?:accepting|accepts|will\s+accept)\s+applications\s+(?:until|through|thru)|\bapplications?\s+(?:will\s+be\s+)?accepted\s+(?:until|through|thru)|\b(?:application|applications|job\s+posting|posting|position)\s+(?:close|closing|end)\s+date|\b(?:job\s+)?posting\s+(?:closes|ends)(?:\s+on)?|\bapplications?\s+(?:close|closes|are\s+due|due|must\s+be\s+(?:received|submitted)\s+by)(?:\s+(?:on|by))?|\b(?:job|requisition|vacancy|role|ad|advert|advertisement|listing)\s+(?:close|closing)\s+date|\b(?:job|requisition|vacancy|role|position|ad|advert|advertisement|listing)\s+closes(?:\s+on)?|(?:^|\n)[ \t]*closes(?:\s+on)?(?=[ \t]+\w)|(?:^|\n)[ \t]*(?:deadline|closes|closing|close\s+date|date\s+closing|expires|expiration\s+date|expiry\s+date|valid\s+(?:through|thru|until)|open\s+until)(?=[ \t]*[:–—-]))[ \t]*[:–—-]?[ \t]*/gi;
+// "No later than" after apply, submit or applications counts too: "Submit applications no later than December 1, 2026" (#3076).
+// The same sentence says the deadline moved or was only a soft one: "(extended to January 15, 2027)", "priority
+// consideration", "reviewed on a rolling basis", "open until filled".
+const SOFT_DEADLINE = /\bextend|\bre-?open|\brolling\b|\bpriority\b|\buntil (?:the (?:job|role|position) is )?filled\b|\buntil further notice\b/i;
+const DAY_MS = 86_400_000;
+
+/** A day with its year written, at the start of the text: the latest it can be, so "01/12/2026" counts as past only once both readings are. */
+function datedDay(text: string): Date | null {
+  const t = text.slice(0, 40);
+  const iso = new RegExp(`^${ISO_DATE}`).exec(t);
+  const dm = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH},?\s+(\d{4})\b`, "i").exec(t);
+  const md = new RegExp(String.raw`^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?${MONTH}\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "i").exec(t);
+  const num = new RegExp(`^${NUMERIC_DATE}`).exec(t);
+  let reads: [number, number, number][] = [];
+  if (iso) reads = [[Number(iso[1]), Number(iso[3]) - 1, Number(iso[4])]];
+  else if (dm) reads = [[Number(dm[3]), MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()), Number(dm[1])]];
+  else if (md) reads = [[Number(md[3]), MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()), Number(md[2])]];
+  else if (num) reads = [[fullYear(num[4]), Number(num[1]) - 1, Number(num[3])], [fullYear(num[4]), Number(num[3]) - 1, Number(num[1])]];
+  const days = reads.filter(([, mo, d]) => mo >= 0 && mo <= 11 && d >= 1 && d <= 31).map(([y, mo, d]) => Date.UTC(y, mo, d, 23, 59));
+  return days.length ? new Date(Math.max(...days)) : null;
+}
+
+// A time of day between the label and its date: "Applications close at midnight on 1 December 2026", "at 5pm on
+// December 1, 2026", "Closing date: 11:59 p.m. ET, 1 December 2026" (#3095). Only a time with "am", "pm" or a colon, or
+// midnight or noon, so a date such as "12/01/2026" is never taken for one.
+const TIME_LEAD = /^(?:at\s+)?(?:midnight|noon|\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\.?|\d{1,2}:\d{2})(?:\s+(?:[ECMP][SD]?T|GMT|UTC|BST|CET|AE[SD]T|local\s+time))?\s*,?\s*(?:on\s+)?/i;
+
+/** The page names its own deadline to apply, with a year, and that day is more than a day gone (#2991). */
+function pastDeadline(text: string, now: Date) {
+  for (const m of text.matchAll(DEADLINE_LABEL)) {
+    const at = m.index + m[0].length;
+    const rest = text.slice(at);
+    const day = datedDay(rest.slice(TIME_LEAD.exec(rest)?.[0].length ?? 0));
+    if (!day || day.getTime() + DAY_MS >= now.getTime()) continue;
+    const start = m.index + (/^\s*/.exec(m[0])?.[0].length ?? 0);
+    const before = text.slice(0, start);
+    const sentence = before.slice(lastOf(before, [".", "!", "?", "\n", ";"]) + 1) + text.slice(start, at + 120).split(/[!?\n;]|\.(?=\s+[A-Z]|\s*$)/)[0];
+    // The label's own "until" ("Accepting applications until November 1, 2026") is no condition (#3025).
+    const unlabeled = sentence.replace(m[0].trim(), " ");
+    if (SOFT_DEADLINE.test(sentence) || CONDITION.test(unlabeled) || REPORTED.test(sentence) || QUOTED.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 /**
  * A closed phrase counts unless it is led into with a condition (#980), reported, followed by a condition (#1591),
- * quoted as an example (#1620), about an earlier posting (#2154), or followed by the job reopening (#2251).
+ * quoted as an example (#1620), about an earlier posting (#2154), followed by the job reopening (#2251), or followed by
+ * a date still ahead (#2978).
  */
-function saysClosed(r: RegExp, text: string) {
+function saysClosed(r: RegExp, text: string, now: Date) {
   for (const m of text.matchAll(new RegExp(r.source, r.flags.includes("g") ? r.flags : `${r.flags}g`))) {
     // A match can start on the separator before the phrase ("\nNo longer available"): look back from the phrase itself,
     // not from the line above (#1006).
@@ -298,7 +430,7 @@ function saysClosed(r: RegExp, text: string) {
     // The text after starts at the phrase's own end: many patterns take the full stop or line break with them, and the
     // next sentence ("... no longer exists. If you are interested ...") then read as a condition on it (#2873).
     const after = text.slice(m.index + m[0].replace(/[\s.!?]+$/, "").length);
-    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after)) continue;
+    if (REPORTED.test(clause) || QUOTED.test(before) || OTHER_POSTING.test(clause) || thenCondition(after) || REOPENED.test(after) || futureDeadline(m[0], after, now)) continue;
     if (!CONDITION.test(sentence) && !NEAR_CONDITION.test(clause)) return true;
   }
   return false;
@@ -309,17 +441,28 @@ export function boardSaysClosed(finalUrl: string, via: string[] = []): boolean {
   return [...via, finalUrl].some((u) => /[?&](?:(?:error|not_found)=true|error=(?:404|410))(?![\w.-])/.test(u));
 }
 
-/** via: the addresses the fetch was redirected to on its way to finalUrl (#1925). */
-export function classifyPage(status: number, text: string, finalUrl = "", via: string[] = []): { state: LinkState; reason: string } {
+/**
+ * Contractions in their full form, as the CLOSED patterns spell them: "This job isn't accepting applications" is "is not",
+ * "This job's been filled" is "has been", "We can not find" is "cannot" (#2913).
+ */
+const fullForms = (t: string) =>
+  t
+    .replace(/\b(is|are|was|were|has|have|had|does|do|did)n['’]t\b/gi, "$1 not")
+    .replace(/\b(job|position|posting|post|role|opening|listing|vacancy|requisition|ad|advert|it)['’]s been\b/gi, "$1 has been")
+    .replace(/\bcan not\b/gi, "cannot");
+
+/** via: the addresses the fetch was redirected to on its way to finalUrl (#1925). now: today, for a deadline (#2978). */
+export function classifyPage(status: number, text: string, finalUrl = "", via: string[] = [], now = new Date()): { state: LinkState; reason: string } {
   if (status === 404 || status === 410) return { state: "gone", reason: `page answered ${status}` };
   // Greenhouse sends a closed job to the company's board with ?error=true, Workable with ?not_found=true (#1099). The board
   // may then send it on to the company's careers page (Airbnb, Stripe, Figma), so any address on the way counts (#1925).
   // Jobvite sends one to the company's job list with ?error=404 (#1927).
   if (boardSaysClosed(finalUrl, via)) return { state: "gone", reason: "the job board says it's closed" };
   if (status !== 200) return { state: "unknown", reason: `page answered ${status}` };
-  const head = text.slice(0, 2500);
+  const head = fullForms(text.slice(0, 2500));
   // Closed wording wins: real "job not available" pages often mention maintenance or sign-in somewhere too.
-  if (CLOSED.some((r) => saysClosed(r, head))) return { state: "gone", reason: "page says it's closed" };
+  if (CLOSED.some((r) => saysClosed(r, head, now))) return { state: "gone", reason: "page says it's closed" };
+  if (pastDeadline(head, now)) return { state: "gone", reason: "the deadline to apply went by" };
   if (NOT_A_VERDICT.some((r) => r.test(head))) return { state: "unknown", reason: "site unavailable or blocked" };
   return { state: "open", reason: "posting is up" };
 }

@@ -124,7 +124,7 @@ describe("updateFact", () => {
     expect(await stored(f.id)).toMatchObject({ text: "New words", shareable: false, lockReason: "a complaint about a person" });
   });
 
-  it("removes Lookout's lock note when the person makes a fact shareable", async () => {
+  it("removes Refd's lock note when the person makes a fact shareable", async () => {
     const f = await fact({ text: "Left after a reorg", shareable: false, lockReason: "a reason for leaving" });
     const row = await updateFact(me, f.id, { shareable: true });
     expect(row).toMatchObject({ shareable: true, lockReason: null });
@@ -186,7 +186,7 @@ describe("deleteFact", () => {
 });
 
 // Walkthrough 12-12: the interview copies a keyword's facts into its experience note. Private, an edit or Delete on
-// What Lookout knows left the old words there, and the next resume used a fact the person had made private.
+// What Refd knows left the old words there, and the next resume used a fact the person had made private.
 describe("keyword notes follow the fact", () => {
   const note = (story: string) => ({ skill: "nursing ethics", story, updatedAt: "2026-12-12T00:00:00.000Z" });
   const notes = async () => (await db.select({ n: schema.profiles.skillNotes }).from(schema.profiles).where(eq(schema.profiles.userId, me)))[0].n;

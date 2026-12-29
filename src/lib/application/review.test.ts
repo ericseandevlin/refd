@@ -16,7 +16,7 @@ vi.mock("@/lib/ai/runs", () => ({ assertBudget: async () => {} }));
 const completeJSON = vi.fn();
 vi.mock("@/lib/ai/llm", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/llm")>()), completeJSON: (...a: unknown[]) => completeJSON(...a) }));
 
-const { analyzeItem, approveItem, assertEditable, draftFacts, editItem, getApplicationDetail, markSubmitted, ownApplication, reviseItem, sentRecord } = await import("./review");
+const { analyzeItem, approveItem, assertEditable, draftFacts, editItem, getApplicationDetail, lockEditable, markSubmitted, ownApplication, reviseItem, sentRecord } = await import("./review");
 
 let userId: string;
 let otherId: string;
@@ -141,7 +141,7 @@ describe("approveItem", () => {
   it("keeps a submit that stopped after the click on the manual checklist, so it can't be sent twice (#865)", async () => {
     vi.stubEnv("FEATURE_AUTO_SUBMIT", "on");
     const { appId, ids } = await seed("manual", [{ kind: "resume", prompt: "Resume", approved: true }], "browser");
-    const fill = { mode: "submit" as const, at: new Date().toISOString(), log: [], missing: [], clicked: true, finalUrl: "https://jobs.example.com/apply", stopped: "Lookout clicked Submit but didn't see a confirmation." };
+    const fill = { mode: "submit" as const, at: new Date().toISOString(), log: [], missing: [], clicked: true, finalUrl: "https://jobs.example.com/apply", stopped: "Refd clicked Submit but didn't see a confirmation." };
     await db.update(schema.applications).set({ report: { applyUrl: "https://jobs.example.com/apply", fill } }).where(eq(schema.applications.id, appId));
     expect(await approveItem(userId, appId, ids[0].item, ids[0].version)).toBe("manual");
     expect(await editItem(userId, appId, ids[0].item, "New resume text", "")).toBe("needs_review");
@@ -424,10 +424,76 @@ describe("assertEditable (#2136)", () => {
   it("refuses once the application is sending, sent or canceled", () => {
     for (const st of ["submitting", "submitted", "canceled"] as ApplicationStatus[]) expect(() => assertEditable(st)).toThrow(/already sent/);
   });
-  it("refuses while Lookout is still drafting", () => {
+  it("refuses while Refd is still drafting", () => {
     for (const st of ["queued", "scanning", "drafting"] as ApplicationStatus[]) expect(() => assertEditable(st)).toThrow(/still drafting/);
   });
   it("passes every status the person can review", () => {
     for (const st of ["needs_review", "manual", "approved", "failed"] as ApplicationStatus[]) expect(() => assertEditable(st)).not.toThrow();
+  });
+});
+
+describe("lockEditable (#871, #2967)", () => {
+  const lock = (appId: string) => db.transaction((tx) => lockEditable(tx as unknown as Parameters<typeof lockEditable>[0], appId));
+
+  it("returns the status of an application the person can still change", async () => {
+    const { appId } = await seed("needs_review", [{ kind: "answer", prompt: "Why us?" }]);
+    expect(await lock(appId)).toBe("needs_review");
+  });
+
+  it.each(["submitting", "submitted", "canceled"] as const)("refuses a %s application as already sent", async (status) => {
+    const { appId } = await seed(status, [{ kind: "answer", prompt: "Why us?" }]);
+    await expect(lock(appId)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/already sent/) });
+  });
+
+  it("refuses an application Refd is still drafting", async () => {
+    const { appId } = await seed("drafting", [{ kind: "answer", prompt: "Why us?" }]);
+    await expect(lock(appId)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/still drafting/) });
+  });
+
+  it("is a 404 for an application that doesn't exist", async () => {
+    await expect(lock("00000000-0000-4000-8000-000000000000")).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("a status save that loses to Submit for me (#2064, #2967)", () => {
+  it("keeps 'submitting' when Submit for me claims the application between the read and the save", async () => {
+    vi.stubEnv("FEATURE_AUTO_SUBMIT", "on");
+    const { appId, ids } = await seed("needs_review", [{ kind: "resume", prompt: "Resume" }], "browser");
+    // The status update in settleStatus runs only after Submit for me has set "submitting" underneath it.
+    const realUpdate = db.update.bind(db);
+    let claimed = false;
+    const spy = vi.spyOn(db, "update").mockImplementation(((table: Parameters<typeof db.update>[0]) => {
+      if (table !== schema.applications) return realUpdate(table);
+      spy.mockRestore();
+      return {
+        set: (v: Record<string, unknown>) => ({
+          where: (w: Parameters<ReturnType<ReturnType<typeof realUpdate>["set"]>["where"]>[0]) => ({
+            returning: async (r: Record<string, never>) => {
+              await realUpdate(schema.applications).set({ status: "submitting" }).where(eq(schema.applications.id, appId));
+              claimed = true;
+              return realUpdate(table).set(v).where(w).returning(r);
+            },
+          }),
+        }),
+      };
+    }) as unknown as typeof db.update);
+    expect(await approveItem(userId, appId, ids[0].item, ids[0].version)).toBe("submitting");
+    expect((await app(appId)).status).toBe("submitting");
+    expect(claimed).toBe(true);
+  });
+});
+
+describe("getApplicationDetail with a keyword plan (#2967)", () => {
+  it("returns the keyword rows, the picks and whether they're approved", async () => {
+    const { appId } = await seed("needs_review", [{ kind: "resume", prompt: "Resume", content: "# Jane Doe\n\n## Experience\n\n- Built the design system in Figma for 40 product teams." }]);
+    const posting = "We want a design director with Figma and design systems experience who can lead accessibility work.";
+    await db
+      .update(schema.applications)
+      .set({ report: { applyUrl: "https://jobs.example.com/apply", postingText: posting, keywordPlan: [{ term: "Figma" }, { term: "accessibility" }] } })
+      .where(eq(schema.applications.id, appId));
+    const d = await getApplicationDetail(userId, appId);
+    expect(d.keywordRows?.map((r) => r.term)).toEqual(expect.arrayContaining(["Figma", "accessibility"]));
+    expect(Array.isArray(d.keywordPicks)).toBe(true);
+    expect(d.keywordsApproved).toBe(false);
   });
 });

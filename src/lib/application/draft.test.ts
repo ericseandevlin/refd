@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags } from "./draft";
+import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags, dropPastedKeywords, phoneFromResume } from "./draft";
 
 const inp: DraftInputs = {
   name: "Maya Ortiz Reyes",
@@ -176,6 +176,39 @@ describe("keywords", () => {
     expect(hasKeyword("Built SaaS products", "Software as a Service")).toBe(true);
     expect(hasKeyword("MS in Human-Computer Interaction", "HCI")).toBe(true);
     expect(hasKeyword("MS in HCI", "Human-Computer Interaction")).toBe(true);
+    // Operations, finance and healthcare names (#3062).
+    expect(hasKeyword("Ran the warehouse management system rollout", "WMS")).toBe(true);
+    expect(hasKeyword("Rolled out a new WMS", "Warehouse Management System")).toBe(true);
+    expect(hasKeyword("Tracked key performance indicators weekly", "KPIs")).toBe(true);
+    expect(hasKeyword("Wrote standard operating procedures", "SOPs")).toBe(true);
+    expect(hasKeyword("Owned the profit and loss for 3 sites", "P&L")).toBe(true);
+    expect(hasKeyword("Owned P&L for 3 sites", "profit and loss")).toBe(true);
+    expect(hasKeyword("Owned profit & loss for 3 sites", "P&L")).toBe(true);
+    expect(hasKeyword("Owned P&L for 3 sites", "profit & loss")).toBe(true);
+    expect(hasKeyword("Led the enterprise resource planning migration", "ERP")).toBe(true);
+    expect(hasKeyword("Charted in electronic health records", "EHR")).toBe(true);
+    expect(hasKeyword("Charted in Epic EHR", "Electronic Health Records")).toBe(true);
+    expect(hasKeyword("Charted in the electronic medical record", "EMR")).toBe(true);
+    expect(hasKeyword("Ran the transportation management system", "TMS")).toBe(true);
+    expect(hasKeyword("Set objectives and key results each quarter", "OKRs")).toBe(true);
+    expect(hasKeyword("Met every service level agreement", "SLA")).toBe(true);
+    expect(hasKeyword("Showed a return on investment of 3x", "ROI")).toBe(true);
+    // Credentials (#3063).
+    expect(hasKeyword("Certified Public Accountant, Kentucky", "CPA")).toBe(true);
+    expect(hasKeyword("CPA, Kentucky", "Certified Public Accountant")).toBe(true);
+    expect(hasKeyword("PMP, 2022", "Project Management Professional")).toBe(true);
+    expect(hasKeyword("Registered Nurse, ICU", "RN")).toBe(true);
+    expect(hasKeyword("RN, BSN", "Registered Nurse")).toBe(true);
+    expect(hasKeyword("Bachelor of Science in Nursing, 2018", "BSN")).toBe(true);
+    expect(hasKeyword("MBA, Kellogg", "Master of Business Administration")).toBe(true);
+    expect(hasKeyword("Class A commercial driver's license", "CDL")).toBe(true);
+    expect(hasKeyword("Class A CDL", "Commercial Driver's License")).toBe(true);
+    expect(hasKeyword("Nurse practitioner, family", "NP")).toBe(true);
+    // Lowercase letters are not the credential.
+    expect(hasKeyword("Worked an rn shift", "Registered Nurse")).toBe(false);
+    expect(hasKeyword("Fixed the np.array call", "Nurse Practitioner")).toBe(false);
+    // Lowercase initials are not the profit and loss.
+    expect(hasKeyword("signed p. l. hart", "profit and loss")).toBe(false);
     // Iowa is not information architecture.
     expect(hasKeyword("Product Designer, Des Moines, IA", "Information Architecture")).toBe(false);
   });
@@ -547,6 +580,12 @@ describe("newNumbers: a name or stock phrase with a digit is not a number (#2853
     "I designed Web 3.0 dapps.",
     "I took Tier 1 support tickets.",
     "I took the product from 0 to 1.",
+    "I rolled out 2FA and moved secrets to 1Password.",
+    "I ran the 401(k) flow on SAP S/4HANA.",
+    "I met PCI DSS 4.0 and shipped H.264 playback.",
+    "I moved support to GPT-4o.",
+    "I built 3rd-party integrations for Fortune 500 clients.",
+    "I supported Title 1 schools after a 9-to-5 job.",
   ])("%s adds no number", (draft) => {
     expect(newNumbers(master, draft)).toEqual([]);
   });
@@ -554,6 +593,29 @@ describe("newNumbers: a name or stock phrase with a digit is not a number (#2853
   it("still flags a real new number next to one", () => {
     expect(newNumbers(master, "Cut Tier 1 tickets by 30% on React 19.")).toEqual(["30%"]);
     expect(newNumbers(master, "Served 24/7 for 3 million users.")).toEqual(["3m"]);
+  });
+});
+
+describe("newNumbers: one figure in another spelling is not new (#3005)", () => {
+  it.each([
+    ["Managed a $2bn portfolio.", "Managed a $2B portfolio."],
+    ["Managed a $2B portfolio.", "Managed a $2 bln portfolio."],
+    ["Raised EUR 4mn.", "Raised EUR 4M."],
+    ["Grew 3x.", "Grew 3×."],
+    ["Grew 3 ×.", "Grew 3x."],
+    ["Lifted conversion 12.0%.", "Lifted conversion 12%."],
+    ["Saved $1.50 per order.", "Saved $1.5 per order."],
+    ["Grew 25%-30%.", "Grew 25-30%."],
+    ["Grew 25-30%.", "Grew 25% to 30%."],
+  ])("%s -> %s", (master, draft) => {
+    expect(newNumbers(master, draft)).toEqual([]);
+  });
+
+  it("still flags a different figure", () => {
+    expect(newNumbers("Grew 12.0%.", "Grew 12.5%.")).toEqual(["12.5%"]);
+    expect(newNumbers("Grew 25%-30%.", "Grew 25-35%.")).toEqual(["35%"]);
+    expect(newNumbers("Managed $2bn.", "Managed $3B.")).toEqual(["$3b"]);
+    expect(newNumbers("Saved 1,000 hours.", "Saved 10,000 hours.")).toEqual(["10000"]);
   });
 });
 
@@ -586,6 +648,12 @@ describe("ANSWERS_SYSTEM cover letter (#1662)", () => {
     // and switching strategy asked again after the person had answered in the revise box.
     expect(ANSWERS_SYSTEM).toContain("never leave the letter empty to ask about them");
   });
+
+  it("never adds a lesson or trait the materials don't state (#2959)", () => {
+    // Walkthrough 12-24: "That work taught me to explain new steps clearly to people who are busy and tired."
+    expect(ANSWERS_SYSTEM).toContain("never add what the work taught the person");
+    expect(ANSWERS_SYSTEM).toContain('"That work taught me to..."');
+  });
 });
 
 describe("dropKeywordTags (walkthrough 12-20)", () => {
@@ -617,5 +685,38 @@ describe("resume layouts (#1326)", () => {
     // Everything else is the same drafting discipline.
     expect(hi).toContain("Keep the person's level of ownership exactly");
     expect(hi.length).toBeGreaterThan(RESUME_SYSTEM.length);
+  });
+});
+
+describe("phoneFromResume (walkthrough 12-22)", () => {
+  const top = (contact: string) => `# Ingrid Halvorsen, CPA\nSenior Accountant\n${contact}\n\n## Summary\nCall 555-000-1111 for references.\n### Clinic | March 2022 - Present`;
+  const md = top("Minneapolis, MN 55401 • 612-555-0148 • ingrid@example.com • linkedin.com/in/ingrid-6125550199");
+  it("fills a plain phone field from the contact line", () => {
+    for (const label of ["Phone", "Phone *", "Phone Number (required)", "Mobile phone", "Cell"]) expect(phoneFromResume(label, md)?.content).toBe("612-555-0148");
+    expect(phoneFromResume("Phone", top("(612) 555-0148 • ingrid@example.com"))?.content).toBe("(612) 555-0148");
+    expect(phoneFromResume("Phone", top("+44 20 7946 0958 • London"))?.content).toBe("+44 20 7946 0958");
+  });
+  it("leaves any other phone to the person", () => {
+    for (const label of ["Home phone", "Emergency contact phone", "Phone type", "Do you own a phone?", "Supervisor's phone number"]) expect(phoneFromResume(label, md)).toBeNull();
+  });
+  it("does not guess between two numbers, or read years and profile links as a phone", () => {
+    expect(phoneFromResume("Phone", top("612-555-0148 • 651-555-0100"))).toBeNull();
+    expect(phoneFromResume("Phone", top("2017 - 2019 • 2019 - 2022 • linkedin.com/in/ingrid-6125550199"))).toBeNull();
+    expect(phoneFromResume("Phone", top("Minneapolis, MN • ingrid@example.com"))).toBeNull();
+  });
+});
+
+describe("dropPastedKeywords (walkthrough 12-22)", () => {
+  const master = "- Lead the annual audit and single audit; no findings in 2024 or 2025\n- Reconciled 60 balance sheet accounts each month";
+  const pasted = "Accountant running month-end close and external audits.\n- Lead the annual audit and single audit with external audits; no findings in 2024 or 2025";
+  it("takes a pasted keyword back off the master's own line", () => {
+    expect(dropPastedKeywords(pasted, master, ["external audits"])).toBe("Accountant running month-end close and external audits.\n- Lead the annual audit and single audit; no findings in 2024 or 2025");
+  });
+  it("keeps the line when it is the keyword's only place, so no approved keyword is lost", () => {
+    const only = pasted.split("\n")[1];
+    expect(dropPastedKeywords(only, master, ["external audits"])).toBe(only);
+  });
+  it("keeps a keyword that is in the master, or in a line written another way", () => {
+    for (const md of ["Reconciliations.\n- Reconciled 60 balance sheet accounts each month with account reconciliations in Sage", master]) expect(dropPastedKeywords(md, master, ["account reconciliations", "single audit"])).toBe(md);
   });
 });

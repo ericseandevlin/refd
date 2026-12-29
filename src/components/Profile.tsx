@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BLANK_MAX, fillTemplate, parseTemplate, type Chunk } from "@/lib/blanks";
 import { BONUS_KEY, kindOf, payProblem, tidyPay } from "@/lib/kinds";
 import { WORK_MODE_LABEL } from "@/lib/onboarding";
@@ -40,11 +40,19 @@ export function ProfileTabs() {
     list[(to + n) % n].focus();
   };
   const anyOn = tabs.some(([href]) => href === path);
+  // On a phone the last tab starts off screen, so the open page's tab is brought into the row (walkthrough 12-22).
+  // Only the row scrolls: scrollIntoView would move the page too.
+  const row = useRef<HTMLDivElement>(null);
+  const count = tabs.length;
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (row.current && on) row.current.scrollLeft += on.getBoundingClientRect().left - row.current.getBoundingClientRect().left - (row.current.clientWidth - on.offsetWidth) / 2;
+  }, [path, count]);
   return (
     // Drawn as tabs, not pills: one baseline, the open page underlined (#277).
     // Phone only: on desktop the sidebar lists the same pages (#1531).
     <div className="mob-only">
-    <div role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
+    <div ref={row} className="tab-fade" role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
       {tabs.map(([href, label]) => {
         const on = path === href;
         return (
