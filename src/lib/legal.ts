@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 // changes in a way people should agree to again; everyone is asked again on their next visit.
 
 /** The privacy page's "Last updated" date (YYYY-MM-DD). The page shows this date. */
-export const PRIVACY_VERSION = "2026-12-29";
+export const PRIVACY_VERSION = "2026-12-30";
 
 /** The Terms page's "Last updated" date (YYYY-MM-DD, #20). The page shows this date. */
 export const TERMS_VERSION = "2026-11-07";
@@ -27,13 +27,13 @@ export function versionDate(v: string) {
  * The email notice on the request-access form (#28). Bump the version when the wording changes,
  * so each waitlist row records what that person was told.
  */
-export const WAITLIST_NOTICE_VERSION = "2026-11-07";
-export const WAITLIST_NOTICE = `We'll email you about your invite and, now and then, news about ${BRAND.name}. Every email has an unsubscribe link.`;
+export const WAITLIST_NOTICE_VERSION = "2026-12-30";
+export const WAITLIST_NOTICE = `We'll email you about your invite and, now and then, news about ${BRAND.name}. Every news email has an unsubscribe link.`;
 
 /**
  * The notice when FEATURE_WAITLIST is on (#9): a confirm email first, then an update about every two weeks.
  * Its own version, so a row records which of the two notices that person saw.
  */
-export const WAITLIST_OPTIN_NOTICE_VERSION = "2026-11-17";
+export const WAITLIST_OPTIN_NOTICE_VERSION = "2026-12-30";
 export const WAITLIST_OPTIN_NOTICE =
-  "We'll send one email to confirm it's you. After that: your invite, and an update about every two weeks on what's new and what it can find. Every email has an unsubscribe link.";
+  "We'll send one email to confirm it's you. After that: your invite, and an update about every two weeks on what's new and what it can find. Every news email has an unsubscribe link.";
