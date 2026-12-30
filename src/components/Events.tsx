@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { joinInterests, MILES, splitInterests, type EventFreq, type EventReach, type NetworkingEvent } from "@/lib/networking";
 import { PageHead } from "./Profile";
-import { Row, Section, Seg } from "./Settings";
+import { btn, Row, Section, Seg } from "./Settings";
 import { api } from "./store";
 import { EventsBoard } from "./events/EventsBoard";
 import { color, font } from "@/lib/tokens";
@@ -15,7 +15,7 @@ type Prefs = { interests: string; reach: EventReach; miles: number; freq: EventF
 /** The line under Events when the list is empty. After a search that found none it says so (walkthrough 12-03, #1662). */
 export function emptyEventsText(interests: string, searchedNone: boolean) {
   if (!interests) return "Pick an interest above and your searches will look for events too.";
-  return searchedNone ? "No new events this time." : "Nothing yet. Events show up here after your next search, or press Search now.";
+  return searchedNone ? "No new events this time." : "Nothing yet. Events show up here after your next search, or press Find new events.";
 }
 
 const muted: React.CSSProperties = { fontSize: font.base, color: color.t2 };
@@ -111,7 +111,9 @@ export function Events() {
 
 
   return (
-    <div className="page-pad settings lk-page w-page" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    // The table needs 900 px, so the page is as wide as the review page and only the settings keep the narrow width:
+    // at 820 px the Cost column was cut off with empty page beside it (walkthrough 12-22).
+    <div className="page-pad settings lk-page" style={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: "var(--w-wide)" }}>
       <PageHead eyebrow="Networking" title="Events" intro="Meetups, talks and conferences in your field, found with each search." />
       {msg && (
         <div role={msg.ok ? "status" : "alert"} style={{ fontSize: font.base, color: msg.ok ? color.greenText : color.brick }}>
@@ -119,7 +121,7 @@ export function Events() {
         </div>
       )}
       {prefs && (
-        <>
+        <div className="w-page" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <Section>What to look for</Section>
           <Row title="Interests" help="Your first three go into each search.">
             <InterestPicker chosen={chosen} suggestions={suggestions} onToggle={toggle} onAdd={(add) => setInterests([...chosen, ...add])} />
@@ -135,14 +137,22 @@ export function Events() {
               <Seg opts={MILES.map((m) => [`${m} mi`, m] as [string, number])} cur={prefs.miles} pick={(v) => save({ ...prefs, miles: v }, "Saved.")} />
             </Row>
           )}
-        </>
+        </div>
       )}
 
-      <Section>Events</Section>
+      {/* The button that looks for new events sits up here; the list's own bar below only filters what is already found. */}
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <Section>Events</Section>
+        {events && !!prefs?.interests && (
+          <button onClick={searchNow} disabled={searching} style={btn("outline")}>
+            {searching ? "Searching for events…" : "Find new events"}
+          </button>
+        )}
+      </div>
       {events === null && !msg && <div role="status" style={muted}>Loading…</div>}
       {events && !events.length && <div style={muted}>{emptyEventsText(prefs?.interests ?? "", searched)}</div>}
       {events && (events.length > 0 || !!prefs?.interests) && (
-        <EventsBoard events={events} searching={searching} canSearch={!!prefs?.interests} onSearch={searchNow} onPatch={patchEvents} onClear={clearEvents} />
+        <EventsBoard events={events} onPatch={patchEvents} onClear={clearEvents} />
       )}
     </div>
   );

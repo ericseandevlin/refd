@@ -21,8 +21,11 @@ const assertBudget = vi.fn(async (userId: string) => void userId);
 vi.mock("@/lib/ai/runs", async (orig) => {
   const m = await orig<typeof import("@/lib/ai/runs")>();
   const startBudgetedRun: typeof m.startBudgetedRun = async (userId, trigger, opts) => (await assertBudget(userId), m.startRun(userId, trigger, opts));
-  return { ...m, assertBudget, startBudgetedRun };
+  // Every progress call, in order, so a test can check the bar only moves forward (#2963).
+  const progress: typeof m.progress = async (runId, pct, step, opts) => (steps.push({ pct, step }), m.progress(runId, pct, step, opts));
+  return { ...m, assertBudget, startBudgetedRun, progress };
 });
+const steps: { pct: number; step: string }[] = [];
 let searchProfile: schema.SearchProfile | null = null;
 vi.mock("./searchProfile", async (orig) => ({ ...(await orig<typeof import("./searchProfile")>()), ensureSearchProfile: async () => ({ profile: searchProfile, rebuilt: false }) }));
 const autoQueue = vi.fn(async () => {});
@@ -66,7 +69,7 @@ const completeJSON = vi.fn(async (c: Call) => {
 });
 vi.mock("@/lib/ai/llm", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/llm")>()), completeJSON }));
 
-const { discover, addByUrl, isRunning, replacements, topUpPicks } = await import("./discover");
+const { discover, addByUrl, isRunning, replacements, readSite, topUpPicks } = await import("./discover");
 const { FetchError } = await import("@/lib/ai/fetchPage");
 
 /** Per URL, what the scorer says about the page; unlisted pages score as a good open posting. */
@@ -129,6 +132,7 @@ beforeEach(async () => {
   replies.queries = () => ({ queries: ["design systems lead", "design systems lead site:greenhouse.io"] });
   replies.score = scoreReply;
   for (const m of [webSearch, fetchPage, completeJSON, autoQueue, discoverRfp]) m.mockClear();
+  steps.length = 0;
   assertBudget.mockReset();
   assertBudget.mockResolvedValue(undefined);
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -152,6 +156,12 @@ describe("discover (#379)", () => {
     expect(fetchPage.mock.calls.map((c) => c[0])).toEqual([...dead.map((h) => h.url), ...jobs([0, 1, 2, 3, 4]), ...jobs([5, 6, 7])]);
     expect(r).toMatchObject({ found: 8, added: 8 });
     expect((await runRow()).report).toMatchObject({ picked: 8, read: 8, unopened: 3 });
+    // The bar never moves back while it reads the replacements, and their lines say what they are (#2963).
+    const pcts = steps.map((x) => x.pct);
+    expect(pcts).toEqual([...pcts].sort((a, b) => a - b));
+    const reads = steps.filter((x) => x.step.startsWith("Reading jobs.example.com") || x.step.startsWith("Reading gone.example.com"));
+    expect(reads.map((x) => x.step)).toEqual([...Array(8).fill("").map((_, i) => `Reading ${i < 3 ? "gone" : "jobs"}.example.com`), ...Array(3).fill("Reading jobs.example.com in place of a page that would not open")]);
+    expect(reads.at(-1)!.pct).toBeLessThan(75);
   });
 
   it("fills a short pick list from the results nobody picked, other sites first (#1662)", () => {
@@ -170,6 +180,50 @@ describe("discover (#379)", () => {
     // gone.example.com failed its only pick: /2 and /3 are skipped. ok.example.com opened one pick and failed another: it may be tried again.
     expect(replacements(hits, ["https://gone.example.com/1", "https://ok.example.com/1", "https://ok.example.com/3"], ["https://gone.example.com/1", "https://ok.example.com/3"])).toEqual(["https://ok.example.com/2", "https://other.example.com/9"]);
     expect(replacements(hits, ["https://ok.example.com/1"], [])).toEqual([]);
+  });
+
+  it("takes no replacements from a site that failed at least twice and more often than it opened (#2919)", () => {
+    const u = (h: string, n: number) => `https://${h}.example.com/${n}`;
+    // One pick opened, three failed: the site's next results are skipped.
+    const picked = [u("dream", 1), u("dream", 2), u("dream", 3), u("dream", 4), u("ok", 1)];
+    const failed = [u("dream", 2), u("dream", 3), u("dream", 4)];
+    const hits = [5, 6, 7].map((n) => ({ url: u("dream", n) })).concat([{ url: u("other", 1) }, { url: u("other", 2) }]);
+    expect(replacements(hits, picked, failed)).toEqual([u("other", 1), u("other", 2)]);
+    // As many opened as failed: the site may still be tried.
+    const even = [1, 2, 3, 4].map((n) => u("even", n));
+    const more = [5, 6].map((n) => ({ url: u("even", n) }));
+    expect(replacements(more, even, [u("even", 1), u("even", 2)])).toEqual([u("even", 5), u("even", 6)]);
+  });
+
+  it("counts each company's board on a shared job board host as its own site (#2919)", () => {
+    expect(readSite("https://boards.greenhouse.io/Acme/jobs/1")).toBe("boards.greenhouse.io/acme");
+    expect(readSite("https://jobs.lever.co/beta/7f3c")).toBe("jobs.lever.co/beta");
+    expect(readSite("https://www.dreamworkhq.com/jobs/1")).toBe("dreamworkhq.com");
+    // Acme's board failing does not stop Beta's on the same host.
+    const picked = ["https://boards.greenhouse.io/acme/jobs/1", "https://boards.greenhouse.io/acme/jobs/2"];
+    const hits = [{ url: "https://boards.greenhouse.io/acme/jobs/3" }, { url: "https://boards.greenhouse.io/beta/jobs/9" }];
+    expect(replacements(hits, picked, picked)).toEqual(["https://boards.greenhouse.io/beta/jobs/9"]);
+  });
+
+  it("names the company on shared hosts that put a locale or a step first, and on Greenhouse's embedded form (#3047)", () => {
+    expect(readSite("https://ats.rippling.com/acme/jobs/1b2c")).toBe("ats.rippling.com/acme");
+    expect(readSite("https://ats.rippling.com/en-GB/acme/jobs/1b2c")).toBe("ats.rippling.com/acme");
+    expect(readSite("https://recruiting.ultipro.com/ACM1000ACME/JobBoard/abc/OpportunityDetail?opportunityId=1")).toBe("recruiting.ultipro.com/acm1000acme");
+    expect(readSite("https://jobs.dayforcehcm.com/en-US/acme/CANDIDATEPORTAL/jobs/12")).toBe("jobs.dayforcehcm.com/acme");
+    expect(readSite("https://us58.dayforcehcm.com/CandidatePortal/en-US/acme/Posting/View/12")).toBe("us58.dayforcehcm.com/acme");
+    expect(readSite("https://wd1.myworkdaysite.com/en-US/recruiting/acme/External/job/Remote/Designer_R1")).toBe("wd1.myworkdaysite.com/acme");
+    expect(readSite("https://wd1.myworkdaysite.com/recruiting/acme/External/job/Remote/Designer_R1")).toBe("wd1.myworkdaysite.com/acme");
+    expect(readSite("https://jobs.gem.com/acme/am9i")).toBe("jobs.gem.com/acme");
+    expect(readSite("https://app.dover.com/apply/Acme/1b2c")).toBe("app.dover.com/acme");
+    expect(readSite("https://boards.greenhouse.io/embed/job_app?for=Acme&token=1")).toBe("boards.greenhouse.io/acme");
+    // A two-letter company on Greenhouse is the company, not a locale.
+    expect(readSite("https://boards.greenhouse.io/hp/jobs/1")).toBe("boards.greenhouse.io/hp");
+    // Rippling's own site is one company, not a shared board.
+    expect(readSite("https://www.rippling.com/careers/designer")).toBe("rippling.com");
+    // Acme's Rippling board failing does not stop Beta's.
+    const picked = ["https://ats.rippling.com/acme/jobs/1", "https://ats.rippling.com/en-US/acme/jobs/2"];
+    const hits = [{ url: "https://ats.rippling.com/acme/jobs/3" }, { url: "https://ats.rippling.com/beta/jobs/9" }];
+    expect(replacements(hits, picked, picked)).toEqual(["https://ats.rippling.com/beta/jobs/9"]);
   });
 
   it("searches, dedupes, reads, scores and saves, then closes the run with a report", async () => {
@@ -352,6 +406,15 @@ describe("discover (#379)", () => {
     expect((await runRow()).progress).toMatchObject({ step: "No new finds this time: 1 under your pay floor" });
   });
 
+  it("keeps the title and company of a role cut as a dealbreaker, for the report to name (#3073)", async () => {
+    results.set("design systems lead", [hit("https://jobs.example.com/a")]);
+    results.set("design systems lead site:greenhouse.io", []);
+    pages.set("https://jobs.example.com/a", posting());
+    verdicts.set("https://jobs.example.com/a", { dealbreaker: true, title: "Night Shift Lead" });
+    await expect(discover(searchId)).resolves.toMatchObject({ found: 1, added: 0 });
+    expect((await runRow()).report?.tally).toMatchObject({ dealbreaker: 1, dealbreakerRoles: ["Night Shift Lead at Co a"] });
+  });
+
   it("reads an hourly rate from the model as no annual pay, and takes the page's annualized range (#702)", async () => {
     results.set("design systems lead", [hit("https://jobs.example.com/a"), hit("https://jobs.example.com/b")]);
     results.set("design systems lead site:greenhouse.io", []);
@@ -481,6 +544,8 @@ describe("discover (#379)", () => {
     const pick = completeJSON.mock.calls.map((c) => c[0] as Call & { user: string }).find((c) => c.name === "picks");
     expect(pick?.user).toContain("in this candidate's field, the best fits first");
     expect(pick?.user).not.toContain("job posting that fits this candidate");
+    // The employer's own page over a reposting board (#2961).
+    expect(pick?.user).toContain("Prefer the employer's own careers page or its applicant tracking system");
     // The model's 2 picks first, then the top results up to 8 (#1662).
     expect(fetchPage.mock.calls.map((c) => c[0])).toEqual([3, 7, 0, 1, 2, 4, 5, 6].map((n) => `https://jobs.example.com/p${n}`));
 
@@ -569,7 +634,7 @@ describe("addByUrl (#379)", () => {
 
   it("says the page didn't load when it opened empty, and doesn't score it (walkthrough 12-20)", async () => {
     pages.set(URL_A, "<html><head><title>Just a moment</title></head><body></body></html>");
-    await expect(addByUrl(searchId, URL_A)).rejects.toThrow("That page didn't load for Lookout. Try another link to the same posting.");
+    await expect(addByUrl(searchId, URL_A)).rejects.toThrow("That page didn't load for Refd. Try another link to the same posting.");
     expect(completeJSON).not.toHaveBeenCalledWith(expect.objectContaining({ name: "score" }));
   });
 
@@ -606,7 +671,7 @@ describe("addByUrl (#379)", () => {
     replies.score = () => {
       throw new Error("Model timed out");
     };
-    const msg = "Lookout couldn't score that posting just now. Try adding it again.";
+    const msg = "Refd couldn't score that posting just now. Try adding it again.";
     await expect(addByUrl(searchId, URL_A)).rejects.toThrow(msg);
     expect(await runRow()).toMatchObject({ status: "failed", error: msg });
   });

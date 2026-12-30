@@ -111,8 +111,12 @@ export const asksBase = (prompt: string) =>
   /\bbase\b/i.test(prompt) &&
   !/\bbase\s*((salary|pay|compensation)\s*)?([,(]\s*)?(\+|\bplus\b|\band\b|&|\bincluding\b|\bincl\b\.?|\binclusive of\b|,|\/)\s*(target |the )?(bonus|commission|incentive|variable)\b(?![^.?!,;()]{0,25}?\b(excluded|not included|separate(ly)?|excluding|aside)\b)/i.test(prompt);
 
-/** The question asks for the lowest number the person would take. */
-export const asksMinimum = (prompt: string) => /\bminimum\b|\bat least\b|\blowest\b/i.test(prompt);
+/**
+ * The question asks for the lowest number the person would take. "Salary floor", "walk-away number", "bottom line" and
+ * "the least you'd accept" ask it too (#2855); a floor as a place ("3rd floor", "shop floor") does not.
+ */
+export const asksMinimum = (prompt: string) =>
+  /\bminimum\b|\bat least\b|\blowest\b|\b(?:salary|pay|compensation|comp|wage|rate|your|the)\s+floor\b(?!\s+(?:plan|staff|space|level|manager|lead)\b)|\bwalk[\s-]?away\b|\bbottom[\s-]line\b|\bthe least (?:you|amount|salary|pay)\b/i.test(prompt);
 
 // "What are you hoping to make in this role?", "How much would you like to earn?" (#813). "Make" isn't pay when it makes
 // something: "What impact do you hope to make?", "looking to make a hire".
@@ -123,14 +127,20 @@ const MAKES_SOMETHING = /\b(impact|difference|change|contribution|progress|mark|
 const TO_BE_PAID = /\b(how much|what)\b[^.?!]{0,40}?\b(expect\w*|need|want|like|hop\w*|looking) to (be|get) paid\b/i;
 // "What pay are you looking for?", "What hourly rate would you accept?" (#1192). Plain "pay" and "rate" are too common
 // to count alone, so only as the thing "what" asks for, followed by what they seek or expect.
-const WHAT_PAY_SOUGHT = /\bwhat (\w+ ){0,2}(pay|rate)\b[^.?!]{0,30}?\b(looking for|seek\w*|expect\w*|want\w*|hop\w*|need|accept)\b/i;
+const WHAT_PAY_SOUGHT = /\bwhat (\w+ ){0,2}(pay|rate|income|earnings)\b[^.?!]{0,30}?\b(looking for|seek\w*|expect\w*|want\w*|hop\w*|need|accept)\b/i;
 // Rate wording ("Desired hourly rate", "Expected rate per hour", "Desired day rate") is an ask too (#953, #1194), and so
 // is a period word before "pay" ("Desired hourly pay") (#1376), and so are "pay range", "base pay" and "target pay" (#1437).
 // OTE and on-target earnings are pay words too, and weekly, monthly and annual rates count like hourly ones (#1722).
 // So are "remuneration" (UK, Ireland, Australia) and "CTC", cost to company (India) (#1753). "Day-rate" with a hyphen too (#2571).
+// "Rate per hour", "Rate / day", "Your rate (per hour)" and "Rate of pay" name the pay field on contract forms (#2797).
+// "Income" and "earnings" only with an ask word: "Desired annual income", "Income expectations", "Expected earnings" (#3055).
+// Alone they are a field of work ("Fixed income expertise") or not the pay wanted ("Other sources of income").
+const INCOME_ASK = /\b(?:desired|expected|target|ideal|preferred)\s+(?:\w+\s+)?(?:income|earnings)\b|\b(?:income|earnings)\s+(?:expectations?|requirements?)\b/i;
+// "Desired biweekly pay", "Desired semimonthly pay", "Desired starting pay" and "Desired total pay" are asks too (#3081).
 const SALARY_ASK = {
   test: (s: string) =>
-    /salary|compensation|\bcomp\b(?!\s*time\b)|wages?\b|pay (expectation|requirement)|expected (base|annual|pay)|desired (base|pay)|\b(desired|expected) (hourly|daily|weekly|monthly|annual|yearly) (base|pay)\b|expect to (earn|make)\b|\b(hourly|pay|bill|day|daily|weekly|monthly|annual|yearly)[\s-]rate\b|\bote\b|\bon[\s-]?target earnings\b|\bremunerat\w*|\bctc\b|\brate (expectation|requirement)|\b(desired|expected) rate\b|\bpay range\b|\b(base|annual|target|ideal|preferred) pay\b|\b(target|ideal|preferred) base\b/i.test(s) ||
+    /salary|compensation|\bcomp\b(?!\s*time\b)|wages?\b|pay (expectation|requirement)|expected (base|annual|pay)|desired (base|pay)|\b(desired|expected) (hourly|daily|weekly|bi-?weekly|semi-?monthly|fortnightly|monthly|annual|yearly|starting|total) (base|pay)\b|expect to (earn|make)\b|\b(hourly|pay|bill|day|daily|weekly|monthly|annual|yearly)[\s-]rate\b|\bote\b|\bon[\s-]?target earnings\b|\bremunerat\w*|\bctc\b|\brate (expectation|requirement)|\b(desired|expected) rate\b|\bpay range\b|\b(base|annual|target|ideal|preferred) pay\b|\b(target|ideal|preferred) base\b|\brate\s*(?:per\b|\/|\(\s*per\b)\s*(?:an?\s+)?(?:hour|hr|day|week|month|year|annum)\b|\brate of pay\b/i.test(s) ||
+    INCOME_ASK.test(s) ||
     TO_BE_PAID.test(s) ||
     WHAT_PAY_SOUGHT.test(s) ||
     (HOPE_TO_EARN.test(s) && !MAKES_SOMETHING.test(s)),
@@ -139,13 +149,16 @@ const SALARY_ASK = {
 const PAST_PAY =
   /\b(current|previous|prior|last|most recent|present)\b[^.?!]{0,20}\b(salary|compensation|comp|pay|base|wages?|ote|on[\s-]?target earnings|remuneration|ctc)\b(?!(\s+(salary|compensation|pay))?\s+(expectations?|requirements?)\b)|\b(salary|compensation|comp|pay|wage|remuneration|ctc) history\b|\b(salary|compensation|comp|pay|wages?|remuneration|ctc)\b[^.?!]{0,25}\b(current|previous|prior|last) (job|role|position|employer)\b/i;
 // "Are you comfortable with the posted salary range?" wants yes or no, not a number (#687).
-// "Would you share your salary expectations?" is still an ask.
+// "Would you share your salary expectations?" is still an ask. "Does the salary match / fit / sit within your
+// expectations?" is a check too (#2945).
 const YES_NO = /^\W*(are|is|does|do|would|will|can)\b/i;
-const ABOUT_THEIR_RANGE = /\b(range|posted|listed|stated|above|acceptable|comfortable|work for you|align|meets?)\b/i;
+const ABOUT_THEIR_RANGE = /\b(range|posted|listed|stated|above|acceptable|comfortable|work for you|align|meets?|match(es)?|within|fits?|in line with)\b/i;
 // "What" asks for the number only right before the pay word: "What salary...", not "What questions do you have about
 // compensation?" (#1069). "Target", "targeting", "seeking" and "looking for" likewise only near the pay word (#1437).
 const PAY_WORD = "(salary|compensation|comp|remuneration|ctc|pay|rate|wages?)";
-const WHAT_PAY = new RegExp(`\\bwhat (\\w+ ){0,2}${PAY_WORD}\\b`, "i");
+// "What's your rate per hour?" and "What is your hourly rate?" too: "what's", and a period word right before the pay word
+// (#3043). Not "What was your response rate per month?".
+const WHAT_PAY = new RegExp(`\\bwhat(?:['’]s)? (\\w+ ){0,2}(?:(?:hourly|daily|day|weekly|monthly|annual|yearly|base|bill)[\\s-])?${PAY_WORD}\\b`, "i");
 const SEEK_PAY = new RegExp(
   `\\btarget (\\w+ )?${PAY_WORD}\\b|\\b(looking for|seek\\w*|targeting)\\W+(\\w+\\W+){0,4}?${PAY_WORD}\\b|\\b${PAY_WORD}\\W+(\\w+\\W+){0,4}?(looking for|seek\\w*|targeting)\\b`,
   "i",
@@ -303,7 +316,7 @@ const foreignPeriods = (t: string) =>
     .replace(FOREIGN_MONTH, " per month ")
     .replace(SLASH_MONTH, " per month ");
 
-type Per = "hour" | "day" | "week" | "fortnight" | "month";
+type Per = "hour" | "day" | "week" | "fortnight" | "biweek" | "semimonth" | "month";
 
 function periodIn(prompt: string): "year" | Per | null {
   // Short forms from the UK, Europe and India (#1909): "p.m." and "pcm" are per month, "p.h." per hour, "p/d" and "p.d."
@@ -313,7 +326,14 @@ function periodIn(prompt: string): "year" | Per | null {
     .replace(/(?<!(?<!\d)\d{1,2}(?:[:.]\d\d)?\s*)(?<![a-z])p\s?[./]\s?m\b\.?|\bpcm\b|\/\s?mths?\b/gi, " per month ")
     .replace(/(?<![a-z])p\.\s?h\b\.?/gi, " per hour ")
     .replace(/(?<![a-z])p\s?[./]\s?d\b\.?/gi, " per day ")
-    .replace(/(?<![a-z])p\s?[./]\s?w\b\.?/gi, " per week ");
+    .replace(/(?<![a-z])p\s?[./]\s?w\b\.?/gi, " per week ")
+    // "Per-hour", "per-month" with a hyphen, "every month" as "each month", a bare "(hr)" or "(mo.)" unit, and a "per diem"
+    // rate (#2854). Not a travel or meal per diem, which is an allowance, not the pay asked for.
+    .replace(/\bper-(?=(?:hour|hr|day|week|wk|month|mo|mth|year|annum|fortnight)\b)/gi, "per ")
+    .replace(/\bevery (?=(?:hour|day|week|month|year)\b)/gi, "each ")
+    .replace(/\(\s*(?:hr|hour)s?\.?\s*\)/gi, " per hour ")
+    .replace(/\(\s*(?:mo|mth|month)s?\.?\s*\)/gi, " per month ")
+    .replace(/(?<!\b(?:travel|meal|meals|lodging|daily|food)\s+)\bper diem\b(?!\s+(?:allowance|expenses?|reimburse\w*|for\b|is\b|provided|covered|paid separately))/gi, " per day ");
   // "This role is salaried, not hourly" and "(non-hourly)" rule a period out, not in (#974). So do "not paid hourly", "not
   // an hourly role" and "rather than hourly" (#2058).
   prompt = prompt.replace(/\b(?:not|non|rather than|instead of)[\s-]+(?:(?:paid|compensated|on|an?)\s+){0,2}(hourly|daily|weekly|monthly|(per|an|a|each) (hour|hr|day|week|wk|month|mo|mth))\b/gi, " ");
@@ -321,14 +341,18 @@ function periodIn(prompt: string): "year" | Per | null {
   // the pay period (#1002), nor is "2,080 hours per year" (#1156).
   prompt = prompt.replace(/\b(hours?|hrs?|days?)\s*(per|a|each|\/)\s*(week|wk|month|day|year|yr)\b/gi, " ");
   // A pay schedule is not the ask's period: "Desired salary? We pay fortnightly.", "paid every fortnight" (#2582).
-  prompt = prompt.replace(/\b(?:paid|pay|pays|payroll(?:\s+(?:is|runs))?)\s+(?:(?:every|each|once a)\s+fortnight|fortnightly|on a fortnightly basis)\b/gi, " ");
-  // Paid twice a month is semi-monthly, left yearly like below: "Desired salary? We pay twice a month." (#2564).
+  // "We pay bi-weekly", "paid every two weeks" and "paid semi-monthly" too (#2830).
+  prompt = prompt.replace(/\b(?:paid|pay|pays|payroll(?:\s+(?:is|runs))?)\s+(?:(?:every|each|once a)\s+(?:fortnight|two weeks|2 weeks|other week)|fortnightly|bi-?weekly|semi-?monthly|on a (?:fortnightly|bi-?weekly|semi-?monthly) basis)\b/gi, " ");
+  // Paid twice a month is a pay schedule, not the ask's period: "Desired salary? We pay twice a month." (#2564).
   prompt = prompt.replace(/\btwice[\s-]+(?:(?:a|per|each|every)\s+month|monthly)\b/gi, " ");
   // "May extend to a year" and "could run a year" are a contract's length too (#1248).
   prompt = prompt.replace(/\b(last(s|ing)?|for|within|after|over|least|to|run(s|ning)?|extend(s|ed|ing)?|renew(s|ed|able)?)\s+(about\s+|up to\s+|roughly\s+)?(a|one)\s+(year|month|week)\b/gi, " ");
   // "Annual" on another thing is not the pay period: "monthly salary (excluding annual bonus)", "annual 13th month",
   // "2,000 hours annually" (#1565). "Annual salary (paid monthly)" is still yearly.
   prompt = prompt.replace(/\bannual(ly)?\s+(bonus(es)?|raises?|reviews?|leave|13th|holidays?|vacation|pto|incentives?|increases?|performance|hours?)\b|\b(hours?|hrs?)\s+(annually|yearly)\b/gi, " ");
+  // How many salaries a year are paid is not the ask's period: "Expected monthly salary (paid 13 times a year)",
+  // "14 salaries per year", "in 14 payments a year" (#2946).
+  prompt = prompt.replace(/\b(?:1[2-6]|twelve|thirteen|fourteen|fifteen|sixteen)\s+(?:monthly\s+)?(?:times|salaries|salary payments|payments|pays|paychecks|instal{1,2}ments|wages)\s+(?:a|per|each|every)\s+(?:year|annum)\b/gi, " ");
   // "a year-end bonus" and "a year-long contract" are not a yearly ask (#1060).
   // "/yr" after a space or "(" has no word boundary before the slash (#1121).
   if (/(\b(annual(ly)?|yearly|per (year|annum)|a year)|\/\s?y(ea)?r)\b(?!-)/i.test(prompt)) return "year";
@@ -338,10 +362,13 @@ function periodIn(prompt: string): "year" | Per | null {
   // "Day-rate" written with a hyphen too (#2571).
   if (/\bdaily\b|\b(per|a|each) day\b(?!-)|\/\s?day\b|\bday[\s-]rate\b/i.test(prompt)) return "day";
   // A fortnight is two weeks, 26 a year, as Australia and New Zealand pay (#2582). Not "a fortnight's notice" or "starts in
-  // a fortnight": "a fortnight" counts only right after an amount ("$3,000 a fortnight"). Bi-weekly stays yearly, below.
+  // a fortnight": "a fortnight" counts only right after an amount ("$3,000 a fortnight").
   if (/\bfortnightly\b|\b(?:per|each|every) fortnight\b|\/\s?fortnight\b|(?<=\d\s?k?\s)a fortnight\b/i.test(prompt)) return "fortnight";
+  // Bi-weekly pay is every two weeks, 26 a year, and semi-monthly is twice a month, 24 a year. Both were left yearly
+  // (#1002), and a yearly figure in those fields was never right (#2830).
+  if (/\bbi-?weekly\b|\b(?:per|each|every) (?:two|2) weeks\b|\/\s?(?:two|2)\s?(?:weeks|wks)\b/i.test(prompt)) return "biweek";
+  if (/\bsemi-?monthly\b/i.test(prompt)) return "semimonth";
   if (/\bweekly\b|\b(per|a|each) w(ee)?k\b|\/\s?w(ee)?k\b/i.test(prompt) && !/\bbi-?weekly\b/i.test(prompt)) return "week";
-  // Semi-monthly is paid twice a month: left yearly, like bi-weekly (#1002).
   // Short forms as with "per hr": "per mo", "per wk" (#1395).
   // "Per calendar month" is what "pcm" stands for (#2571).
   if (/\bmonthly\b|\b(per|a|each) (calendar )?(month|mo|mth)\b|\/\s?mo(nth)?\b/i.test(prompt) && !/\bsemi-?monthly\b/i.test(prompt)) return "month";
@@ -470,16 +497,23 @@ export function askCurrency(prompt: string): string | null {
   prompt = prompt.replace(DOLLAR_CODE, " ").replace(new RegExp(String.raw`(?<![\w$€£])k(?=(?:${K_CODES})\b|[€$£])`, "gi"), " ");
   const found = ASK_CURRENCY.filter(([re]) => re.test(prompt)).map(([re, code]) => code || prompt.match(re)![0].toUpperCase());
   if (!found.length) return null;
+  // A bare "$" in a question that names another dollar or peso is that one, not US dollars: "Salary expectations (AUD)?
+  // e.g. $150,000" (#2947). US dollars named in words or code still win.
+  const otherDollar = found.find((c) => DOLLAR_CODES.split("|").includes(c.toLowerCase()));
+  if (otherDollar && !US_NAMED.test(prompt)) return otherDollar;
   return found.includes("USD") ? "USD" : found[0];
 }
+const US_NAMED = /\b(?:usd|us\$|u\.?s\.? dollars?)(?![a-z])/i;
 
 // 260 working days a year, the same rule discovery uses to read a day rate on a posting (#1187).
-const PER: Record<Per, { n: number; how: string }> = {
-  hour: { n: 2080, how: "2,080 working hours" },
-  day: { n: 260, how: "260 working days" },
-  week: { n: 52, how: "52 weeks" },
-  fortnight: { n: 26, how: "26 fortnights" },
-  month: { n: 12, how: "12 months" },
+const PER: Record<Per, { n: number; how: string; per: string }> = {
+  hour: { n: 2080, how: "2,080 working hours", per: "hour" },
+  day: { n: 260, how: "260 working days", per: "day" },
+  week: { n: 52, how: "52 weeks", per: "week" },
+  fortnight: { n: 26, how: "26 fortnights", per: "fortnight" },
+  biweek: { n: 26, how: "26 two-week pay periods", per: "two weeks" },
+  semimonth: { n: 24, how: "24 half-month pay periods", per: "half month" },
+  month: { n: 12, how: "12 months", per: "month" },
 };
 
 /**
@@ -501,7 +535,7 @@ export function suggestSalary(i: Parameters<typeof yearlyAsk>[0] & { per?: Per |
   const p = PER[i.per];
   const { n: rate, why } = fitDivided(yearly, p.n, floor, top);
   const amount = usd(rate);
-  return { ...r, amount, ...(r.question ? { question: r.question.replace(r.amount, `${amount} per ${i.per}`) } : {}), note: `${r.note}\n• This question asks per ${i.per}, so the ask is ${r.amount} a year divided by ${p.how}: ${amount} per ${i.per}${why}.` };
+  return { ...r, amount, ...(r.question ? { question: r.question.replace(r.amount, `${amount} per ${p.per}`) } : {}), note: `${r.note}\n• This question asks per ${p.per}, so the ask is ${r.amount} a year divided by ${p.how}: ${amount} per ${p.per}${why}.` };
 }
 
 /**

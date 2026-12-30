@@ -81,7 +81,7 @@ describe("closeGonePostings", () => {
     expect(f.stage).toBe("Closed");
     expect(f.archived).toBe(true);
     expect(f.closedFrom).toBe("Not applied"); // the stage before closing, for a repost (#922)
-    expect(f.notes).toBe("Ask Sam about this.\n\nClosed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.");
+    expect(f.notes).toBe("Ask Sam about this.\n\nClosed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.");
     expect(f.linkCheck?.goneSince).toBe(T0.toISOString());
   });
 
@@ -144,7 +144,7 @@ describe("closeGonePostings", () => {
     const evening = new Date("2026-11-13T01:30:00Z"); // 8:30pm Nov 12 in New York (the default APP_TZ)
     await closeGonePostings(userId, evening);
     expect(await closeGonePostings(userId, new Date(evening.getTime() + 20 * 3600_000))).toBe(1);
-    expect((await find(id)).notes).toBe("Closed: the posting was gone (page says it's closed) as of 2026-11-12. Lookout archived it.");
+    expect((await find(id)).notes).toBe("Closed: the posting was gone (page says it's closed) as of 2026-11-12. Refd archived it.");
   });
 
   it.each([
@@ -199,7 +199,7 @@ describe("closeGonePostings", () => {
       return { url, html: "<p>This job is no longer available.</p>" };
     });
     expect(await closeGonePostings(userId, hoursLater(20))).toBe(1);
-    expect((await find(id)).notes).toBe("Typed mid-run\n\nClosed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.");
+    expect((await find(id)).notes).toBe("Typed mid-run\n\nClosed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.");
   });
 
   it("checks a posting on two searches once and keeps each search's note (#656)", async () => {
@@ -210,7 +210,7 @@ describe("closeGonePostings", () => {
     await closeGonePostings(userId, T0);
     expect(fetchPage).toHaveBeenCalledOnce();
     expect(await closeGonePostings(userId, hoursLater(20))).toBe(1);
-    const line = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Lookout archived it.";
+    const line = "Closed: the posting was gone (page says it's closed) as of 2026-11-01. Refd archived it.";
     const notes = (await db.select().from(schema.userOpportunities)).map((r) => [r.searchId === searchId ? 1 : 2, r.notes, r.stage]).sort();
     expect(notes).toEqual([
       [1, `From search one\n\n${line}`, "Closed"],

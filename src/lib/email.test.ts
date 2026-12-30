@@ -59,7 +59,7 @@ describe("account emails", () => {
     const m = inviteEmail("pat@example.com", LINK, `<img src=x onerror="alert(1)">`);
     expect(m.html).not.toContain("<img");
     expect(m.html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt; invited you");
-    expect(m.subject).toBe(`<img src=x onerror="alert(1)"> invited you to Lookout`);
+    expect(m.subject).toBe(`<img src=x onerror="alert(1)"> invited you to Refd`);
   });
 });
 
@@ -86,14 +86,14 @@ describe("sendMail", () => {
 
   it("sends through SMTP with From and Reply-To, and reuses one transport", async () => {
     vi.stubEnv("SMTP_URL", "smtp://user:pass@mail.example.com:587");
-    vi.stubEnv("MAIL_FROM", "Lookout <hi@example.com>");
+    vi.stubEnv("MAIL_FROM", "Refd <hi@example.com>");
     vi.stubEnv("MAIL_REPLY_TO", "help@example.com");
     await sendMail(mail);
     await sendMail(mail);
     expect(createTransport).toHaveBeenCalledTimes(1);
     expect(createTransport).toHaveBeenCalledWith("smtp://user:pass@mail.example.com:587");
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send).toHaveBeenCalledWith({ from: "Lookout <hi@example.com>", replyTo: "help@example.com", ...mail });
+    expect(send).toHaveBeenCalledWith({ from: "Refd <hi@example.com>", replyTo: "help@example.com", ...mail });
   });
 
   it("leaves Reply-To off when there is no reply address or admin", async () => {

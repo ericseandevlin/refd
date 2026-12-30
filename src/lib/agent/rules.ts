@@ -335,7 +335,106 @@ const withoutReqId = (title: string) => {
 // brackets go like round ones, so "Designer [Remote]" is "Designer (Remote)". fullTitle still keeps them to tell two jobs apart (#838).
 const withoutBrackets = (title: string) => title.replace(/\([^()]*\)|\[[^[\]]*\]/g, " ").replace(/\s+/g, " ").trim() || title;
 
-export const fingerprint = (company: string, title: string, location: string) => key(company, withoutBrackets(withoutReqId(title)), location, true);
+// The company's own name at the start or end of the title (#2839): "Product Designer at Acme", "Product Designer @ Acme",
+// "Acme - Product Designer" and "Acme | Product Designer" are "Product Designer" on the company's own board. Only the whole
+// name, set off by "at", "@", a spaced dash, a bar, a colon or a comma, so "Designer at Acme Health" for Acme keeps its words.
+const TRAILING_PART = /(?:\s+at\s+|\s*@\s*|\s+[-–—]\s+|\s*[|:,]\s*)([^@|:,–—]+?)\s*$/i;
+const LEADING_PART = /^\s*([^@|:,–—]+?)(?:\s+[-–—]\s+|\s*[|:]\s*)(?=\S)/;
+const withoutCompany = (title: string, company: string) => {
+  const own = normPart(true)(plainCompany(company));
+  if (!own) return title;
+  const same = (part: string) => normPart(true)(plainCompany(part)) === own;
+  const tail = title.match(TRAILING_PART);
+  let t = tail && same(tail[1]) ? title.slice(0, tail.index).trim() : title;
+  const head = t.match(LEADING_PART);
+  if (head && same(head[1])) t = t.slice(head[0].length).trim();
+  return t || title;
+};
+
+// "&" is "and" (#3019): "Procter & Gamble" on one site is "Procter and Gamble" on another, and "Research & Development
+// Designer" is "Research and Development Designer". "AT&T" is "AT and T". Before, the key read "&" as a space.
+const ampAsAnd = (s: string) => s.replace(/\s*&\s*/g, " and ").trim();
+
+// A level written after the role (#3020): "Product Designer, Senior" and "Product Designer - Staff" on an ATS page are
+// "Senior Product Designer" and "Staff Product Designer" on LinkedIn. Only a level that is a whole part of the title, after
+// a comma or a spaced dash, so "Designer, Senior Living" keeps its words. What follows the level stays where it was.
+const TRAILING_RANK = /^(.*?\S)\s*(?:,|\s[-–—|]\s)\s*(senior|sr\.?|snr\.?|staff|principal|junior|jr\.?)\s*((?:,|\s[-–—|]\s).*)?$/i;
+const rankFirst = (t: string) => {
+  const m = t.match(TRAILING_RANK);
+  return m ? `${m[2]} ${m[1]}${m[3] ?? ""}` : t;
+};
+
+// Compound words written open, hyphened or closed (#3049): "Front-End Engineer" on one site is "Frontend Engineer" on
+// another. Hyphen and space already key the same; these are written closed so all three do.
+const COMPOUND = /\b(front|back|co|e|on|cyber|dev|data|web)[\s-]+(end|founder|commerce|call|security|ops|base|site)\b/gi;
+const PAIRS = new Set(["front end", "back end", "co founder", "e commerce", "on call", "cyber security", "dev ops", "data base", "web site"]);
+const closedCompounds = (t: string) =>
+  t
+    .replace(/\bfull[\s-]+stack\b/gi, "fullstack")
+    .replace(COMPOUND, (m, a: string, b: string) => (PAIRS.has(`${a} ${b}`.toLowerCase()) ? `${a}${b}` : m));
+
+// Clinical titles and "Assoc." written short on one site and long on another (#3057): "RN - ICU" is "Registered Nurse - ICU",
+// "CNA" is "Certified Nursing Assistant". Whole words only. "PA-C" and "Eng" stay as written: too many meanings.
+const CLINICAL: Record<string, string> = {
+  rn: "Registered Nurse",
+  lpn: "Licensed Practical Nurse",
+  lvn: "Licensed Vocational Nurse",
+  cna: "Certified Nursing Assistant",
+  np: "Nurse Practitioner",
+  aprn: "Advanced Practice Registered Nurse",
+  crna: "Certified Registered Nurse Anesthetist",
+  assoc: "Associate",
+};
+const spelledOut = (t: string) => t.replace(/\b(rn|lpn|lvn|cna|np|aprn|crna|assoc)\b\.?/gi, (_, w: string) => CLINICAL[w.toLowerCase()]);
+// Tech and office titles the same way (#3091): "ML Engineer" is "Machine Learning Engineer", "SRE" is "Site Reliability
+// Engineer", "HR Manager" is "Human Resources Manager". Capitals only, so a word like "ai" or "bi" in a title stays a word.
+// "PM", "EM", "IT" and "Eng" stay as written: too many meanings, or a common word.
+const SHORT_ROLES: Record<string, string> = {
+  ML: "Machine Learning",
+  AI: "Artificial Intelligence",
+  QA: "Quality Assurance",
+  HR: "Human Resources",
+  SRE: "Site Reliability Engineer",
+  SDE: "Software Development Engineer",
+  SWE: "Software Engineer",
+  BI: "Business Intelligence",
+};
+const spelledRoles = (t: string) => t.replace(/\b(ML|AI|QA|HR|SRE|SDE|SWE|BI)\b/g, (w: string) => SHORT_ROLES[w]);
+
+export const fingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, spelledRoles(spelledOut(closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c))))), location, true);
+};
+
+/** The key stored from #3057 until #3091, with "ML", "QA", "HR" and "SRE" keyed as written, apart from the words they stand for. */
+export const clinicalOnlyFingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, spelledOut(closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)))), location, true);
+};
+
+/** The key stored from #3049 until #3057, with "RN", "CNA" and "Assoc." keyed as written, apart from the words they stand for. */
+export const shortTitleFingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, closedCompounds(rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c))), location, true);
+};
+
+/** The key stored from #3020 until #3049, with compound words keyed as written: "Front-End" apart from "Frontend". */
+export const openCompoundFingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, rankFirst(withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c)), location, true);
+};
+
+/** The key stored from #3019 until #3020, with a level after the role kept there: "Product Designer, Senior". */
+export const rankLastFingerprint = (company: string, title: string, location: string) => {
+  const c = ampAsAnd(company);
+  return key(c, withoutCompany(withoutBrackets(withoutReqId(ampAsAnd(title))), c), location, true);
+};
+
+/** The key stored from #2839 until #3019, with "&" read as a space: "Procter & Gamble" keyed as "procter gamble". */
+export const ampFingerprint = (company: string, title: string, location: string) => key(company, withoutCompany(withoutBrackets(withoutReqId(title)), company), location, true);
+
+/** The key stored from #2714 until #2839, with the company's name in the title kept: "Product Designer at Acme". */
+export const companyFingerprint = (company: string, title: string, location: string) => key(company, withoutBrackets(withoutReqId(title)), location, true);
 
 /**
  * The key stored from #2705 until #2714, with a bracket that holds a comma or a dash split ("designer new york") and a
@@ -650,10 +749,15 @@ export function remoteFirst(location: string) {
   return `Remote, ${place}${i < 0 ? "" : location.slice(i)}`;
 }
 
-/** "anywhere in the us" and "within the united states" name a known place once their filler goes (#1466); anything else stays as it is. */
+/**
+ * "anywhere in the us" and "within the united states" name a known place once their filler goes (#1466); anything else stays as it is.
+ * A state named with a word around it is that state: "Washington State", "State of Washington", "Province of Quebec" (#2989).
+ */
 const withPlace = (p: string) => {
   const t = p.replace(/^(?:anywhere )?(?:in |within |across |throughout )?(?:the )?(?=\S)/, "");
-  return known(t) ? t : p;
+  if (known(t)) return t;
+  const s = t.replace(/^(?:state|province|commonwealth) of (?=\S)/, "").replace(/(?<=\S) (?:state|province)$/, "");
+  return s !== t && STATES.has(s) ? s : p;
 };
 
 // A coast, part of the country or time zone after a known place: "US - East Coast", "United States, Eastern Time",
@@ -753,9 +857,10 @@ export const placeId = (location: string) => {
 // Tracking params only, matched by exact name, so job IDs like referenceId or refnum stay in the key (#487). Ad and email
 // click IDs too: Google, Meta, Microsoft, LinkedIn, Instagram, HubSpot, Mailchimp, Marketo and the Google linker (#1193).
 // Jobvite's source tags __jvst and __jvsd (#1252). Google's result tag srsltid, the older _ga linker, gad_source, the
-// TikTok, X, Yandex, Reddit and Pinterest click IDs, and Lever's share tag lever-via (#1615).
+// TikTok, X, Yandex, Reddit and Pinterest click IDs, and Lever's share tag lever-via (#1615). iCIMS's inbound source
+// tags iis and iisn (#2990).
 const TRACKING =
-  /^(utm_.*|gh_src|source|src|ref|refid|ref_src|referrer|trk|trackingid|lever-source|lever-origin|lever-via|gclid|gbraid|wbraid|dclid|fbclid|msclkid|li_fat_id|igshid|_hsenc|_hsmi|mc_cid|mc_eid|mkt_tok|_gl|_ga|gad_source|srsltid|ttclid|twclid|yclid|rdt_cid|epik|__jvst|__jvsd)$/i;
+  /^(utm_.*|gh_src|source|src|ref|refid|ref_src|referrer|trk|trackingid|lever-source|lever-origin|lever-via|gclid|gbraid|wbraid|dclid|fbclid|msclkid|li_fat_id|igshid|_hsenc|_hsmi|mc_cid|mc_eid|mkt_tok|_gl|_ga|gad_source|srsltid|ttclid|twclid|yclid|rdt_cid|epik|__jvst|__jvsd|iis|iisn)$/i;
 
 /** A query pair's name, decoded when it can be. An array name ("lever-source[]", Lever's shared links) is its plain name (#1431). */
 const pairName = (p: string) => {
@@ -795,7 +900,20 @@ const AGGREGATOR =
 // They took all 8 picks in a teacher's first search, and 4 fields in a row added nothing (walkthrough 12-20, #2349).
 const ROUNDUP_HOST = /(?:^|\.)newsbreak\.com$/i;
 
-const ZIP_POSTING = /^https?:\/\/(?:[a-z]+\.)?ziprecruiter\.[a-z]{2,3}(?:\.[a-z]{2})?\/jobs\/[^/?#]+-[0-9a-f]{8}\/(?!-)[^/?#]+\/?(?:[?#]|$)/i;
+// Hosts that never hold a job posting (#3069): Wikipedia and its sister sites, and free dynamic-DNS zones that spam job
+// mirrors sit on (jakz.dyncareer.selfip.com). A logistics search read both in place of real postings (walkthrough 12-25).
+const NOT_A_JOB_HOST =
+  /(?:^|\.)(?:(?:wikipedia|wikimedia|wiktionary|wikiquote|wikibooks)\.org|wikihow\.com|selfip\.(?:com|net|org|biz|info)|dyndns\.(?:org|info|biz|tv)|dyndns-[a-z]+\.com|dynalias\.(?:com|net|org)|duckdns\.org|no-ip\.(?:org|biz|info)|ddns\.net|hopto\.org|zapto\.org|sytes\.net|serveftp\.com|servehttp\.com|myftp\.(?:biz|org)|freeddns\.org|dynv6\.net)\.?$/i;
+
+// A job site's pages about a company, a pay band or a person, never one posting (#2828): Glassdoor's reviews, salaries,
+// overview, interview, benefits and photos pages, Indeed's company pages and salary guides, LinkedIn's company pages,
+// profiles, posts, articles and feed, Levels.fyi's company pages, and Built In's and Wellfound's company pages. The model
+// is told to skip these, but the top-up took them on new hosts first. Postings there (/job-listing/, /viewjob, /jobs/view/)
+// are other paths, and an Indeed company page with ?jk= names one job.
+const SITE_INFO =
+  /^(?:[a-z]{2}\.)?glassdoor\.[a-z]{2,3}(?:\.[a-z]{2})?\/(?:reviews|salary|salaries|overview|interview|benefits|photos)\/|^(?:[a-z]{2}\.)?indeed\.[a-z]{2,3}(?:\.[a-z]{2})?\/(?:cmp\/(?![^#]*[?&]v?jk=)|career\/[^/?]+\/salaries)|^(?:[a-z]{2}\.)?linkedin\.com\/(?:company|in|posts|pulse|feed)(?:[/?]|$)|^levels\.fyi\/companies\/|^builtin[a-z]*\.com\/company\/|^wellfound\.com\/company\/[^/?]+\/?(?:\?|$)/i;
+
+const ZIP_POSTING =/^https?:\/\/(?:[a-z]+\.)?ziprecruiter\.[a-z]{2,3}(?:\.[a-z]{2})?\/jobs\/[^/?#]+-[0-9a-f]{8}\/(?!-)[^/?#]+\/?(?:[?#]|$)/i;
 
 // Other boards' list pages (#1614): Built In's /jobs/<category> on any city site, Dice's /jobs search, YC's /jobs and
 // /jobs/role/<role>, RemoteOK's /remote-<tag>-jobs and We Work Remotely's /categories/. Their postings are /job/<slug>/<id>,
@@ -805,9 +923,10 @@ const BOARD_LIST =
 
 // School and government boards discovery searches (#1662), their list pages (#2438): USAJOBS' /search/results, one agency's
 // governmentjobs.com/careers/<agency> (its postings are .../jobs/<id>/<slug>), K12JobSpot's /Search/ (postings /Job/<id>), and
-// an AppliTrack district's onlineapp page with no ?AppliTrackJobId=.
+// an AppliTrack district's onlineapp page with no ?AppliTrackJobId=. schooljobs.com is NEOGOV's school site, with
+// governmentjobs.com's paths, and HigherEdJobs searches under /search/ (postings /details.cfm?JobCode=<id>) (#2809).
 const PUBLIC_LIST =
-  /^usajobs\.gov\/search\/|^governmentjobs\.com\/careers\/[^/?]+\/?(?:\?|$)|^k12jobspot\.com\/search\/|(?:^|\.)applitrack\.com\/(?:[^/?]+\/)?onlineapp\/(?:default\.aspx)?(?:\?(?!(?:[^#]*&)?applitrackjobid=)|$)/i;
+  /^usajobs\.gov\/search\/|^(?:governmentjobs|schooljobs)\.com\/careers\/[^/?]+\/?(?:\?|$)|^higheredjobs\.com\/search\/|^k12jobspot\.com\/search\/|(?:^|\.)applitrack\.com\/(?:[^/?]+\/)?onlineapp\/(?:default\.aspx)?(?:\?(?!(?:[^#]*&)?applitrackjobid=)|$)/i;
 
 // UK, Australian and German boards, The Muse and Jooble (#2492). Reed's search is /jobs/<title>-jobs (postings
 // /jobs/<slug>/<id>), Totaljobs, CWJobs and StepStone search at /jobs/ (postings /job/... and /stellenangebote--...), Seek at
@@ -857,6 +976,27 @@ const ATS_MORE = /(^|\.)(smartrecruiters\.com|workable\.com|teamtailor\.com|icim
 const NAMES_ID = /\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 // Paylocity's board for one company is /Recruiting/Jobs/All/<company id>.
 const PAYLOCITY_BOARD = /(^|\.)paylocity\.com\/recruiting\/jobs\/all(\/|$)/i;
+// Board homes on ATS hosts whose postings carry the job in a path part or a query pair the board lacks (#2953): UKG's
+// /<tenant>/JobBoard/<board>/ (postings .../OpportunityDetail?opportunityId=), Cornerstone's /ux/ats/careersite/<n>/home
+// (postings .../home/requisition/<id>), SuccessFactors' /career with no career_job_req_id, ADP Workforce Now's
+// recruitment.html with no jobId, Paycor's CareerHome.action, and Comeet's /jobs/<company>/<code> (postings add a slug and
+// a position code).
+const ATS_BOARD: [RegExp, RegExp, RegExp?][] = [
+  [/(^|\.)ultipro\.com$/i, /^\/[^/]+\/jobboard\/[^/]+\/?$/i],
+  [/(^|\.)csod\.com$/i, /^\/ux\/ats\/careersite\/\d+\/home\/?$/i],
+  [/(^|\.)successfactors\.(?:com|eu)$/i, /^\/careers?\/?$/i, /^career_?job_?req_?id$/i],
+  [/^(?:workforcenow|myjobs)\.adp\.com$/i, /\/recruitment\.html$/i, /^job_?id$/i],
+  [/(^|\.)recruitingbypaycor\.com$/i, /^\/career\/careerhome\.action$/i],
+  [/(^|\.)comeet\.com$/i, /^\/jobs\/[^/]+\/[^/]+\/?$/i],
+];
+const atsBoard = (url: URL) =>
+  ATS_BOARD.some(
+    ([h, path, job]) =>
+      h.test(url.hostname) &&
+      path.test(url.pathname) &&
+      !(job && url.search.slice(1).split("&").some((p) => job.test(pairName(p)) && /=./.test(p))),
+  );
+
 // ATS hosts whose postings sit under one path part (#1812, #1856): BambooHR /careers/<id>, Recruitee /o/<slug>, Personio
 // /job/<id>, JazzHR /apply/<code>/<slug>, Jobvite /<company>/job/<id>. Any other address there is the company's board.
 const ATS_POSTING: [RegExp, RegExp][] = [
@@ -908,6 +1048,17 @@ const jobsSearch = (url: URL) =>
     .some((p) => JOB_PARAM.test(pairName(p)));
 
 /**
+ * A job site's home with a search query: "startup.jobs/?q=designer", "hiring.cafe/?searchState=..." (#2788). The root or a
+ * locale root only, and no job pair, so "acme.com/?gh_jid=4001234005" (Greenhouse's embed) and "acme.com/?p=123" stay postings.
+ */
+const SEARCH_PARAM = /^(?:q|query|keywords?|search|searchstate|term)$/i;
+const rootSearch = (url: URL) => {
+  if (!LOCALE_ROOT.test(url.pathname) || url.hash.includes("/")) return false;
+  const names = url.search.slice(1).split("&").filter(Boolean).map(pairName);
+  return names.some((n) => SEARCH_PARAM.test(n)) && !names.some((n) => JOB_PARAM.test(n));
+};
+
+/**
  * A career site's category, area or place page: "/career-areas/nursing", "/careers/whats-your-passion/nursing-careers",
  * "/jobs/location/OH/Columbus/", a staffing agency's ".../state/ohio/city/columbus/". Health
  * systems' careers sites return these for "ICU nurse Columbus", they took every pick, and a nurse's first search read
@@ -954,9 +1105,9 @@ export function listPage(u: string): boolean {
   try {
     const url = new URL(u);
     host = url.hostname;
-    if (ROUNDUP_HOST.test(host)) return true;
+    if (ROUNDUP_HOST.test(host) || NOT_A_JOB_HOST.test(host)) return true;
     const page = host.replace(/^www\./i, "") + url.pathname + url.search;
-    if (BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
+    if (SITE_INFO.test(page) || BOARD_LIST.test(page) || PUBLIC_LIST.test(page) || INTL_LIST.test(page) || CATEGORY_LIST.test(page) || EURO_LIST.test(page) || REMOTE_LIST.test(page)) return true;
     if (slugList(url)) return true;
   } catch {
     return false;
@@ -964,9 +1115,10 @@ export function listPage(u: string): boolean {
   if (!jobKey(u)?.startsWith("url:")) return false;
   if (ATS_HOST.test(host)) return true;
   const url = new URL(u);
-  if (jobsSearch(url) || areaPage(url)) return true;
+  if (jobsSearch(url) || areaPage(url) || rootSearch(url)) return true;
   const { pathname, search } = url;
   if (PAYLOCITY_BOARD.test(host + pathname)) return true;
+  if (atsBoard(url)) return true;
   const ats = ATS_POSTING.find(([h]) => h.test(host));
   if (ats) return !ats[1].test(pathname);
   return ATS_MORE.test(host) && !/^jobs\.workable\.com$/i.test(host) && !NAMES_ID.test(pathname + search);

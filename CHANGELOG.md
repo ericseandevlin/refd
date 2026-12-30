@@ -1,10 +1,41 @@
 # Changelog
 
-Every production release of Lookout, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each version is also a git tag and a [GitHub Release](https://github.com/ericseandevlin/refd/releases). Numbers in parentheses are GitHub issues.
+Every production release of Refd, newest first. Refd was called Lookout before 0.8.0, and older entries keep that name. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Each version is also a git tag and a [GitHub Release](https://github.com/ericseandevlin/refd/releases). Numbers in parentheses are GitHub issues.
 
 ## [Unreleased]
 
 Work merged to `main` (staging) and waiting for the weekly release.
+
+## [0.8.0] - not released yet
+
+Lookout is now Refd. About 175 changes since 0.7.3, most of them to reading closed postings, form filling and pay. Database change: migration 0041 puts the new name in the survey questions.
+
+### Added
+- A split view on wide screens: the list on the left, the job you picked on the right (#1331).
+- Career Highlights as a resume layout, suggested only where it helps (#1326).
+- The search report names the roles left out as dealbreakers (#3073).
+- License notice for the icons (#598).
+
+### Changed
+- The app, emails, help pages and docs say Refd (#30).
+- Refd lives at refd.ericdevlin.co. The old address sends you there, and the browser extension and assistant tokens keep working. You sign in once more (#30).
+- The filter field and the 'Find new' button no longer sit side by side on Finds and Events.
+- Search prefers the employer's own page over a reposting board, and skips more list, review and salary pages (#2961, #2828).
+- The landing page says in plainer words why the app exists (#477).
+
+### Fixed
+- Closed postings: many more ways of saying a job is gone, and deadlines in more date styles.
+- Form filling: more wordings for degrees, yes and no, shifts, hours, countries and cities.
+- Pay: more period and currency wordings, in more languages.
+- The same job posted under different spellings of the company or title shows once.
+- Pressing search while one is already running shows its progress instead of an error (#2349).
+- "What Refd sees" counts the questions you answered, and "Nothing" stands alone under "What's off the table?" (#2349).
+- Reset board takes the green dots off, and deleting an account also removes its invite and access request (#2349).
+- Help pages match the app on phones and wide screens, and Settings links to them (#2349).
+- A tailored resume no longer ends a finished line with a clause that only carries a keyword, What Refd knows shows your pay as private and skips unfinished answers, and older resume notes use the new name (#2349).
+- Resume drafts keep "Present" on a current job in more date styles.
+- Auto-apply's browser goes only to public addresses (#2891).
+- Packages updated.
 
 ## [0.7.3] - 2026-12-20
 

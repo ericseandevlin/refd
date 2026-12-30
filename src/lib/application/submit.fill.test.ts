@@ -442,6 +442,43 @@ describe("runFill (#385)", () => {
     expect(numberIn("Since 2016", "", now)).toBe("2016");
   });
 
+  it('reads "No experience" as 0 on a years or months of experience question (#2973)', () => {
+    const answers = ["No experience", "No professional experience", "None", "None yet", "none.", "I don't have any", "I don't have any experience yet", "Not yet", "Never"];
+    for (const p of ["How many years of experience do you have with Go?", "Years of experience", "Experience (months)", "How many years have you used Figma?"])
+      expect(answers.map((t) => numberIn(t, p)), p).toEqual(answers.map(() => "0"));
+    // Not a count of experience, or not the whole answer: as before.
+    expect(numberIn("None", "Expected salary")).toBe("");
+    expect(numberIn("None", "Graduation year")).toBe("");
+    expect(numberIn("No experience with Go, but 5 years with Rust", "Years of experience with Go")).toBe("5");
+    expect(numberIn("Zero", "Years of experience")).toBe("0");
+  });
+
+  it("reads hours on a minutes question as minutes, and the reverse (#3077)", () => {
+    const mins = "Maximum commute (minutes)";
+    const answers = ["1 hour", "1.5 hours", "An hour", "an hour and a half", "Half an hour", "2 hrs", "1 hour 30 minutes", "1 hr, 15 mins", "45 minutes", "45"];
+    expect(answers.map((t) => numberIn(t, mins))).toEqual(["60", "90", "60", "90", "30", "120", "90", "75", "45", "45"]);
+    expect(numberIn("90 minutes", "Commute time (hours)")).toBe("1.5");
+    expect(numberIn("30 mins", "How many hours can you travel?")).toBe("0.5");
+    // Same unit, a rate, money or a calendar unit: as before.
+    expect(numberIn("40 hours", "How many hours per week can you work?")).toBe("40");
+    expect(numberIn("40 hours", "Notice period (days)")).toBe("40");
+    expect(numberIn("$30 an hour", "Expected pay (per hour)")).toBe("30");
+    expect(numberIn("65 words per minute", "Typing speed (words per minute)")).toBe("65");
+    expect(numberIn("2 weeks", mins)).toBe("2");
+  });
+
+  it('reads a year to now, "2016 - present", as the years since then (#2972)', () => {
+    const years = "How many years of experience do you have with React?";
+    const now = new Date(2026, 11, 10);
+    const answers = ["2016 - present", "2016 to present", "2016–Present", "2016-now", "2016 – today", "2016 to date", "Jan 2016 - Present", "March 2019 - present"];
+    expect(answers.map((t) => numberIn(t, years, now))).toEqual(["10", "10", "10", "10", "10", "10", "10.9", "7.8"]);
+    expect(numberIn("2016 - present", "Months of experience", now)).toBe("120");
+    // A count written with it keeps its number, a closed range is still end minus start, and a calendar year field takes the year.
+    expect(numberIn("8 years (2016-present)", years, now)).toBe("8");
+    expect(numberIn("From 2016-2020", years, now)).toBe("4");
+    expect(numberIn("2016 - present", "Graduation year", now)).toBe("2016");
+  });
+
   it("reads a closed range of years as end minus start, not to today (#2319)", () => {
     const years = "How many years of experience do you have with React?";
     const now = new Date(2026, 11, 10);
@@ -470,6 +507,14 @@ describe("runFill (#385)", () => {
     ]);
     // "Dozens of" and "decades of" name no number; a range joined by "and" is unchanged.
     expect(["Dozens of projects", "decades of experience", "5 years and 3 months", "Between 150 and 170k"].map(numberAnswer)).toEqual(["", "", "5", "150000"]);
+  });
+
+  it("reads a half of a decade or a dozen (#3034)", () => {
+    const t = ["Half a decade", "Over half a decade", "half of a decade", "A decade and a half", "One and a half decades", "Two and a half decades", "1.5 decades", "2½ decades", "A dozen and a half", "1.5 dozen", "half of a dozen"];
+    expect(t.map(numberAnswer)).toEqual(["5", "5", "5", "15", "15", "25", "15", "25", "18", "18", "6"]);
+    expect(numberIn("Half a decade", "How many years of experience do you have?")).toBe("5");
+    // A plain decade and dozen read as before.
+    expect(["a decade", "two decades", "a dozen", "half a dozen", "decades of experience"].map(numberAnswer)).toEqual(["10", "20", "12", "6", ""]);
   });
 
   it("reads a half written with a slash (#2716)", () => {
@@ -1397,7 +1442,7 @@ describe("runFill controls (#567)", () => {
 describe("startFill test (#923)", () => {
   it("a test fill that finishes after a submit keeps the submit's record", async () => {
     const id = await seed("manual", ITEMS);
-    const submitted = { mode: "submit" as const, at: "2026-11-13T09:00:00.000Z", log: [], missing: [], clicked: true, stopped: "Lookout clicked Submit but didn't see a confirmation." };
+    const submitted = { mode: "submit" as const, at: "2026-11-13T09:00:00.000Z", log: [], missing: [], clicked: true, stopped: "Refd clicked Submit but didn't see a confirmation." };
     const before = new Date("2026-11-13T09:00:00.000Z");
     await db.update(schema.applications).set({ report: { applyUrl: "https://jobs.example.com/apply", fill: submitted }, updatedAt: before }).where(eq(schema.applications.id, id));
     page = fakePage(FORM);
@@ -1463,7 +1508,7 @@ describe("startFill submit (#385)", () => {
     expect(page.did).toContain("click Submit application");
     expect(a.status).toBe("manual");
     expect(a.report.fill?.clicked).toBe(true);
-    expect(a.report.fill?.stopped).toBe("Lookout clicked Submit, then hit an error (Target page, context or browser has been closed). Check your email before sending again.");
+    expect(a.report.fill?.stopped).toBe("Refd clicked Submit, then hit an error (Target page, context or browser has been closed). Check your email before sending again.");
   });
 
   it("a CAPTCHA after Submit ends in manual and says so", async () => {

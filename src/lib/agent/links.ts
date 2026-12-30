@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { fetchPage, pageToText } from "@/lib/ai/fetchPage";
+import { FetchError, fetchPage, pageToText } from "@/lib/ai/fetchPage";
 import { hrefOf } from "@/lib/links";
 
 /**
@@ -25,7 +25,10 @@ export async function readLink(materialId: string, url: string) {
       .where(eq(schema.materials.id, materialId));
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
-    const note = /40[13]|429|999/.test(msg)
+    // The status, not the message: the message can hold the host ("Blocked address for studio429.design") (#2904).
+    // LinkedIn answers bots with 999.
+    const status = e instanceof FetchError ? e.status : undefined;
+    const note = status === 401 || status === 403 || status === 429 || status === 999
       ? "This site blocks apps from reading it"
       : /enough text/.test(msg)
         ? "Not enough text on the page to use"

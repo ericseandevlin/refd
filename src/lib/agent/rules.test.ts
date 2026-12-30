@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRules, bareCompany, bracketFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
+import { ampFingerprint, applyRules, openCompoundFingerprint, clinicalOnlyFingerprint, shortTitleFingerprint, rankLastFingerprint, bareCompany, bracketFingerprint, companyFingerprint, jobSiteQuery, codedPlaceFingerprint, commaStateFingerprint, remoteFingerprint, spacedStateFingerprint, ownRegionTitleFingerprint, fingerprint, formFingerprint, pairFingerprint, reqFingerprint, typeFingerprint, uxFingerprint, fullTitle, hiddenByFloor, jobPageUrl, leadingModeFingerprint, legacyFingerprint, modeBeforeFingerprint, onePlaceFingerprint, looseModeFingerprint, listPage, metroAreaFingerprint, noDashes, normUrl, placedTitleFingerprint, placeId, placesDiffer, rankOnlyFingerprint, region, remoteFirst, suffixedFingerprint, unspelledCityFingerprint, unspelledFingerprint, usFormFingerprint, withTheFingerprint } from "./rules";
 import { jobKey } from "@/lib/extension/match";
 
 const base = { score: 5, reasonsMatch: ["Director title"], reasonsGap: [], locationFit: true, dealbreaker: false, compMin: 140000, compMax: 160000 };
@@ -494,6 +494,15 @@ describe("dedupe keys", () => {
     expect(normUrl("https://acme.com/careers?jobId=9&srsltid=x")).toBe("acme.com/careers?jobid=9");
   });
 
+  it("drops iCIMS's source tags iis and iisn, so one iCIMS posting from two boards is one link (#2990)", () => {
+    const a = "https://careers-acme.icims.com/jobs/1234/designer/job?mode=job&iis=Job+Board&iisn=LinkedIn";
+    const b = "https://careers-acme.icims.com/jobs/1234/designer/job?mode=job&iis=Job+Board&iisn=Indeed";
+    expect(normUrl(a)).toBe("careers-acme.icims.com/jobs/1234/designer/job?mode=job");
+    expect(normUrl(a)).toBe(normUrl(b));
+    // Exact names only: a parameter that only starts with iis stays.
+    expect(normUrl("https://acme.com/job?iisid=5")).toBe("acme.com/job?iisid=5");
+  });
+
   it("leaves the rest of the query as written when it drops a tracking tag (#1166)", () => {
     expect(normUrl("https://careers.example.com/job?title=Senior%20Designer&utm_source=linkedin")).toBe(normUrl("https://careers.example.com/job?title=Senior%20Designer"));
     expect(normUrl("https://careers.example.com/job?loc=NY,US&ref=x")).toBe(normUrl("https://careers.example.com/job?loc=NY,US"));
@@ -681,6 +690,21 @@ describe("placesDiffer (#1285)", () => {
     // "in" alone is still Indiana, and words that name no known place stay as they are.
     expect(placeId("Fort Wayne, IN")).toBe("us-in");
     expect(placeId("Remote, Anywhere in LATAM")).toBe("anywhere in latam");
+  });
+
+  it("reads a state named with a word around it: 'Washington State' and 'State of Washington' are WA (#2989)", () => {
+    expect(placesDiffer("Seattle, WA", "Seattle, Washington State")).toBe(false);
+    expect(placesDiffer("Albany, NY", "Albany, New York State")).toBe(false);
+    expect(placesDiffer("Olympia, WA", "Olympia, State of Washington")).toBe(false);
+    expect(placesDiffer("Boston, MA", "Boston, Commonwealth of Massachusetts")).toBe(false);
+    expect(placesDiffer("Montreal, QC", "Montreal, Province of Quebec")).toBe(false);
+    expect(placesDiffer("Seattle, WA", "Seattle, Washington State, USA")).toBe(false);
+    expect(placesDiffer("Portland, OR", "Portland, Maine State")).toBe(true);
+    expect(placeId("Seattle, Washington State")).toBe("us-wa");
+    expect(placeId("Spokane, Washington State (Hybrid)")).toBe("us-wa");
+    // Washington, DC stays DC, and a word that names no state stays as it is.
+    expect(placeId("Washington, DC")).toBe("us-dc");
+    expect(placeId("Lagos, Lagos State")).toBe("lagos state");
   });
   it("keeps one place written two ways as one", () => {
     expect(placesDiffer("New York, NY", "New York, New York")).toBe(false);
@@ -887,6 +911,21 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
     expect(listPage("https://www.notnewsbreak.com/jobs/123-teacher"), "a different host").toBe(false);
   });
 
+  it("drops Wikipedia and free dynamic-DNS hosts: neither holds a posting (#3069)", () => {
+    for (const u of [
+      "https://en.wikipedia.org/wiki/Warehouse_manager",
+      "https://en.m.wikipedia.org/wiki/Distribution_center",
+      "https://www.wikihow.com/Become-a-Warehouse-Manager",
+      "https://jakz.dyncareer.selfip.com/job/warehouse-manager-louisville",
+      "http://jobs.example.duckdns.org/apply/123",
+      "https://careers.hopto.org/jobs/42",
+      "https://acme.ddns.net/careers/ops-manager",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of ["https://jobs.wikimediafoundation.org/jobs/123-staff-engineer", "https://careers.notselfip.com/jobs/1", "https://boards.greenhouse.io/wikimedia/jobs/4567890"])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops job board search pages, on any country site", () => {
     for (const u of [
       "https://www.glassdoor.com/Job/new-york-ny-ux-director-jobs-SRCH_IL.0,11_IC1132348_KO12,23.htm",
@@ -966,6 +1005,23 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://www.k12jobspot.com/Job/1234567",
       "https://www.applitrack.com/denver/onlineapp/default.aspx?AppliTrackJobId=1234&AppliTrackLayoutMode=detail",
       "https://www.applitrack.com/denver/onlineapp/default.aspx?Category=Teaching&AppliTrackJobId=1234",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
+  it("drops a schooljobs.com district board and HigherEdJobs search pages, not their postings (#2809)", () => {
+    for (const u of [
+      "https://www.schooljobs.com/careers/acmeschools",
+      "https://www.schooljobs.com/careers/acmeschools/?category[0]=Teaching",
+      "https://www.higheredjobs.com/search/advanced_action.cfm?Keyword=designer",
+      "https://www.higheredjobs.com/search/default.cfm?JobCat=141",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://www.schooljobs.com/careers/acmeschools/jobs/4512345/art-teacher",
+      "https://www.higheredjobs.com/details.cfm?JobCode=178123456",
+      "https://www.higheredjobs.com/admin/details.cfm?JobCode=178123456",
+      "https://www.higheredjobs.com/faculty/details.cfm?JobCode=178123456",
     ])
       expect(listPage(u), u).toBe(false);
   });
@@ -1214,6 +1270,58 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       expect(listPage(u), u).toBe(false);
   });
 
+  it("drops a job site's company, salary, review and people pages, not its postings (#2828)", () => {
+    for (const u of [
+      "https://www.glassdoor.com/Reviews/Acme-Reviews-E12345.htm",
+      "https://www.glassdoor.com/Salary/Acme-Product-Designer-Salaries-E12345_D_KO5,21.htm",
+      "https://www.glassdoor.co.uk/Overview/Working-at-Acme-EI_IE12345.11,15.htm",
+      "https://www.glassdoor.com/Interview/Acme-Product-Designer-Interview-Questions-EI_IE12345.0,4_KO5,21.htm",
+      "https://www.glassdoor.com/Benefits/Acme-US-Benefits-EI_IE12345.0,4_IL.5,7_IN1.htm",
+      "https://www.indeed.com/cmp/Acme",
+      "https://uk.indeed.com/cmp/Acme/reviews",
+      "https://www.indeed.com/career/product-designer/salaries",
+      "https://www.linkedin.com/company/acme",
+      "https://www.linkedin.com/company/acme/jobs/",
+      "https://ca.linkedin.com/in/jane-doe",
+      "https://www.linkedin.com/posts/jane-doe_hiring-designer-activity-7123456789",
+      "https://www.linkedin.com/pulse/how-hire-designers-jane-doe",
+      "https://www.levels.fyi/companies/acme/salaries/product-designer",
+      "https://builtin.com/company/acme",
+      "https://www.builtinnyc.com/company/acme/jobs",
+      "https://wellfound.com/company/acme",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://www.glassdoor.com/job-listing/designer-acme-JV_IC1132348_KO0,8_KE9,13.htm?jl=1009123456",
+      "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=1009123456",
+      "https://www.indeed.com/viewjob?jk=abc123def4567890",
+      "https://www.indeed.com/cmp/Acme/jobs?jk=abc123def4567890",
+      "https://www.linkedin.com/jobs/view/product-designer-at-acme-4012345678/",
+      "https://builtin.com/job/product-designer/1234567",
+      "https://wellfound.com/jobs/1234567-product-designer",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
+  it("drops a job site's home with a search query, not a job pair there (#2788)", () => {
+    for (const u of [
+      "https://startup.jobs/?q=designer",
+      "https://hiring.cafe/?searchState=%7B%22searchQuery%22%3A%22designer%22%7D",
+      "https://boardexample.com/?query=designer&location=NYC",
+      "https://boardexample.com/en/?keywords=designer",
+      "https://boardexample.com/en-us?search=product+designer",
+    ])
+      expect(listPage(u), u).toBe(true);
+    for (const u of [
+      "https://acme.com/?gh_jid=4001234005",
+      "https://acme.com/?p=123",
+      "https://acme.com/?q=designer&jobId=12345",
+      "https://acme.com/blog/?q=designer",
+      "https://acme.com/",
+    ])
+      expect(listPage(u), u).toBe(false);
+  });
+
   it("drops a /jobs/results search page, not a posting under it (#2664)", () => {
     for (const u of [
       "https://www.google.com/about/careers/applications/jobs/results?q=designer",
@@ -1295,6 +1403,7 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://acme.applytojob.com/apply/jobs",
       "https://jobs.jobvite.com/acme",
       "https://jobs.jobvite.com/acme/search?q=design",
+      "https://jobs.jobvite.com/careers/acme/jobs",
     ])
       expect(listPage(u), u).toBe(true);
     for (const u of [
@@ -1306,8 +1415,13 @@ describe("listPage: search and board pages are not jobs (#1537)", () => {
       "https://acme.jobs.personio.de/job/123456",
       "https://acme.jobs.personio.de/job/123456?language=en&display=en",
       "https://acme.applytojob.com/apply/AbC123xYz/Product-Designer",
+      // JazzHR's other link to the same posting, and Personio's .com domain (#3013).
+      "https://acme.applytojob.com/apply/jobs/details/AbC123xYz",
+      "https://acme.jobs.personio.com/job/123456",
       "https://jobs.jobvite.com/acme/job/oAbC123x",
       "https://jobs.jobvite.com/acme/job/oAbC123x/apply",
+      // Jobvite's /careers/ form of the same posting (#2848).
+      "https://jobs.jobvite.com/careers/acme/job/oAbC123x",
     ])
       expect(listPage(u), u).toBe(false);
   });
@@ -1574,6 +1688,175 @@ describe("a bracket with a comma or dash in the title is dropped whole (#2714)",
   });
 });
 
+describe("the company's name in the title is dropped (#2839)", () => {
+  const k = (t: string, c = "Acme") => fingerprint(c, t, "New York, NY");
+  it.each([
+    ["Senior Product Designer at Acme", "Acme"],
+    ["Senior Product Designer @ Acme", "Acme"],
+    ["Senior Product Designer @Acme", "Acme"],
+    ["Senior Product Designer - Acme", "Acme Inc."],
+    ["Senior Product Designer | Acme", "Acme"],
+    ["Senior Product Designer, Acme", "Acme"],
+    ["Acme - Senior Product Designer", "Acme"],
+    ["Acme | Senior Product Designer", "Acme"],
+    ["Acme: Senior Product Designer", "Acme"],
+    ["Senior Product Designer at The Home Depot", "The Home Depot"],
+    ["Senior Product Designer at Acme (New York, NY)", "Acme"],
+  ])("%s at %s is Senior Product Designer", (t, c) => {
+    expect(k(t, c)).toBe(k("Senior Product Designer", c));
+  });
+  it("keeps words that are not the whole company name", () => {
+    expect(k("Senior Product Designer at Acme Health")).not.toBe(k("Senior Product Designer"));
+    expect(k("Senior Product Designer, Payments")).not.toBe(k("Senior Product Designer"));
+    expect(k("Payments - Senior Product Designer")).not.toBe(k("Senior Product Designer"));
+    expect(k("Front-End Designer", "End")).not.toBe(k("Front Designer", "End"));
+  });
+  it("keeps a title that is only the company name", () => {
+    expect(k("Acme")).toBe(companyFingerprint("Acme", "Acme", "New York, NY"));
+  });
+  it("keeps the key from before #2839 for a posting saved under it", () => {
+    expect(companyFingerprint("Acme", "Senior Product Designer at Acme", "New York, NY")).not.toBe(k("Senior Product Designer at Acme"));
+    expect(companyFingerprint("Acme", "Senior Product Designer", "New York, NY")).toBe(k("Senior Product Designer"));
+  });
+});
+
+describe("'&' is 'and' (#3019)", () => {
+  const k = (c: string, t = "UX Designer") => fingerprint(c, t, "New York, NY");
+  it.each([
+    ["Procter & Gamble", "Procter and Gamble"],
+    ["Ernst & Young", "Ernst and Young"],
+    ["AT&T", "AT and T"],
+    ["Johnson&Johnson", "Johnson and Johnson"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("reads it in the title too", () => {
+    expect(k("Acme", "Research & Development Designer")).toBe(k("Acme", "Research and Development Designer"));
+  });
+  it("still drops '& Co.' and the company's name in the title", () => {
+    expect(k("Acme & Co.")).toBe(k("Acme"));
+    expect(k("Procter & Gamble", "UX Designer at Procter & Gamble")).toBe(k("Procter and Gamble"));
+  });
+  it("keeps the key from before #3019 for a posting saved under it", () => {
+    expect(ampFingerprint("Procter & Gamble", "UX Designer", "New York, NY")).not.toBe(k("Procter & Gamble"));
+    expect(ampFingerprint("Acme", "UX Designer", "New York, NY")).toBe(k("Acme"));
+  });
+});
+
+describe("a level after the role goes first (#3020)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Austin, TX");
+  it.each([
+    ["Product Designer, Senior", "Senior Product Designer"],
+    ["Product Designer - Senior", "Senior Product Designer"],
+    ["Product Designer, Sr.", "Senior Product Designer"],
+    ["Product Designer | Staff", "Staff Product Designer"],
+    ["Product Designer, Principal", "Principal Product Designer"],
+    ["Product Designer – Junior", "Junior Product Designer"],
+    ["Product Designer, Payments, Senior", "Senior Product Designer, Payments"],
+    ["Product Designer, Senior - Remote", "Senior Product Designer - Remote"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("keeps a level word that is part of another word group", () => {
+    expect(k("Designer, Senior Living")).not.toBe(k("Senior Designer Living"));
+    expect(k("Designer, Senior Living")).toBe(rankLastFingerprint("Acme", "Designer, Senior Living", "Austin, TX"));
+    expect(k("Chief of Staff")).toBe(rankLastFingerprint("Acme", "Chief of Staff", "Austin, TX"));
+  });
+  it("keeps the key from before #3020 for a posting saved under it", () => {
+    expect(rankLastFingerprint("Acme", "Product Designer, Senior", "Austin, TX")).not.toBe(k("Product Designer, Senior"));
+    expect(rankLastFingerprint("Acme", "Senior Product Designer", "Austin, TX")).toBe(k("Senior Product Designer"));
+  });
+});
+
+describe("compound words key the same open, hyphened or closed (#3049)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Austin, TX");
+  it.each([
+    ["Front-End Engineer", "Frontend Engineer"],
+    ["Front End Engineer", "Frontend Engineer"],
+    ["Senior Back-end Engineer", "Senior Backend Engineer"],
+    ["Full-Stack Developer", "Fullstack Developer"],
+    ["Full Stack Developer", "Fullstack Developer"],
+    ["Co-founder in Residence", "Cofounder in Residence"],
+    ["E-commerce Manager", "eCommerce Manager"],
+    ["On-call Engineer", "Oncall Engineer"],
+    ["Cyber Security Analyst", "Cybersecurity Analyst"],
+    ["Dev Ops Engineer", "DevOps Engineer"],
+    ["Data Base Administrator", "Database Administrator"],
+    ["Web Site Manager", "Website Manager"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("leaves other words apart", () => {
+    expect(k("Data Engineer")).not.toBe(k("Database Engineer"));
+    expect(k("Web Designer")).not.toBe(k("Website Designer"));
+    expect(k("Back Office Manager")).not.toBe(k("Backoffice Manager"));
+  });
+  it("keeps the key from before #3049 for a posting saved under it", () => {
+    expect(openCompoundFingerprint("Acme", "Front-End Engineer", "Austin, TX")).not.toBe(k("Front-End Engineer"));
+    expect(openCompoundFingerprint("Acme", "Product Designer", "Austin, TX")).toBe(k("Product Designer"));
+  });
+});
+
+describe("clinical titles and 'Assoc.' key the same short or spelled out (#3057)", () => {
+  const k = (t: string) => fingerprint("Acme Health", t, "Columbus, OH");
+  it.each([
+    ["RN - ICU", "Registered Nurse - ICU"],
+    ["RN, Med Surg", "Registered Nurse, Med Surg"],
+    ["Registered Nurse (RN) - ICU", "RN - ICU"],
+    ["LPN", "Licensed Practical Nurse"],
+    ["LVN - Home Health", "Licensed Vocational Nurse - Home Health"],
+    ["CNA", "Certified Nursing Assistant"],
+    ["NP - Primary Care", "Nurse Practitioner - Primary Care"],
+    ["APRN, Cardiology", "Advanced Practice Registered Nurse, Cardiology"],
+    ["CRNA", "Certified Registered Nurse Anesthetist"],
+    ["Assoc. Product Manager", "Associate Product Manager"],
+    ["Assoc Product Manager", "Associate Product Manager"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("leaves other words apart", () => {
+    expect(k("RN - ICU")).not.toBe(k("LPN - ICU"));
+    expect(k("Associate Director")).not.toBe(k("Director"));
+    expect(k("Nurse Manager")).not.toBe(k("Registered Nurse"));
+  });
+  it("keeps the key from before #3057 for a posting saved under it", () => {
+    expect(shortTitleFingerprint("Acme Health", "RN - ICU", "Columbus, OH")).not.toBe(k("RN - ICU"));
+    expect(shortTitleFingerprint("Acme Health", "Registered Nurse - ICU", "Columbus, OH")).toBe(k("Registered Nurse - ICU"));
+    expect(shortTitleFingerprint("Acme", "Front-End Engineer", "Austin, TX")).toBe(fingerprint("Acme", "Frontend Engineer", "Austin, TX"));
+  });
+});
+
+describe("tech and office titles key the same short or spelled out (#3091)", () => {
+  const k = (t: string) => fingerprint("Acme", t, "Seattle, WA");
+  it.each([
+    ["ML Engineer", "Machine Learning Engineer"],
+    ["Senior ML Engineer", "Sr. Machine Learning Engineer"],
+    ["AI/ML Engineer", "Artificial Intelligence/Machine Learning Engineer"],
+    ["QA Engineer", "Quality Assurance Engineer"],
+    ["QA Analyst II", "Quality Assurance Analyst 2"],
+    ["HR Manager", "Human Resources Manager"],
+    ["HR Business Partner", "Human Resources Business Partner"],
+    ["SRE", "Site Reliability Engineer"],
+    ["Senior SRE", "Senior Site Reliability Engineer"],
+    ["SDE II", "Software Development Engineer II"],
+    ["SWE, Payments", "Software Engineer, Payments"],
+    ["BI Analyst", "Business Intelligence Analyst"],
+  ])("%s is %s", (a, b) => {
+    expect(k(a)).toBe(k(b));
+  });
+  it("leaves other words and other roles apart", () => {
+    expect(k("ML Engineer")).not.toBe(k("QA Engineer"));
+    expect(k("SRE")).not.toBe(k("Software Engineer"));
+    expect(k("HR Manager")).not.toBe(k("Manager"));
+    expect(k("PM")).not.toBe(k("Product Manager"));
+  });
+  it("keeps the key from before #3091 for a posting saved under it", () => {
+    expect(clinicalOnlyFingerprint("Acme", "ML Engineer", "Seattle, WA")).not.toBe(k("ML Engineer"));
+    expect(clinicalOnlyFingerprint("Acme", "Machine Learning Engineer", "Seattle, WA")).toBe(k("Machine Learning Engineer"));
+    expect(clinicalOnlyFingerprint("Acme Health", "RN - ICU", "Columbus, OH")).toBe(fingerprint("Acme Health", "Registered Nurse - ICU", "Columbus, OH"));
+  });
+});
+
 describe("jobSiteQuery (walkthrough 12-18)", () => {
   it("searches Workday postings where they live", () => {
     expect(jobSiteQuery("Assistant Controller manufacturer Minneapolis site:ashbyhq.com OR site:workday.com")).toBe("Assistant Controller manufacturer Minneapolis site:ashbyhq.com OR site:myworkdayjobs.com");
@@ -1581,5 +1864,33 @@ describe("jobSiteQuery (walkthrough 12-18)", () => {
   });
   it("leaves other sites alone", () => {
     for (const q of ["Controller site:myworkdayjobs.com", "Controller site:greenhouse.io", "Workday analyst jobs Denver", "site:workday.community"]) expect(jobSiteQuery(q)).toBe(q);
+  });
+});
+
+describe("listPage: UKG, Cornerstone, SuccessFactors, ADP, Paycor and Comeet boards (#2953)", () => {
+  const uuid = "1234abcd-1234-1234-1234-123456789abc";
+  it("drops each board home", () => {
+    for (const u of [
+      `https://recruiting.ultipro.com/ACM1000ACME/JobBoard/${uuid}/`,
+      `https://recruiting2.ultipro.com/ACM1000ACME/JobBoard/${uuid}?q=designer`,
+      "https://acme.csod.com/ux/ats/careersite/1/home?c=acme",
+      "https://career5.successfactors.com/career?company=acme",
+      "https://career5.successfactors.eu/careers?company=acme&career_ns=job_listing_summary",
+      `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${uuid}&ccId=19000101_000001&lang=en_US`,
+      "https://recruitingbypaycor.com/career/CareerHome.action?clientId=8a7883c6abc",
+      "https://www.comeet.com/jobs/acme/12.345",
+    ])
+      expect(listPage(u), u).toBe(true);
+  });
+  it("keeps each posting", () => {
+    for (const u of [
+      `https://recruiting.ultipro.com/ACM1000ACME/JobBoard/${uuid}/OpportunityDetail?opportunityId=${uuid}`,
+      "https://acme.csod.com/ux/ats/careersite/1/home/requisition/123?c=acme",
+      "https://career5.successfactors.com/career?company=acme&career_ns=job_listing&career_job_req_id=12345",
+      `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${uuid}&jobId=512345&lang=en_US`,
+      "https://recruitingbypaycor.com/career/JobIntroduction.action?clientId=8a7883c6abc&id=8a78abcd",
+      "https://www.comeet.com/jobs/acme/12.345/product-designer/AB.CDE",
+    ])
+      expect(listPage(u), u).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 name: Bug
-description: Something in Lookout doesn't work the way it should.
+description: Something in Refd doesn't work the way it should.
 labels: [bug]
 body:
   - type: textarea

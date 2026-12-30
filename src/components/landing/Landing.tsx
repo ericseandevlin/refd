@@ -36,7 +36,7 @@ export function Landing({ inviteOnly, channel, pages = false }: { inviteOnly: bo
               <div className={s.laptop}>
                 <div className={s.chrome}>
                   <i /><i /><i />
-                  <span>lookout.ericdevlin.co</span>
+                  <span>refd.ericdevlin.co</span>
                 </div>
                 <Image src="/landing/board-desktop.jpg" alt="" width={1600} height={1000} priority sizes="(max-width: 960px) 100vw, 620px" />
               </div>
@@ -53,7 +53,7 @@ export function Landing({ inviteOnly, channel, pages = false }: { inviteOnly: bo
             <h2 className={s.h2}>Set it up once, and it keeps searching.</h2>
             <div className={s.steps}>
               <Step n={1} title="Five questions" media={<FiveQuestions />}>
-                The questions cover the role you want next, the lowest pay you&apos;d take, where and how you want to work, the win you&apos;d lead with
+                The questions cover the role you want next, the pay you want, where and how you want to work, the win you&apos;d lead with
                 in an interview, and your dealbreakers. You can add your resume, a LinkedIn PDF and links too.
               </Step>
               <Step n={2} title="It searches" media={<Clip src="/landing/how-looking.mp4" poster="/landing/how-looking.jpg" label="The board filling with new finds, best match first." />}>

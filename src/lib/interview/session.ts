@@ -9,9 +9,9 @@ import { masterForDrafts } from "@/lib/application/masterCheck";
 import { kindOf } from "@/lib/kinds";
 import { getActiveSearch } from "@/lib/searches";
 import type { FactKind, TurnOutcome } from "@/lib/db/schema";
-import { closedTopics, isClosedTopic, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
+import { admitsClosed, closedTopics, isClosedTopic, presumesWork, rewordsSkipped, readsGapAsAsk, dropApplyingClaim, FACTS_IN_PROMPT, INTERVIEW_SYSTEM, interviewPrompt, asksWhatIsKnown, InterviewTurnOut, isYesNoQuestion, nameFinds, namesTopic, plainQuestion, trueFindCount, shortWhy, STORY_ASK, STORY_FOLLOW_UP, type InterviewInput } from "./interviewer";
 import { backKeywords, declineKeywords, keywordQuestion, keywordsBacked, missingKeywords, storyQuestion, termsOf } from "./keywords";
-import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, topicKey, withPlace } from "./rules";
+import { DONE_NOTE, STOP_NOTE, asksToStop, factKey, isBareNo, isBareYes, isQuestionBack, lockReason, roleNotName, topicKey, withPlace } from "./rules";
 import { isAnswered, readSetupAnswer, setupFact, setupQuestionText, SETUP_WHY } from "./setup";
 import { BRAND } from "@/lib/brand";
 
@@ -181,7 +181,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     // A follow-up shows the model the earlier answers too; a fact it says again is not saved twice.
     const seen = new Set((await db.select({ text: schema.profileFacts.text }).from(schema.profileFacts).where(eq(schema.profileFacts.userId, userId))).map((f) => factKey(f.text)));
     const shareable: string[] = [];
-    for (const f of withPlace(out.facts)) {
+    for (const f of withPlace(out.facts.map((x) => ({ ...x, text: roleNotName(x.text) })))) {
       const key = factKey(f.text);
       if (!key || seen.has(key)) continue;
       seen.add(key);
@@ -197,13 +197,22 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     }
   }
   const rootKey = answered ? topicKey(answered.root.topic) : "";
+  // With no answer to read, the newest finished turn is the one before this question: a Skip there shuts its subject.
+  const lastPast = ctx.past[ctx.past.length - 1];
+  const justSkipped = !answered && lastPast?.outcome === "skipped" ? topicKey(lastPast.topic) : "";
   const UNNAMED = "the question must name its topic, so it makes sense read on its own";
   // Why a next question is refused: null when it's allowed, "" when the topic alone is the reason.
   const refusal = (n: InterviewTurnOut["next"]): string | null => {
     if (n.type === "done" || !n.question.trim()) return askedBack ? "they asked you a question; answer it and ask again" : null;
     const k = topicKey(n.topic);
     if (isClosedTopic(closed, k)) return "";
+    // The skipped subject under a new name, or a reason that says the topic is shut (#3059).
+    if (justSkipped && rewordsSkipped(justSkipped, k)) return `they just skipped "${lastPast.topic}"; ask about a different skill or duty`;
+    if (admitsClosed(n.why)) return "that topic is closed; ask about a different skill or duty";
     if (asksWhatIsKnown(n.question, n.closest ?? "", known)) return `they already told you: "${n.closest.trim()}"`;
+    if (readsGapAsAsk(n.why)) return "a find's gap says why it scored lower, not what the posting asks for; ask about something a posting asks for";
+    // Not on a question back: that asks again what was already asked, and refusing it twice loses the answer they are owed.
+    if (!askedBack && presumesWork(n.question, `${known}\n${(answered?.thread ?? []).map((t) => t.answer ?? "").join("\n")}`)) return "they never said they did this work; ask whether and where they have done it, without taking it for granted";
     // A follow-up stays on its topic; a new topic must be new, and must name itself.
     if (n.type === "follow_up") return followUpsLeft > 0 && !!answered ? null : "";
     if (askedBack) return "they asked you a question; answer it and ask again";
@@ -211,6 +220,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     return namesTopic(n.question, n.topic) ? null : UNNAMED;
   };
   const why0 = refusal(out.next);
+  let refusedOut = false;
   if (why0 !== null) {
     const n0 = out.next;
     console.info("[interview] refused", { type: n0.type, topic: n0.topic, why: why0 || "topic" });
@@ -219,6 +229,8 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
     const tries: InterviewTurnOut["next"][] = [n0];
     let why = why0;
     let next: InterviewTurnOut["next"] = { type: "done", topic: "", question: "", why: "", closest: "" };
+    // Every try refused, as opposed to the model saying done (#2902).
+    let exhausted = true;
     // A new person's first question gets one more try: two refusals in a row left them with "every gap" and no question.
     for (let left = fresh ? 2 : 1; left > 0; left--) {
       const retry = firstAsk(await ask(refused, why || undefined));
@@ -226,6 +238,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
       // A try that still leans on "it" is asked anyway: a clumsy question beats none.
       if (w === null || w === UNNAMED) {
         next = retry.next;
+        exhausted = false;
         break;
       }
       console.info("[interview] refused again", { type: retry.next.type, topic: retry.next.topic, why: w || "topic" });
@@ -243,6 +256,7 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
       if (refusal(story) === null) next = story;
     }
     out = { facts: out.facts, backs: out.backs, next };
+    refusedOut = exhausted && next.type === "done";
   }
   // A question back always gets an answer and the same question again, even when the model won't write it.
   if (askedBack && out.next.type !== "follow_up") {
@@ -263,7 +277,12 @@ async function interviewStep(userId: string, answered: { turn: Turn; root: Turn;
   // Only once per topic, so the same line never comes twice in a row.
   if (answered && !answered.turn.parentId && isBareYes(answered.turn.answer ?? "") && followUpsLeft > 0 && out.next.type !== "follow_up") out.next = { type: "follow_up", topic: answered.root.topic, question: STORY_FOLLOW_UP, why: "", closest: "" };
   const n = out.next;
-  if (n.type === "done" || !n.question.trim()) return { note: DONE_NOTE };
+  if (n.type === "done" || !n.question.trim()) {
+    // Only refused questions after an answer: ask the way a reload does, as a new topic with nothing to follow, so
+    // "every gap" isn't said while gaps are left (#2902). The answer and its facts are saved above.
+    if (answered && refusedOut) return interviewStep(userId, null, focus);
+    return { note: DONE_NOTE };
+  }
   const follow = n.type === "follow_up" && answered;
   await db.insert(schema.interviewTurns).values({
     userId,

@@ -21,7 +21,7 @@ describe("buildTips", () => {
 
   it("says when postings it read couldn't be scored, without blaming the profile (#1456)", () => {
     const tips = buildTips(run({ postings: 4, known: 1, unscored: 3 }), profile);
-    expect(tips[0].text).toBe("Lookout couldn't score 3 postings it read. That's on our end, not your profile. It'll read them again next search.");
+    expect(tips[0].text).toBe("Refd couldn't score 3 postings it read. That's on our end, not your profile. It'll read them again next search.");
     expect(tips[0].href).toBeUndefined();
     expect(buildTips(run({ postings: 4, added: 4 }), profile).some((t) => /couldn't score/.test(t.text))).toBe(false);
   });
@@ -47,6 +47,20 @@ describe("buildTips", () => {
     expect(tips[1].text).toContain("$220K");
     expect(tips[1].text).toContain("were left off");
     expect(tips[1].text).not.toContain("marked down");
+  });
+
+  it("names the roles cut as dealbreakers, up to three (#3073)", () => {
+    const tip = (tally: Partial<ReturnType<typeof emptyTally>>) => buildTips(run({ postings: 6, ...tally }), profile).find((t) => t.href === "/profile#q-q5")?.text;
+    expect(tip({ dealbreaker: 1, dealbreakerRoles: ["Night Shift Manager at Acme"] })).toBe(
+      "1 role hit your dealbreakers and was left off: Night Shift Manager at Acme. If “No agencies, no crypto” is stricter than you mean, loosen it.",
+    );
+    expect(tip({ dealbreaker: 2, dealbreakerRoles: ["Night Shift Manager at Acme", "Driver at Beta"] })).toContain("left off: Night Shift Manager at Acme and Driver at Beta. If");
+    expect(tip({ dealbreaker: 3, dealbreakerRoles: ["A at X", "B at Y", "C at Z"] })).toContain("left off: A at X, B at Y and C at Z. If");
+    expect(tip({ dealbreaker: 6, dealbreakerRoles: ["A at X", "B at Y", "C at Z", "D at W", "E at V"] })).toContain("left off: A at X, B at Y, C at Z and 3 more. If");
+    // A clipped name ends in "…" and gets no second stop (#2349).
+    expect(tip({ dealbreaker: 1, dealbreakerRoles: ["Principal Product Manager, Underwriting & Credit Risk Platforms at Acme"] })).toMatch(/[^.]… If “/);
+    // A report from before names were kept reads as it did.
+    expect(tip({ dealbreaker: 2 })).toContain("were left off. If");
   });
 
   it("quotes a dealbreaker answer on several lines with a separator between them (#1662)", () => {

@@ -179,7 +179,8 @@ const F_TAIL = String.raw`(?=([^\n]{0,40}))`;
 const FOREIGN_RANGES = [
   new RegExp(String.raw`(R\$|[¥₹])\s?(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*(R\$|[¥₹])?\s?(${F_AMT})${F_TAIL}`, "gi"),
   new RegExp(String.raw`\b(${F_CODES})\s?(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*()(${F_AMT})${F_TAIL}`, "gi"),
-  new RegExp(String.raw`()(?<![\d.,'’$€£¥₹])(${F_AMT})(${FIRST_UNIT})?()\s*${F_SEP}\s*()(${F_AMT})(?=\s?(?:[€£¥₹]|(?:${F_CODES})\b))${F_TAIL}`, "gi"),
+  // The sign or code may follow each amount: "60,000 € - 70,000 €", "25 € - 30 € per hour", "18000 PLN - 24000 PLN" (#2837).
+  new RegExp(String.raw`()(?<![\d.,'’$€£¥₹])(${F_AMT})(${FIRST_UNIT})?(?:\s?([€£¥₹]|(?:${F_CODES})\b))?\s*${F_SEP}\s*()(${F_AMT})(?=\s?(?:[€£¥₹]|(?:${F_CODES})\b))${F_TAIL}`, "gi"),
 ];
 // Dollar pay with a space or a dot between thousands, with the same match groups as RANGES (#1919): Quebec's
 // "90 000 $ à 110 000 $", "CAD 150 000 - 170 000", "150 000 – 170 000 CAD", and "$150.000 - $180.000" as Latin American
@@ -196,7 +197,28 @@ const PREFIX: Record<string, string> = { us: "USD", ca: "CAD", c: "CAD", a: "AUD
 
 // What the range is per, from the words after it. The unit named first wins, so "per year, paid monthly" stays yearly (#484)
 // and "per hour, plus an annual bonus" stays hourly (#646).
-const UNITS: [string, RegExp][] = [
+// The same units in German, Spanish, Portuguese, French, Italian, Dutch, Polish and the Nordic languages, slash forms too:
+// "brutto/Monat", "al mes", "miesięcznie", "/mån", "pro Stunde", "par heure" (#2834). A short word counts only after a
+// slash ("/an", "/ora", "/Tag"), so "$45 an hour" stays hourly. Read with Unicode letter edges, as "\b" doesn't see a word
+// end next to "å" or "ą".
+const foreign = (words: string, short: string) =>
+  new RegExp(String.raw`(?<!\p{L})(?:${words})(?!\p{L})|\/\s?(?:${words}|${short})(?!\p{L})`, "iu");
+const OTHER: Record<string, RegExp> = {
+  YEAR: foreign(
+    String.raw`pro jahr|im jahr|jährlich|al año|por año|anual(?:es)?|par an|par année|annuel(?:le)?|all'anno|annu[oai]|per jaar|jaarlijks|rocznie|na rok|per år|om året|årlig(?:en)?`,
+    String.raw`jahr|año|an|année|anno|jaar|rok|år`,
+  ),
+  HOUR: foreign(
+    String.raw`pro stunde|die stunde|stündlich|por hora|la hora|par heure|de l'heure|all'ora|l'ora|per uur|za godzinę|per timme|i timmen`,
+    String.raw`stunde|std\.?|hora|heure|ora|uur|godz\.?|godzinę|timme|tim|time`,
+  ),
+  DAY: foreign(String.raw`pro tag|tagessatz|por día|al día|par jour|al giorno|per dag|dziennie|za dzień`, String.raw`tag|día|dia|jour|giorno|dag|dzień`),
+  MONTH: foreign(
+    String.raw`im monat|al mes|por mes|mensual(?:es)?|mensuel(?:le)?|al mese|mensil[ei]|per maand|maandelijks|miesięcznie|na miesiąc|per månad|i månaden|per måned|om måneden`,
+    String.raw`monat|mes|mois|mese|maand|miesiąc|mies\.?|månad|mån|måned|md\.?`,
+  ),
+};
+const UNITS: [string, RegExp][] = ([
   // "per hr", "an hr", "per mo", "per wk" and "per yr" read like the full words (#752).
   ["YEAR", /\/\s?y(?:ea)?r\b|\b(?:per|a|an|each) year\b|\bper (?:yr|annum)\b|\bannual(?:ly)?\b|\byearly\b|\bpro jahr\b|\bjährlich\b/i],
   ["HOUR", /\/\s?h(?:ou)?r\b|\/\s?h\b|\b(?:per|a|an|each) hour\b|\b(?:per|an) hr\b|\bhourly\b/i],
@@ -208,7 +230,7 @@ const UNITS: [string, RegExp][] = [
   // "semi-monthly" is named before "monthly" inside it, so it wins the same way: 24 pay periods (#714).
   ["SEMIMONTH", /\bsemi-?monthly\b|\btwice (?:a|per|each) month\b/i],
   ["MONTH", /\/\s?mo(?:nth)?\b|\b(?:per|a|each) month\b|\bper mo\b|\bmonthly\b|\bpro monat\b|\bmonatlich\b|\bpor m[eê]s\b|\bpar mois\b/i],
-];
+] as [string, RegExp][]).map(([unit, re]) => [unit, OTHER[unit] ? new RegExp(`${re.source}|${OTHER[unit].source}`, "iu") : re]);
 // "Paid bi-weekly" or "benefits paid monthly" says how often a paycheck comes, not what the range is per (#716).
 const SCHEDULE = /\bpaid\s+(?:on\s+an?\s+)?(?:bi-?weekly|weekly|semi-?monthly|monthly|every (?:two|2) weeks|twice (?:a|per|each) month)\b/gi;
 // "3 days a week" or "40 hours per week" is how much you work, not what the range is per (#732), and so is "8 hours a day" (#1187).

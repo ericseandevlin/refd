@@ -7,6 +7,7 @@ import { storiesBlock } from "./stories";
 import { STRATEGY, suggestStrategy } from "./letterStrategy";
 import { BRAND } from "@/lib/brand";
 import { namesKeyword } from "./evidence";
+import { blankNamedNumbers } from "./numberNames";
 
 /**
  * Auto-apply step 3: draft every item (#40). Two model calls per application: the ATS resume, then
@@ -110,6 +111,25 @@ export function fillField(prompt: string, inp: DraftInputs): Drafted | null {
 }
 
 /**
+ * The phone number on the resume's contact line fills a plain phone field. The drafting rules send every phone to a
+ * question, so a person was told "Your materials don't include a phone number. Your resume shows 612-555-0148"
+ * (walkthrough 12-22). Only the lines above the first section count, and only when they hold one number: with two, the
+ * person says which. "Home phone" or "Emergency contact phone" may be another number, so those are still asked.
+ */
+export function phoneFromResume(prompt: string, resume: string): Drafted | null {
+  const label = prompt.toLowerCase().replace(/\(\s*(?:required|optional)\s*\)/g, "").replace(/[*:]/g, "").trim();
+  if (!/^(?:(?:mobile|cell|primary|contact) )?(?:tele)?phone(?: number)?$|^(?:mobile|cell)(?: number)?$/.test(label)) return null;
+  const section = resume.search(/^##\s/m);
+  const top = resume.slice(0, section < 0 ? 400 : Math.min(section, 600));
+  const found = [...top.matchAll(/(?<![\w/.@-])(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)|\d{2,4})(?:[ .-]?\d{2,4}){2,4}(?![\w/@-])/g)].map((m) => m[0].trim()).filter((n) => {
+    const d = n.replace(/\D/g, "").length;
+    return d >= 10 && d <= 15;
+  });
+  if (new Set(found.map((n) => n.replace(/\D/g, ""))).size !== 1) return null;
+  return { content: found[0], note: "From your resume.", sources: ["resume"], question: null };
+}
+
+/**
  * The account holds one name, so a middle name or initial can't be read from it: "Maya Ortiz Reyes" may have no middle
  * name at all. A basic field is approved without review, so a model guess would go out unseen; ask instead (#2472).
  */
@@ -119,6 +139,30 @@ export function middleNameAsk(prompt: string): Drafted | null {
 }
 
 // --- The ATS resume.
+
+/** The resume's top section, per application (#1326): the one-sentence summary by default, Career Highlights by choice. */
+export type ResumeLayout = "summary" | "highlights";
+
+/** The summary rule as it sits in RESUME_SYSTEM, swapped out for the Highlights rules when that layout is picked. */
+const SUMMARY_RULE = "  - Summary is ONE sentence of 30 words or fewer: the takeaway a hiring manager should remember.";
+
+/** Career Highlights (#1326): the person picks this layout per application; the default stays the summary. */
+const HIGHLIGHTS_RULES = `  - No Summary section. Write "## Career Highlights" in its place, right above Experience: 3 or 4 bullets, each "**<Skill>:** <the proof>".
+    - <Skill> is one of the posting's approved keywords: the posting's own words, its own priority order, only where the master resume or the experience notes back it with real work. Never a skill the materials don't show.
+    - <the proof> is that skill's strongest real evidence: something they did with a result, best with a number, in one or two lines. Same ownership rule as every bullet; never inflate "helped build" into "built". Skip a skill you can't prove rather than write a vague line.
+    - Most important skill first. No slogans, no "passionate about", no claims about the industry.
+  - Keywords: work the approved keywords that did not become highlights into the experience bullets and the Skills section, in the posting's exact wording, wherever the experience supports them, so an applicant tracking system finds them. Don't stuff them; each one appears where it is true.`;
+
+/**
+ * The drafting rules for a layout (#1326). The summary prompt is the unchanged default; the Highlights
+ * prompt swaps the summary rule for the highlights rules. A moved rule fails loudly rather than drafting
+ * the wrong layout silently.
+ */
+export function resumeSystem(layout: ResumeLayout = "summary"): string {
+  if (layout === "summary") return RESUME_SYSTEM;
+  if (!RESUME_SYSTEM.includes(SUMMARY_RULE)) throw new Error("The summary rule moved in RESUME_SYSTEM; update the Highlights swap (#1326).");
+  return RESUME_SYSTEM.replace(SUMMARY_RULE, HIGHLIGHTS_RULES);
+}
 
 export const ResumeDraft = z.object({
   keywords: z
@@ -139,7 +183,7 @@ Rules:
 - You may reorder, cut, merge and reword bullets, and reword the summary, to carry the posting's own terms where the experience truly supports them.
 - Keep every employer, title and date exactly as written.
 - Keep the field and specialty each line states (#1662). "10 years in water and stormwater design" never becomes "10 years in wastewater treatment design" because the posting asks for that; a keyword is never a reason to say the person worked on something else. This holds for the headline and the summary too.
-- Never swap what a line says the person did for a posting keyword (#1662). "Trained 30 servers a year on steps of service and wine pairing" never becomes "...on steps of service and responsible alcohol service": wine pairing is what they taught. Add a keyword to a line only beside what it already says, and only when the materials back it. A keyword never goes on the end of a line as a tag ("..., using POS systems"); if it doesn't fit in what was done, leave it for Skills or leave it out. Never list keywords in brackets after a line ("... (Adaptability, Time Management)"), and never paste a keyword in Title Case into a sentence ("applying Instructional Skills"): write it in the line's own words, in lower case unless it is a name.
+- Never swap what a line says the person did for a posting keyword (#1662). "Trained 30 servers a year on steps of service and wine pairing" never becomes "...on steps of service and responsible alcohol service": wine pairing is what they taught. Add a keyword to a line only beside what it already says, and only when the materials back it. A keyword never goes on the end of a line as a tag ("..., using POS systems"); if it doesn't fit in what was done, leave it for Skills or leave it out. A line that is already complete never gets a clause that only carries a keyword ("..., using data-driven decisions to guide the rollout", "..., applying analytics to client decisions", "... through roadmapping and product strategy"). Never list keywords in brackets after a line ("... (Adaptability, Time Management)"), and never paste a keyword in Title Case into a sentence ("applying Instructional Skills"): write it in the line's own words, in lower case unless it is a name.
 - Keep the person's level of ownership exactly. "Helped build", "worked on", "contributed to" or "part of" never become "built", "led", "owned" or "designed"; team work stays team work. Recruiters check this in interviews.
 - A recruiter decides in about 10 seconds from the top third of page one. Write for that scan:
   - Line 2 is a headline of 12 words or fewer that positions the person for this role: their real title or function, plus the strengths this role wants. Never present the posting's title (or any title they haven't held) as theirs; a recruiter reads that as overclaiming. No year counts unless the master resume states that exact figure.
@@ -289,6 +333,35 @@ const ALIASES: string[][] = [
   ["large language models", "llms"],
   ["customer relationship management", "crm"],
   ["quality assurance", "qa"],
+  // Operations, finance and healthcare names, one and many (#3062). "P&L" reads as "p l", so its letters must be capitals.
+  ["key performance indicator", "kpi"],
+  ["key performance indicators", "kpis"],
+  ["standard operating procedure", "sop"],
+  ["standard operating procedures", "sops"],
+  ["profit and loss", "profit loss", "P L"],
+  ["enterprise resource planning", "erp"],
+  ["warehouse management system", "wms"],
+  ["warehouse management systems", "wms"],
+  ["transportation management system", "tms"],
+  ["electronic health record", "ehr"],
+  ["electronic health records", "ehrs", "ehr"],
+  ["electronic medical record", "emr"],
+  ["electronic medical records", "emrs", "emr"],
+  ["objectives and key results", "okrs", "okr"],
+  ["service level agreement", "sla"],
+  ["service level agreements", "slas"],
+  ["return on investment", "roi"],
+  // Credentials, written short or in full (#3063). Two letters must be capitals in the text, so "rn" in a word never counts.
+  ["certified public accountant", "cpa"],
+  ["chartered financial analyst", "cfa"],
+  ["project management professional", "pmp"],
+  ["master of business administration", "mba"],
+  ["registered nurse", "RN"],
+  ["licensed practical nurse", "lpn"],
+  ["certified nursing assistant", "cna"],
+  ["nurse practitioner", "NP"],
+  ["bachelor of science in nursing", "bsn"],
+  ["commercial driver s license", "commercial drivers license", "cdl"],
   ["test driven development", "tdd"],
   ["software as a service", "saas"],
   ["human computer interaction", "hci"],
@@ -429,6 +502,11 @@ export function newNumbers(master: string, draft: string): string[] {
       .replace(/\b(?:0?[1-9]|1[0-2])\/(?:19|20)\d\d\b/g, " ")
       // "USD 2M", "US$2M", "3 million dollars" and "300,000 USD" are "$2M", "$3 million" and "$300,000" (#2276).
       .replace(/\b(?:USD\s*|US\$\s*)(?=\d)/gi, "$$")
+      // "$2bn" is "$2B", "3×" is "3x", and "25%-30%" is "25-30%" (#3005).
+      .replace(/(\d)\s*(?:bn|bln)\b/gi, "$1b")
+      .replace(/(\d)\s*(?:mn|mln)\b/gi, "$1m")
+      .replace(/(\d)\s*×/g, "$1x")
+      .replace(/(\d[\d,.]*)\s*%\s*(-|–|—|to)\s*(?=\d[\d,.]*\s*%)/gi, "$1$2")
       .replace(/(?<![\d$.,])(\d[\d,.]*(?:\s*(?:thousand|million|billion|mm|k|m|b)\b)?)\s*(?:US\s+)?(?:dollars?|USD)\b/gi, "$$$1")
       // British "per cent" is "percent" (#1798).
       .replace(/(\d)\s*(thousand|million|billion|percent|per cent)\b/gi, (_, d: string, u: string) => d + UNIT[u.toLowerCase().replace(" ", "")])
@@ -441,7 +519,8 @@ export function newNumbers(master: string, draft: string): string[] {
     // A "+" may follow a unit too: "50K+" is "50k+", the way "over 50,000" is "50,000+", so the two meet (#1611).
     return new Set(
       (s.match(/(?<![a-z\d])\$?\d[\d,.]*(?:\s(?:%|mm|k|m|b|x)(?![a-z\d&]|-\d)|(?:%|mm|k|m|b|x)(?![a-z\d&]))?(?:\s?\+)?/gi) ?? []).map((n) =>
-        n.toLowerCase().replace(/[,\s]/g, "").replace(/\.$/, "").replace(/mm(\+?)$/, "m$1"),
+        // "12.0%" is "12%" and "1.50" is "1.5" (#3005).
+        n.toLowerCase().replace(/[,\s]/g, "").replace(/\.$/, "").replace(/mm(\+?)$/, "m$1").replace(/(\.\d*?)0+(?=\D*$)/, "$1").replace(/\.(?=\D*$)/, ""),
       ),
     );
   };
@@ -461,7 +540,57 @@ export function newNumbers(master: string, draft: string): string[] {
   const have = new Set([...nums(`${spelledToDigits(master)} ${multiples(master)}`)].map(short));
   // The master's "over 20" is "20+": a plain "20" in the draft says no more than that (#1148). The draft's "twelve designers"
   // is a count too, read the same way, so a made-up number spelled out is still flagged (#1931).
-  return [...nums(spelledToDigits(draft))].filter((n) => n && !years.has(n) && !have.has(short(n)) && !have.has(short(n) + "+"));
+  // A name or stock phrase with a digit states no figure: "24/7", "1:1s", "3D", "5G", "WCAG 2.1", "React 19", "SOC 2". The
+  // keyword step adds these from the posting, and each read as a made-up number (#2853).
+  return [...nums(blankNamedNumbers(spelledToDigits(draft)))].filter((n) => n && !years.has(n) && !have.has(short(n)) && !have.has(short(n) + "+"));
+}
+
+/**
+ * A keyword hung on a master line with a small word, taken back off: "Lead the annual audit and single audit with external
+ * audits; no findings" (walkthrough 12-22, and three runs before it; the prompt rule did not hold). Only when the line
+ * without it is the master's own line word for word, and only when the keyword is still somewhere else in the resume, so
+ * no approved keyword is lost.
+ */
+export function dropPastedKeywords(md: string, master: string, terms: string[]): string {
+  const own = new Set(master.split("\n").map(tagKey).filter(Boolean));
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    for (const term of terms) {
+      if (!term.trim() || own.has(tagKey(lines[i]))) continue;
+      const words = term.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+      const bare = lines[i].replace(new RegExp(`,?\\s+(?:with|using|through|via|across|including|for|in|and)\\s+(?:the\\s+)?${words}(?![\\w+#-])`, "i"), "");
+      if (bare === lines[i] || !own.has(tagKey(bare))) continue;
+      const rest = [...lines.slice(0, i), bare, ...lines.slice(i + 1)].join("\n");
+      if (hasKeyword(rest, term)) lines[i] = bare;
+    }
+  }
+  return lines.join("\n");
+}
+
+/**
+ * A whole clause hung on the end of a finished master bullet to carry a keyword, cut again: "Built a customer analytics
+ * dashboard used by 40 account teams, applying analytics to client decisions" (#2349). Only when the words before it are
+ * the master's own bullet, word for word, when the clause holds an approved keyword and no number, and when every keyword
+ * in it is still somewhere else in the resume. A keyword the experience notes speak to stays: that clause can be theirs.
+ */
+export function dropTackedClauses(md: string, master: string, terms: string[], notes = ""): string {
+  const bullet = /^\s*[-*•]\s+/;
+  const own = new Set(master.split("\n").filter((l) => bullet.test(l)).map(tagKey).filter((k) => k.split(" ").length >= 5));
+  const approved = terms.filter((t) => t.trim());
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!bullet.test(line) || own.has(tagKey(line))) continue;
+    const cut = [...line.matchAll(/[,;]?\s+/g)].map((m) => m.index).reverse().find((at) => own.has(tagKey(line.slice(0, at))));
+    if (cut === undefined) continue;
+    const tail = line.slice(cut);
+    const held = approved.filter((t) => hasKeyword(tail, t));
+    if (!held.length || /\d/.test(tail) || held.some((t) => hasKeyword(notes, t))) continue;
+    const bare = line.slice(0, cut) + (/\.\s*$/.test(line) ? "." : "");
+    const rest = [...lines.slice(0, i), bare, ...lines.slice(i + 1)].join("\n");
+    if (held.every((t) => hasKeyword(rest, t))) lines[i] = bare;
+  }
+  return lines.join("\n");
 }
 
 /** The resume's version note, as bullets: score, what was added where, each change, numbers to check. */
@@ -502,6 +631,7 @@ Rules:
 - Salary: use the person's own figure from the profile. In the note, say what the posting's range covers (base only, or total cash including bonus) and how the person's figure compares, so they can adjust.
 - Choice questions: content must be exactly one of the given options, character for character. Select-any questions (marked "select any"): every option that applies, one per line, each exactly as written.
 - Cover letter (#738): short and plain. 170 words or fewer in two or three short paragraphs, specific to this role and company, first person. Short sentences and everyday words, the way the person would say it out loud; no clichés ("I am excited to apply", "passionate", "dynamic", "leverage"). Follow the cover letter strategy given with the items. End with a plain sign-off line. Present relevant work they have already done in the target role's terms; never frame them as hoping to move into the field or lacking the title. Use only real experience.
+- Cover letter (#2959): never add what the work taught the person, how they felt about it, or a skill or trait it shows ("That work taught me to...", "I learned...", "It showed me...") unless the materials say it. Interviewers ask about every line.
 - Cover letter (#1662): always write it from what the materials show. Relocation, work authorization, salary and start date never go in a letter, so never leave the letter empty to ask about them; write it without them and leave its question empty.
 - Cover letter opening (#155): if one of the person's personal stories truly fits what this company makes or stands for, open with one short, personal line from it, then the sentence that names the role and the proof. Put that story's id in storyId. Use only what the story says; never invent or embellish a memory, a use of the company's product, or a connection to it. Interviewers ask about that line. If no story fits, write no personal line at all, leave storyId empty, and put one targeted question about this company in storyAsk.
 - Keep the person's level of ownership exactly. "Helped build", "worked on", "contributed to" or "part of" never become "built", "led", "owned" or "designed"; team work stays team work. Recruiters check this in interviews.

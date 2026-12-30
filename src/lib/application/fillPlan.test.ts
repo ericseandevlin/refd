@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checksBox, cityOption, CONFIRMATION, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
+import { checksBox, cityOption, CONFIRMATION, consentSaid, degreeOf, degreeOption, inRange, isPlaceholder, listedIn, negationOption, partOption, pickChecks, pickOne, pickOptions, pickRadio, placeName, placeOf, planFill, sameMeaning, scaleOption, sameOption, uploadLabels } from "./fillPlan";
 
 const item = (o: Partial<Parameters<typeof planFill>[0][number]>) => ({ id: "i", kind: "answer" as const, prompt: "Q", required: true, fieldType: "text", options: null, approvedVersionId: null, ...o });
 
@@ -301,6 +301,32 @@ describe("pickRadio (#2727)", () => {
   });
 });
 
+describe("pickChecks (#2772)", () => {
+  it("ticks boxes in other words, as a dropdown picks", () => {
+    expect(pickChecks("United States\nUnited Kingdom", ["USA", "Canada", "UK"])).toEqual(["USA", "UK"]);
+    expect(pickChecks("United Arab Emirates", ["UAE", "Qatar"])).toEqual(["UAE"]);
+    expect(pickChecks("LinkedIn\nGoogle", ["Job board (LinkedIn, Indeed, etc.)", "Search engine (Google, Bing)", "Referral"])).toEqual([
+      "Job board (LinkedIn, Indeed, etc.)",
+      "Search engine (Google, Bing)",
+    ]);
+    expect(pickChecks("Remote\nOn-site", ["Fully remote", "Hybrid", "In office"])).toEqual(["Fully remote", "In office"]);
+    expect(pickChecks("PhD", ["Bachelor's", "Master's", "Doctorate (PhD)"])).toEqual(["Doctorate (PhD)"]);
+  });
+
+  it("keeps what pickOptions already ticked", () => {
+    const options = ["Figma", "Sketch", "Adobe Creative Suite", "None of the above"];
+    expect(pickChecks("Figma\nAdobe", options)).toEqual(["Figma", "Adobe Creative Suite"]);
+    expect(pickChecks("None", options)).toEqual(["None of the above"]);
+    expect(pickChecks("Figma\nfigma", options)).toEqual(["Figma"]);
+    expect(pickChecks("Nothing here", options)).toEqual([]);
+    expect(pickChecks("Free text\nSecond", [])).toEqual(["Free text", "Second"]);
+  });
+
+  it("ticks each box once when two lines mean it", () => {
+    expect(pickChecks("USA\nUnited States", ["USA", "Canada"])).toEqual(["USA"]);
+  });
+});
+
 describe("CONFIRMATION (#692, #748, #762)", () => {
   it("reads the usual thank-you pages as sent", () => {
     for (const t of [
@@ -523,6 +549,11 @@ describe("CONFIRMATION (#692, #748, #762)", () => {
       "You applied for this role previously.",
       "Jobs you applied to",
       "If you applied for this role, check your email.",
+      // #2871: small print about other applications, not this one.
+      "Any application submitted without a cover letter will not be considered.",
+      "Each application received is reviewed by a person.",
+      "Every application submitted through an agency will be declined.",
+      "An application sent via email must include a portfolio.",
     ])
       expect(CONFIRMATION.test(t), t).toBe(false);
   });
@@ -594,6 +625,64 @@ describe("country and state short forms (#2032)", () => {
     expect(placeName("DC")).toBe("District of Columbia");
     expect(placeName("Paris")).toBeNull();
     expect(placeOf("ny")).toBeNull();
+  });
+});
+
+describe("a city with a country written in full (#2761)", () => {
+  it("picks the city however the option writes its region", () => {
+    expect(pickOne("Toronto, Canada", ["Toronto, ON", "Vancouver, BC"])).toBe(0);
+    expect(pickOne("Toronto, Canada", ["Vancouver, British Columbia", "Toronto, Ontario"])).toBe(1);
+    expect(pickOne("Berlin, Germany", ["Munich", "Berlin"])).toBe(1);
+    expect(pickOne("Sydney, Australia", ["Melbourne, VIC", "Sydney, NSW"])).toBe(1);
+    expect(pickOne("Auckland, NZ", ["Auckland", "Wellington"])).toBe(0);
+  });
+  it("still reads a comma that is not a place as no city", () => {
+    expect(cityOption("Toronto, maybe", ["Toronto, ON", "Vancouver, BC"])).toBe(-1);
+    expect(placeOf("nz")).toBeNull();
+  });
+  it("types the country as written", () => {
+    expect(placeName("india")).toBe("India");
+    expect(placeName("New Zealand")).toBe("New Zealand");
+  });
+});
+
+describe("a country under its official or older name (#2782)", () => {
+  it.each([
+    ["Syria", "Syrian Arab Republic"],
+    ["Laos", "Lao People's Democratic Republic"],
+    ["Lao PDR", "Laos"],
+    ["Macedonia", "North Macedonia"],
+    ["Swaziland", "Eswatini"],
+    ["Burma", "Myanmar"],
+    ["Ivory Coast", "Côte d’Ivoire"],
+    ["Cote d'Ivoire", "Côte d'Ivoire"],
+    ["Cape Verde", "Cabo Verde"],
+    ["East Timor", "Timor-Leste"],
+    ["Brasil", "Brazil"],
+  ])("picks %j for %j, and the reverse", (a, b) => {
+    expect(pickOne(a, ["Jordan", b, "Thailand"])).toBe(1);
+    expect(pickOne(b, ["Jordan", a, "Thailand"])).toBe(1);
+  });
+  it("reads them in a city's place too", () => {
+    expect(pickOne("Yangon, Burma", ["Yangon", "Mandalay"])).toBe(0);
+  });
+});
+
+describe("the UK under its ISO name (#2889)", () => {
+  const iso = ["United Arab Emirates", "United Kingdom of Great Britain and Northern Ireland", "United States of America", "United States Minor Outlying Islands"];
+  it.each(["UK", "U.K.", "GB", "Great Britain", "Britain", "United Kingdom"])("picks it for %j", (a) => {
+    expect(pickOne(a, iso)).toBe(1);
+  });
+  it("picks the short name for the long one", () => {
+    expect(pickOne("United Kingdom of Great Britain and Northern Ireland", ["US", "UK", "CA"])).toBe(1);
+    expect(pickOne("United Kingdom of Great Britain and Northern Ireland", ["United States", "United Kingdom"])).toBe(1);
+  });
+  it("types United Kingdom into a list that loads as you type", () => {
+    expect(placeName("United Kingdom of Great Britain and Northern Ireland")).toBe("United Kingdom");
+    expect(placeName("UK")).toBe("United Kingdom");
+  });
+  it("still picks the US on the same list", () => {
+    expect(pickOne("US", iso)).toBe(2);
   });
 });
 
@@ -932,6 +1021,24 @@ describe("pickOne: a named degree answer on options named by level (#2682)", () 
   });
 });
 
+describe("pickOne: two options at the answer's degree level pick the one of its kind (#2815)", () => {
+  it("matches arts to arts and science to science", () => {
+    expect(pickOne("Bachelor of Arts", ["BA", "BS", "MA"])).toBe(0);
+    expect(pickOne("BS", ["Bachelor of Science", "Bachelor of Arts", "Master's"])).toBe(0);
+    expect(pickOne("B.Sc.", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(1);
+    expect(pickOne("Master of Science", ["BA", "BS", "MA", "MS", "PhD"])).toBe(3);
+    expect(pickOne("MA", ["Bachelor of Arts", "Bachelor of Science", "Master of Arts", "Master of Science"])).toBe(2);
+    expect(pickOne("Bachelor of Science in Computer Science", ["BA", "BS", "MS"])).toBe(1);
+  });
+  it("still picks nothing for a plain level, a fine arts degree or a state list", () => {
+    expect(pickOne("Bachelor's degree", ["BA", "BS", "MA"])).toBe(-1);
+    expect(pickOne("Bachelor's degree", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(-1);
+    expect(pickOne("BFA", ["Bachelor of Arts", "Bachelor of Science", "Master's"])).toBe(-1);
+    expect(pickOne("Master of Arts", ["MA", "MS", "NY"])).toBe(-1);
+    expect(pickOne("Bachelor of Arts", ["BS/BA", "BS", "MS"])).toBe(-1);
+  });
+});
+
 describe("pickOne: a start-now answer in other words (#2632)", () => {
   it("picks the one option that says start now", () => {
     expect(pickOne("Immediately", ["ASAP", "Within 2 weeks", "Within a month"])).toBe(0);
@@ -976,6 +1083,19 @@ describe("pickOne: a work mode in other words (#2633)", () => {
   });
 });
 
+describe("pickOne: an old name in an option's brackets (#2818)", () => {
+  it("picks the option that names the answer as its former name", () => {
+    expect(pickOne("Twitter", ["LinkedIn", "X (formerly Twitter)", "Indeed"])).toBe(1);
+    expect(pickOne("Twitter", ["LinkedIn", "X (Formerly known as Twitter)"])).toBe(1);
+    expect(pickOne("Facebook", ["Meta (previously Facebook)", "Instagram"])).toBe(0);
+    expect(pickOne("Facebook", ["Meta (f.k.a. Facebook)", "Instagram"])).toBe(0);
+    expect(pickOne("Hired", ["LinkedIn", "Vettery (aka Hired)"])).toBe(1);
+  });
+  it("still picks nothing when two options name it", () => {
+    expect(pickOne("Twitter", ["X (formerly Twitter)", "Social media (Twitter, Facebook)"])).toBe(-1);
+  });
+});
+
 describe("pickOne: an answer listed in an option's parentheses (#2634)", () => {
   it("picks the one option that lists the answer", () => {
     expect(pickOne("LinkedIn", ["Job board (LinkedIn, Indeed, etc.)", "Referral", "Company website"])).toBe(0);
@@ -1013,6 +1133,39 @@ describe("pickOne: an answer on one side of a slash in an option (#2638)", () =>
   });
   it("leaves an exact option first", () => {
     expect(pickOne("Permanent Resident", ["Citizen / Permanent Resident", "Permanent Resident"])).toBe(1);
+  });
+});
+
+describe("pickOne: an answer on one side of a spaced dash or a colon in an option (#2780)", () => {
+  it("picks the one option that names the answer after a code or a category", () => {
+    expect(pickOne("California", ["CA - California", "NY - New York", "TX - Texas"])).toBe(0);
+    expect(pickOne("Indeed", ["Job Board - Indeed", "Job Board - LinkedIn", "Referral"])).toBe(0);
+    expect(pickOne("LinkedIn", ["Social Media: LinkedIn", "Social Media: Twitter"])).toBe(0);
+    expect(pickOne("Glassdoor", ["Online – Glassdoor", "Online – Indeed"])).toBe(0);
+    expect(sameOption("California", ["CA - California", "NY - New York"])).toBe("CA - California");
+  });
+  it("never splits a hyphen inside a word, and picks nothing when two options name it or the answer is short", () => {
+    expect(listedIn("Remote", ["Non-remote", "Hybrid"])).toBe(-1);
+    expect(listedIn("Time", ["Full-time", "Part-time"])).toBe(-1);
+    expect(listedIn("Texas", ["Austin - Texas", "Dallas - Texas"])).toBe(-1);
+    expect(listedIn("No", ["Yes - I agree", "No - I do not agree"])).toBe(-1);
+    expect(listedIn("Job Board", ["Job Board - Indeed", "Referral"])).toBe(0);
+  });
+  it("leaves an exact option first", () => {
+    expect(pickOne("Indeed", ["Job Board - Indeed", "Indeed"])).toBe(1);
+  });
+});
+
+describe("pickOne: an answer on one side of a short 'or' in an option (#2762)", () => {
+  it("picks the one option that names the answer beside 'or'", () => {
+    expect(pickOne("Fluent", ["Beginner", "Intermediate", "Advanced", "Native or fluent"])).toBe(3);
+    expect(pickOne("High school diploma", ["High school diploma or GED", "Some college"])).toBe(0);
+    expect(listedIn("Bilingual", ["Basic", "Native or bilingual"])).toBe(1);
+  });
+  it("leaves a sentence with 'or' alone, and a short or shared answer", () => {
+    expect(listedIn("Canada", ["I am authorized to work in the US or Canada", "I need a visa"])).toBe(-1);
+    expect(listedIn("Fluent", ["Native or fluent", "Fluent or advanced"])).toBe(-1);
+    expect(listedIn("No", ["Yes or no", "Maybe"])).toBe(-1);
   });
 });
 
@@ -1056,6 +1209,57 @@ describe("pickOne: a decline answer in other words (#2644)", () => {
   });
 });
 
+describe("pickOne: an unfinished degree never picks the finished one (#3037)", () => {
+  const levels = ["High School Diploma or GED", "Some college", "Associate's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate"];
+  it("leaves a degree not held yet for them", () => {
+    for (const a of ["Bachelor's degree (incomplete)", "Bachelor's degree, expected May 2027", "Bachelor's degree candidate", "Master's degree - not completed", "Master's (unfinished)", "Bachelor's degree (uncompleted)"])
+      expect(pickOne(a, levels), a).toBe(-1);
+  });
+  it("still picks an option that says the same", () => {
+    expect(pickOne("Some college, no degree", levels)).toBe(1);
+    expect(pickOne("Bachelor's degree (in progress)", [...levels, "Bachelor's degree (in progress)"])).toBe(6);
+    expect(pickOne("Bachelor's degree, expected 2027", ["Bachelor's Degree", "Bachelor's degree, expected 2027"])).toBe(1);
+    expect(pickOne("PhD candidate", ["Master's", "PhD", "PhD candidate"])).toBe(2);
+  });
+  it("leaves finished degrees as they were", () => {
+    expect(pickOne("Bachelor's degree", levels)).toBe(3);
+    expect(pickOne("Master of Fine Arts", levels)).toBe(4);
+    expect(pickOne("Bachelor's degree, completed 2015", levels)).toBe(3);
+  });
+});
+
+describe("pickOne: JD and MD on a professional degree option (#3039)", () => {
+  const levels = ["Bachelor's Degree", "Master's Degree", "Doctorate (PhD, EdD)", "Professional Degree (JD, MD)", "Other"];
+  it("picks the option that lists them", () => {
+    for (const a of ["JD", "MD", "J.D.", "M.D.", "Juris Doctor", "Doctor of Medicine", "jd"]) expect(pickOne(a, levels), a).toBe(3);
+    expect(pickOne("JD", ["Bachelor's", "Professional degree (e.g. J.D., M.D., DDS)"])).toBe(1);
+    expect(pickOne("MD", ["Bachelor's", "JD/MD", "PhD"])).toBe(1);
+  });
+  it("leaves other short answers alone", () => {
+    expect(listedIn("US", ["Other (US, CA)", "Europe"])).toBe(-1);
+    expect(listedIn("JD", ["Bachelor's", "Master's"])).toBe(-1);
+    expect(listedIn("MD", ["Professional (JD, MD)", "Maryland (MD)"])).toBe(-1);
+  });
+});
+
+describe("pickOne: a degree named by its years (#2776)", () => {
+  const workday = ["High School or equivalent", "2 Year Degree", "4 Year Degree", "Master's Degree", "Doctorate"];
+  it("reads a 4-year degree as a bachelor's and a 2-year degree as an associate's", () => {
+    expect(pickOne("Bachelor's degree", workday)).toBe(2);
+    expect(pickOne("BS", workday)).toBe(2);
+    expect(pickOne("Associate's degree", workday)).toBe(1);
+    expect(pickOne("Bachelor's degree", ["High school", "Some college", "4-year degree", "Graduate degree"])).toBe(2);
+    expect(pickOne("Bachelor's", ["Two-year college degree", "Four-year college degree", "Master's"])).toBe(1);
+    expect(degreeOf("4-yr university degree")).toBe("bachelor");
+    expect(degreeOf("Bachelor's or equivalent 4-year degree")).toBe("bachelor");
+  });
+  it("leaves years of experience alone", () => {
+    expect(degreeOf("4 years")).toBe(null);
+    expect(degreeOf("2 years of college")).toBe(null);
+    expect(degreeOption("Bachelor's degree", ["0-2 years", "2-4 years", "4 years or more"])).toBe(-1);
+  });
+});
+
 describe("pickOne: an associate or high school answer on options named by level (#2645)", () => {
   it("picks the one option at that level", () => {
     expect(pickOne("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe(1);
@@ -1072,6 +1276,49 @@ describe("pickOne: an associate or high school answer on options named by level 
     expect(degreeOf("Postsecondary diploma")).toBe(null);
     expect(degreeOption("Associate", ["Intern", "Associate Manager", "Director"])).toBe(-1);
     expect(degreeOption("High school", ["High school", "Some college"])).toBe(-1);
+  });
+  it("reads a level below one as no level (#2995)", () => {
+    const list = ["Less than high school", "High school or equivalent", "Some college", "Associate degree", "Bachelor's degree", "Master's degree", "Doctoral degree", "Professional degree (JD, MD)"];
+    expect(pickOne("High school diploma", list)).toBe(1);
+    expect(pickOne("GED", list)).toBe(1);
+    expect(pickOne("Bachelor's degree", list)).toBe(4);
+    expect(degreeOf("Less than high school")).toBe(null);
+    expect(degreeOf("Below high school")).toBe(null);
+    expect(degreeOf("Did not complete high school")).toBe(null);
+    expect(degreeOf("Bachelor's degree")).toBe("bachelor");
+  });
+  it("reads undergraduate, postgraduate and graduate degree options (#2996)", () => {
+    const uk = ["Secondary School", "Undergraduate", "Postgraduate", "PhD"];
+    expect(pickOne("Bachelor's degree", uk)).toBe(1);
+    expect(pickOne("Master's degree", uk)).toBe(2);
+    expect(pickOne("MBA", uk)).toBe(2);
+    expect(pickOne("PhD", uk)).toBe(3);
+    expect(pickOne("Master's degree", ["High School", "College Diploma", "University Degree", "Graduate Degree"])).toBe(3);
+    const above = ["Grade 12", "Undergraduate degree", "Master's or above"];
+    expect(pickOne("Bachelor's degree", above)).toBe(1);
+    expect(pickOne("Master's degree", above)).toBe(2);
+    expect(pickOne("Master's degree", ["Undergraduate", "Graduate", "Doctorate"])).toBe(1);
+    // A level named outright wins over one read from a stage.
+    expect(pickOne("Master's degree", ["Bachelor's Degree", "Master's Degree", "Postgraduate certificate"])).toBe(1);
+    // Only on the option side: a stage answer is no level.
+    expect(degreeOf("Graduate degree", true)).toBe(null);
+    expect(degreeOf("High school graduate")).toBe("highschool");
+    expect(pickOne("Some undergraduate", uk)).toBe(-1);
+  });
+  it("reads Yes or No on a statement beside its negation (#2997)", () => {
+    expect(pickOne("No", ["I will require sponsorship", "I will not require sponsorship"])).toBe(1);
+    expect(pickOne("Yes", ["I will require sponsorship", "I will not require sponsorship"])).toBe(0);
+    expect(pickOne("No", ["I do require sponsorship", "I do not require sponsorship"])).toBe(1);
+    expect(pickOne("No", ["Require sponsorship", "Do not require sponsorship"])).toBe(1);
+    expect(pickOne("No", ["I won’t require sponsorship", "I will require sponsorship"])).toBe(0);
+    expect(pickOne("Yes", ["I am authorized to work in the US", "I am not authorized to work in the US", "Prefer not to say"])).toBe(0);
+    expect(pickOne("No", ["I'm authorized to work in the US.", "I'm not authorized to work in the US."])).toBe(1);
+    // Only a statement and its own negation: different statements, or two pairs, pick nothing.
+    expect(negationOption("Yes", ["I am authorized", "I will not require sponsorship"])).toBe(-1);
+    expect(negationOption("No", ["I am authorized", "I am not authorized", "I require sponsorship", "I do not require sponsorship"])).toBe(-1);
+    expect(negationOption("Maybe", ["I will relocate", "I will not relocate"])).toBe(-1);
+    // An option that starts with the answer still wins (#2881).
+    expect(pickOne("No", ["I will require sponsorship", "I will not require sponsorship", "No preference"])).toBe(2);
   });
   it("lets a saved answer keep the option the filler picks", () => {
     expect(sameOption("Associate's degree", ["High School", "Associate Degree", "Bachelor's Degree"])).toBe("Associate Degree");
@@ -1095,6 +1342,102 @@ describe("pickOne: a Yes or No answer on consent options (#2646)", () => {
     expect(pickOne("Yes", ["I agree to receive texts about other jobs", "Not now"])).toBe(-1);
     expect(pickOne("No", ["I agree", "Somewhat agree"])).toBe(-1);
     expect(pickOne("Maybe", ["I agree", "I do not agree"])).toBe(-1);
+  });
+});
+
+describe("pickOne: a saved consent answer on Yes and No (#3032)", () => {
+  it("reads a consent word as Yes or No", () => {
+    for (const a of ["I agree", "I accept", "I consent", "Agreed", "Accepted", "I acknowledge"]) expect(pickOne(a, ["Yes", "No"]), a).toBe(0);
+    for (const a of ["I do not agree", "I don't consent", "I decline", "Declined"]) expect(pickOne(a, ["Yes", "No"]), a).toBe(1);
+    expect(pickOne("I agree", ["Accept", "Decline"])).toBe(0);
+    expect(pickOne("I agree", ["Y", "N"])).toBe(0);
+  });
+  it("reads 'Yes, I agree' as the agree option", () => {
+    expect(pickOne("Yes, I agree", ["I agree", "I disagree"])).toBe(0);
+    expect(pickOne("Yes - I accept", ["Yes", "No"])).toBe(0);
+    expect(pickOne("No, I do not consent", ["I consent.", "I do not consent."])).toBe(1);
+  });
+  it("leaves an answer that says both, and an option that starts with it", () => {
+    expect(pickOne("No, I agree", ["I agree", "I do not agree"])).toBe(-1);
+    expect(pickOne("I agree", ["I agree to the terms", "I do not agree"])).toBe(0);
+    expect(pickOne("I agree", ["Strongly agree", "Agree", "Disagree"])).toBe(1);
+    expect(pickOne("I understand the risks", ["Yes", "No"])).toBe(-1);
+  });
+});
+
+describe("pickOne: a short yes or no in other words on Yes and No (#3083)", () => {
+  const yes = ["I do", "I will", "I am", "I have", "I can", "Absolutely", "Of course", "Definitely", "Certainly", "Yep", "Yeah", "Correct", "I do.", "Yes, I do", "Absolutely!"];
+  const no = ["I don't", "I do not", "I won't", "I will not", "I am not", "I'm not", "I have not", "I cannot", "I can't", "Definitely not", "Absolutely not", "Of course not", "Not at all", "Nope", "No, I don't"];
+  it.each(yes)("reads %s as Yes", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(0);
+    expect(pickOne(a, ["Y", "N"])).toBe(0);
+  });
+  it.each(no)("reads %s as No", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(1);
+    expect(pickOne(a, ["True", "False"])).toBe(1);
+  });
+  it("leaves an answer that says both, and an option that starts with it", () => {
+    expect(consentSaid("Yes, I don't")).toBeNull();
+    expect(consentSaid("No, I do")).toBeNull();
+    expect(pickOne("I don't", ["I do", "I don't"])).toBe(1);
+    expect(pickOne("I do", ["Yes, I do", "No"])).toBe(0);
+    expect(pickOne("I am not", ["I am authorized", "I am not authorized"])).toBe(1);
+  });
+});
+
+describe("pickOne: 'Not at this time', 'Never' and 'Sure' on Yes and No (#3087)", () => {
+  const yes = ["Sure", "Sure!", "Affirmative", "Yes, sure"];
+  const no = ["Not at this time", "Not at this time.", "Not right now", "Not currently", "Not presently", "Not at the moment", "Not now", "Not yet", "Never", "Not now or in the future", "Not now, or in the future", "Not now nor in the future", "Not currently or in the future", "No, never", "No, not currently"];
+  it.each(yes)("reads %s as Yes", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(0);
+    expect(pickOne(a, ["Y", "N"])).toBe(0);
+  });
+  it.each(no)("reads %s as No", (a) => {
+    expect(pickOne(a, ["Yes", "No"])).toBe(1);
+    expect(pickOne(a, ["True", "False"])).toBe(1);
+  });
+  it("keeps an option that says it, and an answer that says both", () => {
+    expect(pickOne("Not at this time", ["Yes", "Not at this time", "No"])).toBe(1);
+    expect(pickOne("Not yet", ["Not yet, but within a year", "No"])).toBe(0);
+    expect(consentSaid("Yes, never")).toBeNull();
+    expect(consentSaid("Not sure")).toBeNull();
+    expect(consentSaid("Not in the future")).toBeNull();
+  });
+});
+
+describe("pickOne: a written-out location on a State or Country list (#3088)", () => {
+  const states = ["Alabama", "New York", "Texas", "Washington", "District of Columbia"];
+  const codes = ["AL", "NY", "TX", "WA", "DC"];
+  const countries = ["United States", "Canada", "United Kingdom", "Germany", "Mexico"];
+  it.each([
+    ["Austin, TX", "Texas"],
+    ["Austin, Texas", "Texas"],
+    ["Austin, Texas, USA", "Texas"],
+    ["Brooklyn, New York", "New York"],
+    ["Seattle, WA 98101", "Washington"],
+    ["Seattle, WA 98101-1234", "Washington"],
+    ["Washington, DC", "District of Columbia"],
+  ])("reads %s as %s on a State list", (a, want) => {
+    expect(states[pickOne(a, states)]).toBe(want);
+    expect(codes[pickOne(a, codes)]).toBe(codes[states.indexOf(want)]);
+  });
+  it.each([
+    ["Toronto, ON, Canada", "Canada"],
+    ["Toronto, ON M5V 2T6, Canada", "Canada"],
+    ["Ontario, Canada", "Canada"],
+    ["London, UK", "United Kingdom"],
+    ["Berlin, Germany", "Germany"],
+    ["Austin, Texas, USA", "United States"],
+    ["Austin, TX, United States", "United States"],
+  ])("reads %s as %s on a Country list", (a, want) => {
+    expect(countries[pickOne(a, countries)]).toBe(want);
+  });
+  it("leaves a city list to the city rule, and picks nothing without a place", () => {
+    expect(pickOne("Austin, TX", ["Austin", "Dallas", "Remote"])).toBe(0);
+    expect(pickOne("New York, NY", ["New York City", "San Francisco"])).toBe(0);
+    expect(partOption("Austin", states)).toBe(-1);
+    expect(partOption("Austin, TX", countries)).toBe(-1);
+    expect(partOption("Yes, of course", states)).toBe(-1);
   });
 });
 
@@ -1313,6 +1656,20 @@ describe("pickOne: a city written another way (#2733)", () => {
   });
 });
 
+describe("pickOne: 'LA' is Los Angeles on an option (#2760)", () => {
+  it("picks LA for a Los Angeles answer", () => {
+    expect(pickOne("Los Angeles", ["SF", "LA", "NYC"])).toBe(1);
+    expect(pickOne("Los Angeles, CA", ["LA", "NYC"])).toBe(0);
+    expect(pickOne("Los Angeles", ["Greater LA Area", "SF Bay Area"])).toBe(0);
+    expect(pickOne("Los Angeles", ["LA Metro", "Remote"])).toBe(0);
+  });
+  it("leaves LA as Louisiana on a state list, and an answer of LA no city", () => {
+    expect(cityOption("Los Angeles, CA", ["NY", "LA", "TX"])).toBe(-1);
+    expect(cityOption("LA", ["Los Angeles", "Louisiana"])).toBe(-1);
+    expect(pickOne("Louisiana", ["LA", "TX"])).toBe(0);
+  });
+});
+
 describe("pickOne and pickOptions: accents don't count (#2737)", () => {
   it("picks the accented option for a plain answer, and the reverse", () => {
     expect(pickOne("Sao Paulo", ["Rio de Janeiro, Brazil", "São Paulo, Brazil"])).toBe(1);
@@ -1383,6 +1740,63 @@ describe("pickOne: intern, temp and perm short or long (#2745)", () => {
   });
 });
 
+describe("pickOne: a green card and permanent residence in any of their words (#2843)", () => {
+  it("picks the option written the other way", () => {
+    expect(pickOne("Green card holder", ["U.S. Citizen", "U.S. Permanent Resident", "H-1B"])).toBe(1);
+    expect(pickOne("Permanent resident", ["US Citizen", "Green Card", "Other"])).toBe(1);
+    expect(pickOne("I am a green card holder", ["Citizen", "Lawful Permanent Resident", "Visa holder"])).toBe(1);
+    expect(pickOne("LPR", ["U.S. citizen", "Green card holder"])).toBe(1);
+    expect(pickOne("Green card", ["Permanent Resident (LPR)", "Temporary visa"])).toBe(0);
+    expect(sameOption("Green card holder", ["U.S. Citizen", "U.S. Permanent Resident"])).toBe("U.S. Permanent Resident");
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("Green card holder", ["U.S. Citizen or Permanent Resident", "Other"])).toBe(-1);
+    expect(sameMeaning("Permanent", ["Permanent resident", "Temp"])).toBe(-1);
+    expect(sameMeaning("Green card", ["Not a permanent resident", "US citizen"])).toBe(-1);
+    expect(sameMeaning("US citizen", ["Green card holder", "H-1B"])).toBe(-1);
+    expect(sameMeaning("Green card", ["Permanent resident", "Green card holder"])).toBe(-1);
+  });
+});
+
+describe("pickOne: a month written long or short (#2845)", () => {
+  const short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const long = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  it("picks the option written the other way", () => {
+    expect(pickOne("January", short)).toBe(0);
+    expect(pickOne("Sept", long)).toBe(8);
+    expect(pickOne("Sept.", short)).toBe(8);
+    expect(pickOne("dec", ["Select month", ...long])).toBe(12);
+    expect(pickOne("March", ["Month", ...short])).toBe(3);
+    expect(sameOption("October", short)).toBe("Oct");
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("March 2024", short)).toBe(-1);
+    expect(sameMeaning("Jan", ["Jan", "January"])).toBe(-1);
+    expect(sameMeaning("Marketing", short)).toBe(-1);
+    expect(pickOne("May", long)).toBe(4);
+  });
+});
+
+describe("pickOne: a shift by its order, as a word or a number (#3075)", () => {
+  const shifts = ["1st shift", "2nd shift", "3rd shift"];
+  it("picks the option written the other way", () => {
+    expect(pickOne("Second shift", shifts)).toBe(1);
+    expect(pickOne("Third shift", shifts)).toBe(2);
+    expect(pickOne("First", shifts)).toBe(0);
+    expect(pickOne("2nd", ["First Shift", "Second Shift", "Third Shift"])).toBe(1);
+    expect(pickOne("Second shift", ["Shift 1", "Shift 2", "Shift 3"])).toBe(1);
+    expect(pickOne("third shift", ["1st Shift (7am - 3pm)", "2nd Shift (3pm - 11pm)", "3rd Shift (11pm - 7am)"])).toBe(2);
+    expect(pickRadio("Second shift", shifts)).toEqual(["2nd shift"]);
+  });
+  it("leaves other answers alone", () => {
+    expect(sameMeaning("Second shift", ["Day", "Night"])).toBe(-1);
+    expect(sameMeaning("Second shift", ["2nd shift", "Second shift (3pm - 11pm)"])).toBe(-1);
+    expect(sameMeaning("Swing shift", shifts)).toBe(-1);
+    expect(sameMeaning("Second", ["2nd choice", "3rd choice"])).toBe(-1);
+    expect(pickOne("Any", [...shifts, "Any"])).toBe(3);
+  });
+});
+
 describe("pickOne: a title word short or long (#2744)", () => {
   it("picks the option written the other way", () => {
     expect(pickOne("VP", ["Manager", "Director", "Vice President", "C-level"])).toBe(2);
@@ -1397,4 +1811,55 @@ describe("pickOne: a title word short or long (#2744)", () => {
     expect(pickOne("Vice President", ["SVP", "EVP"])).toBe(-1);
     expect(pickOne("Senior", ["Senior Vice President", "Junior"])).not.toBe(1);
   });
+});
+
+describe("pickOne: a bare number does not start a decimal or thousands option (#2879)", () => {
+  it("picks the band the number is in", () => {
+    expect(pickOne("2", ["Less than 1 year", "1-2 years", "2.5+ years"])).toBe(1);
+    expect(pickOne("$50", ["$40 - $60 per hour", "$50,000 - $75,000"])).toBe(0);
+  });
+  it("still starts an option that goes on with a word or a space", () => {
+    expect(pickOne("2", ["1", "2 years", "3+ years"])).toBe(1);
+    expect(pickOne("5", ["Less than 5", "5+", "10+"])).toBe(1);
+  });
+});
+
+describe("pickOne: a Yes or No option beats a bare Accept or Decline (#2881)", () => {
+  it("picks the option that starts with the answer", () => {
+    expect(pickOne("No", ["Yes, I will require sponsorship", "No, I will not require sponsorship", "Decline"])).toBe(1);
+    expect(pickOne("Yes", ["Yes, I am willing to relocate", "No", "Accept"])).toBe(0);
+  });
+  it("still reads Decline, Accept, Y and N when no option starts with the answer", () => {
+    expect(pickOne("No", ["Accept", "Decline"])).toBe(1);
+    expect(pickOne("Yes", ["I agree", "I disagree"])).toBe(0);
+    expect(pickOne("No", ["Y", "N"])).toBe(1);
+    expect(pickOne("No", ["None of the above", "N"])).toBe(1);
+  });
+});
+
+describe("a doctorate in words picks its level (#2987)", () => {
+  const list = ["High School", "Bachelor's Degree", "Master's Degree", "Doctorate"];
+  it.each(["Doctor of Philosophy", "Doctor of Philosophy in HCI", "Doctor of Education", "Doctor of Psychology", "Doctor of Business Administration", "Doctor of Nursing Practice"])("%s is Doctorate", (a) => {
+    expect(degreeOption(a, list)).toBe(3);
+  });
+  it("PhD picks a Doctor of Philosophy option", () => {
+    expect(degreeOption("PhD", ["Bachelor's Degree", "Master's Degree", "Doctor of Philosophy"])).toBe(2);
+    expect(degreeOf("Doctor of Philosophy (PhD)")).toBe("doctorate");
+  });
+  it.each(["Doctor of Medicine", "Juris Doctor", "Doctor of Philosophy candidate"])("%s picks nothing", (a) => {
+    expect(degreeOption(a, list)).toBe(-1);
+  });
+});
+
+describe("pickOne: no travel in other words (#3082)", () => {
+  const none = ["None", "Up to 25%", "Up to 50%", "Over 50%"];
+  const zero = ["0%", "1-25%", "26-50%", "51-75%", "76-100%"];
+  it.each(["0%", "0 %", "No travel", "Not willing to travel", "Zero", "None", "I cannot travel"])("picks None for %s", (a) => expect(none[pickOne(a, none)]).toBe("None"));
+  it.each(["None", "No travel", "Not willing to travel", "0 percent", "Zero", "No travel required"])("picks 0%% for %s", (a) => expect(zero[pickOne(a, zero)]).toBe("0%"));
+  it("picks 'None (0%)' for 0%", () => expect(pickOne("0%", ["None (0%)", "Up to 25%"])).toBe(0));
+  it("keeps a travel share on its range", () => {
+    expect(none[pickOne("25%", none)]).toBe("Up to 25%");
+    expect(zero[pickOne("20%", zero)]).toBe("1-25%");
+  });
+  it("leaves two zero options alone", () => expect(pickOne("No travel", ["None", "0%", "Up to 25%"])).toBe(-1));
 });

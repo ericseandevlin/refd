@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationReport } from "@/lib/db/schema";
-import { KEYWORD_PLAN_SYSTEM, acronymNumber, namesKeyword, otherNumber, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
+import { KEYWORD_PLAN_SYSTEM, acronymNumber, certifiedForms,namesKeyword, otherNumber, partsSupport, testForms, approvedBlock, approvedFor, finalTerms, KEYWORD_CAP, keywordPicks, keywordPlanPrompt, keywordRows, planFrom, postingSnippet, supportFor, trimRows, unapprovedIn, type KeywordRow } from "./evidence";
 import { upsertNote } from "./skills";
 
 const posting = `Role: Design Engineer
@@ -24,10 +24,20 @@ describe("keyword evidence (#121)", () => {
     expect(plan).toEqual([{ term: "React" }, { term: "TypeScript", cite: "TypeScript, Figma" }]);
   });
 
+  it("skips a cut-off summary glued to the next sentence when the posting has a clean one (#2939)", () => {
+    const page = "TITLE: Nurse Manager | Board\nTEXT:\nThe nurse manager is key to the success of this position.vide support for clinical nursing and customer service on the unit.\nAbout the role\nProvide support for clinical nursing and customer service on the unit.";
+    expect(postingSnippet(page, "customer service")).toBe("Provide support for clinical nursing and customer service on the unit.");
+    // Only glued matches: the first one is still shown.
+    expect(postingSnippet("Lead the success of this position.vide customer service.", "customer service")).toBe("Lead the success of this position.vide customer service.");
+    // A web address or a file name is not a glued sentence.
+    expect(postingSnippet("Apply at acme.com for customer service roles.\nGreat customer service matters.", "customer service")).toBe("Apply at acme.com for customer service roles.");
+    expect(postingSnippet("Build customer service tools in vue.js daily.\nOwn customer service.", "customer service")).toBe("Build customer service tools in vue.js daily.");
+  });
+
   it("shows the posting sentence each keyword came from, never the facts header", () => {
     expect(postingSnippet(posting, "React")).toBe("You will build design systems with React and TypeScript.");
     expect(postingSnippet(posting, "accessibility audits")).toBe("Partner with product on accessibility audits.");
-    // The page title Lookout puts on top is not the posting asking for it (#1662).
+    // The page title Refd puts on top is not the posting asking for it (#1662).
     const titled = "TITLE: Mid-Market Sales Manager at Path Robotics (Remote) | Dreamwork\nTEXT:\nYou bring experience with robotics or automation solutions.";
     expect(postingSnippet(titled, "robotics")).toBe("You bring experience with robotics or automation solutions.");
     // A posting stored as JSON-escaped HTML quotes as clean text (#1481).
@@ -284,6 +294,21 @@ describe("a keyword with a second name in brackets (#1662)", () => {
   });
 });
 
+describe("a certification keyword and the certified person (#3064)", () => {
+  it("backs either form with the other", () => {
+    expect(namesKeyword("CPR certified since 2019", "CPR certification")).toBe(true);
+    expect(namesKeyword("CPR certification, 2024", "CPR certified")).toBe(true);
+    expect(namesKeyword("PMP certified project manager", "PMP Certification")).toBe(true);
+    expect(namesKeyword("Forklift certification (reach, sit-down)", "forklift certified")).toBe(true);
+    expect(namesKeyword("Forklift certified trainer", "forklift certifications")).toBe(true);
+  });
+  it("needs the same words before it", () => {
+    expect(namesKeyword("CPR certified since 2019", "forklift certification")).toBe(false);
+    expect(namesKeyword("Board certified", "certification")).toBe(false);
+    expect(certifiedForms("Certified")).toEqual([]);
+  });
+});
+
 describe("a testing keyword and the tests themselves (#2528)", () => {
   it("is backed by a line that names the tests", () => {
     expect(namesKeyword("Ran usability tests with 40 users", "usability testing")).toBe(true);
@@ -336,11 +361,18 @@ describe("one or many of the same thing backs a keyword (#1662)", () => {
     expect(supportFor("construction cost estimates", undefined, "Resume without it", [], [fact])).toEqual({ line: fact, from: "notes" });
   });
 
+  it("backs a plain one-word keyword in the other number (ERI-3356)", () => {
+    expect(namesKeyword("Set the orientation curriculum for 40 new nurses", "curriculums")).toBe(true);
+    expect(namesKeyword("Wrote the monthly forecasts", "forecast")).toBe(true);
+    expect(namesKeyword("Set the orientation schedule", "curriculums")).toBe(false);
+  });
+
   it("does not turn one word into another", () => {
     // Short words, names with capitals inside, and words that only look plural stay exact.
     for (const t of ["C#", "iOS", "AWS", "SaaS", "cloud DevOps", "data analysis", "small business", "Kubernetes status", "customer focus"]) expect(otherNumber(t)).toBeNull();
-    // A one-word keyword is often a tool's name: it stays exact.
-    for (const t of ["Spring", "React", "Kubernetes", "estimates"]) expect(otherNumber(t)).toBeNull();
+    // A one-word name is often a tool's: it stays exact. So do lowercase words whose other number is another word.
+    for (const t of ["Spring", "React", "Kubernetes", "Estimates", "sales", "excel", "teams", "react"]) expect(otherNumber(t)).toBeNull();
+    expect(namesKeyword("Set up point of sale terminals", "sales")).toBe(false);
     expect(namesKeyword("Opened the office in Colorado Springs", "Spring")).toBe(false);
     expect(otherNumber("cost estimates")).toBe("cost estimate");
     expect(otherNumber("cost estimate")).toBe("cost estimates");
@@ -403,6 +435,12 @@ describe("an acronym in the other number backs a keyword (#2535)", () => {
     expect(namesKeyword("Set team KPIs each quarter", "KPI")).toBe(true);
     expect(namesKeyword("Owned the SDK for iOS and Android", "SDKs")).toBe(true);
   });
+  it("backs a spelled-out name in either number (#3062)", () => {
+    expect(namesKeyword("Tracked key performance indicators weekly", "KPI")).toBe(true);
+    expect(namesKeyword("Set one key performance indicator per team", "KPIs")).toBe(true);
+    expect(namesKeyword("Wrote a standard operating procedure for receiving", "SOPs")).toBe(true);
+    expect(namesKeyword("Negotiated service level agreements with carriers", "SLA")).toBe(true);
+  });
   it("leaves short codes, names and acronyms ending in S alone", () => {
     for (const t of ["IT", "AWS", "SaaS", "iOS", "QA", "Kubernetes", "design systems"]) expect(acronymNumber(t)).toBeNull();
     expect(namesKeyword("Grew its team to 12", "IT")).toBe(false);
@@ -449,5 +487,20 @@ describe("a British spelling backs the American keyword and the reverse (#2609)"
     ["Analyses of churn by cohort", "analysis"],
   ])("%j does not back %j", (line, term) => {
     expect(namesKeyword(line, term)).toBe(false);
+  });
+});
+
+describe("a keyword the posting spells out in brackets (2026-12-21 walkthrough)", () => {
+  const posting = "Advanced proficiency in Figma and the Adobe Creative Suite (Photoshop, Illustrator, InDesign).";
+  it("is backed when the resume backs every part", () => {
+    const resume = "## Skills\nBrand identity, Figma, Adobe Illustrator, InDesign, Photoshop";
+    expect(partsSupport("Adobe Creative Suite", posting, resume, [])?.line).toContain("Photoshop");
+  });
+  it("is not backed by some of the parts", () => {
+    const resume = "## Skills\nFigma, Photoshop";
+    expect(partsSupport("Adobe Creative Suite", posting, resume, [])).toBeNull();
+  });
+  it("needs the brackets in the posting", () => {
+    expect(partsSupport("Adobe Creative Suite", "Use the Adobe Creative Suite daily.", "## Skills\nPhotoshop, Illustrator, InDesign", [])).toBeNull();
   });
 });

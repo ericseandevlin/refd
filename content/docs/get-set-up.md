@@ -3,10 +3,10 @@ title: Get set up
 section: start
 order: 2
 description: Answer five questions and add your resume. Then {brand} can search.
-updated: 2026-12-15
+updated: 2026-12-29
 ---
 
-A search needs two things: all five profile questions answered, and a resume {brand} has finished reading. Until both are done, **Search now** stays off and tells you what's missing.
+A search needs two things: all five profile questions answered, and a resume {brand} has finished reading. Until both are done, **Find new jobs** stays off and tells you what's missing.
 
 ## 1. Sign in
 
@@ -18,7 +18,7 @@ The first time you sign in, {brand} asks your name, asks you to agree to the Ter
 
 ## 3. Answer the five questions
 
-Open **Search profile**, then **Questions**. Every search reads these.
+Open **Search profile**, then **Questions**. On a phone, that's **Profile**, then **Your answers**. Every search reads these, and all five need an answer.
 
 1. **What's the next role, and what would make it a real step up?** Title, scope, team size, the kind of company.
 2. **What comp would you walk away from, and what would make you jump?** Base salary. Roles that top out below your floor are left off your board.
@@ -30,7 +30,7 @@ Each question has quick picks you can tap instead of typing.
 
 ## 4. Add your resume
 
-Open **Search profile**, then **Resume and materials**, and press **Upload resume**. PDF or DOCX. {brand} reads it into your profile. Uploaded files are stored encrypted.
+Open **Search profile**, then **Resume and materials** (on a phone, **Materials**), and press **Upload resume**. PDF or DOCX. {brand} reads it into your profile. Uploaded files are stored encrypted.
 
 You can also add:
 
@@ -39,7 +39,7 @@ You can also add:
 
 ## 5. Your first search
 
-Press **Search now** on **Finds**. A panel shows each step while it runs. You can leave the page; it keeps going. When it's done, a short report says what was added. After that, searches run on your schedule.
+Your first search starts by itself within about 10 minutes of finishing setup. Press **Find new jobs** on **Finds** to start it now. A panel shows each step while it runs. You can leave the page; it keeps going. When it's done, a short report says what was added. After that, searches run on your schedule.
 
 ## Good to know
 

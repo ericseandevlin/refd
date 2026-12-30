@@ -1,6 +1,6 @@
-# Lookout roadmap
+# Refd roadmap
 
-Lookout is a personal search agent. You tell it what you want, it searches the web on a schedule, scores what it finds against your profile, and puts the matches on a board you triage. Jobs are the first opportunity type. The goal is one engine for any kind of find. Its edge is context: the more it knows about you, the better it judges fit, and it takes the grind out of looking.
+Refd is a personal search agent. You tell it what you want, it searches the web on a schedule, scores what it finds against your profile, and puts the matches on a board you triage. Jobs are the first opportunity type. The goal is one engine for any kind of find. Its edge is context: the more it knows about you, the better it judges fit, and it takes the grind out of looking.
 
 The strategy behind it (problem, users, the bet, non-goals, how we'll know) and a Now / Next / Later view are in [STRATEGY.md](STRATEGY.md).
 
@@ -8,12 +8,12 @@ Work items live as GitHub issues, labeled by area (`feature`, `security`, `harde
 
 ## Goals
 
-Lookout is a side project, and part of the point is that it's fun to build. The goals are sized for that. Measured in Admin > Metrics (#36).
+Refd is a side project, and part of the point is that it's fun to build. The goals are sized for that. Measured in Admin > Metrics (#36).
 
 **Beta, through January 10, 2027 (90 days)**
 - 5 people active every week (Eric, the first two testers, plus two more), counting email clicks as active
 - At least 1 find acted on per active person per week (opened the posting, pinned, applied, or clicked from email)
-- At least 1 interview that came from a Lookout find
+- At least 1 interview that came from a Refd find
 - Week-4 retention of 60% or better
 - Cost under $1 per active person per month
 - Zero data incidents
@@ -33,7 +33,7 @@ Lookout is a side project, and part of the point is that it's fun to build. The 
 - [x] Open-model discovery pipeline (OpenRouter/DeepSeek), self-hosted SearXNG, SSRF-safe page reader
 - [x] Live search progress, after-search report with linked tips
 - [x] Resume scan, LinkedIn PDF, links read and used
-- [x] Saved search profile, visible as "What Lookout sees"
+- [x] Saved search profile, visible as "What Refd sees"
 - [x] "Not a fit" reasons fed back into searches
 - [x] Email via Resend (SPF, DKIM, DMARC on ericdevlin.co)
 - [x] Nightly backups, encrypted off-server copy, tested restore
@@ -48,7 +48,7 @@ Lookout is a side project, and part of the point is that it's fun to build. The 
 - [x] Staging at staging.lookout.ericdevlin.co
 - [x] Ticket worker: Paperclip assigns tasks to agents on the VPS, which branch, open PRs and deploy to staging (replaced the Leantime Super Bot plan, #33, #4)
 - [ ] Review extension for Firefox: approve features on staging without reading code (#32)
-- [ ] Auto-apply (beta, off by default, per-user switch): port the Notion pipeline flow (prep packet, review, green light, submit) into Lookout
+- [ ] Auto-apply (beta, off by default, per-user switch): port the Notion pipeline flow (prep packet, review, green light, submit) into Refd
 - [ ] Networking: the sweep also finds events, meetups and talks near the user that match their field and interests, on a separate "Events" list
 
 ## Then: more kinds of finds

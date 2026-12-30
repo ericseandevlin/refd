@@ -154,7 +154,7 @@ export function ApplyPage() {
           const list = apps.filter((a) => g.statuses.includes(a.status));
           if (!list.length) return null;
           return (
-            <section key={g.title} aria-labelledby={`grp-${g.title}`} data-off={on ? undefined : ""} className="aa-queue" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <section key={g.title} aria-labelledby={`grp-${g.title}`} data-off={on || list.some((a) => a.queuedBy === "user") ? undefined : ""} className="aa-queue" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <h2 id={`grp-${g.title}`} style={{ margin: "6px 0 0", fontSize: font.lg, fontWeight: 700 }}>
                 {g.title} <span style={{ color: color.t2, fontWeight: 600 }}>{list.length}</span>
               </h2>

@@ -548,7 +548,7 @@ describe("cover letter strategies written once (#1484)", () => {
     const letter = await letterOf(app.id);
     expect(letter.versions).toHaveLength(1);
     const set = drafted.report.letters![letter.id];
-    // "Lead" in the title: Lookout suggests leading with proof.
+    // "Lead" in the title: Refd suggests leading with proof.
     expect(set.current).toBe("proof");
     expect(set.writing).toBeUndefined();
     expect(set.drafts.proof?.content).toBe("I have built design systems for 40 teams.");
@@ -735,6 +735,78 @@ describe("cover letter strategies written once (#1484)", () => {
     expect((await letterOf(app.id)).versions.at(-1)?.content).toBe("Dear team, lead with proof. (second)");
     // The fill's two letters and the redraft's three, all paid for.
     expect(letterCalls()).toBe(5);
+  });
+});
+
+describe("cover letters when the model fails (#2968)", () => {
+  const byStrategy = (c: { user: string }) => {
+    const s = /Cover letter strategy: (lead with proof|match the asks|why this team)/.exec(c.user)?.[1] ?? "none";
+    return { items: [{ index: 0, content: `Dear team, ${s}.`, sources: ["resume"], question: "", note: "" }] };
+  };
+  const letterOf = async (id: string) => (await itemsOf(id)).find((i) => i.kind === "cover_letter")!;
+  const letterCalls = () => completeJSON.mock.calls.filter((c) => c[0].name === "apply-letter").length;
+
+  it("keeps the letter and its stored strategies, counts the spend and throws when every strategy fails on a redraft", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    const before = await getApp(app.id);
+    replies["apply-letter"] = () => {
+      throw new Error("model down");
+    };
+    completeJSON.mockClear();
+
+    await expect(redraftLetter(app.id, undefined, letter.id)).rejects.toThrow("model down");
+
+    const a = await getApp(app.id);
+    expect(letterCalls()).toBe(3);
+    expect(a.report.usd).toBeCloseTo((before.report.usd ?? 0) + 0.01 * completeJSON.mock.calls.length);
+    expect(a.report.letters).toEqual(before.report.letters);
+    expect(a.status).toBe(before.status);
+    expect((await letterOf(app.id)).versions).toHaveLength(1);
+  });
+
+  it("keeps the strategies that came back when one fails in the background, and logs the failure", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    const r = (await getApp(app.id)).report;
+    // A draft from before #1484: only the letter on screen, nothing stored.
+    await db.update(schema.applications).set({ report: { ...r, letters: undefined } }).where(eq(schema.applications.id, app.id));
+    replies["apply-letter"] = (c) => {
+      if (c.user.includes("why this team")) throw new Error("model down");
+      return byStrategy(c);
+    };
+    const logged = vi.mocked(console.error);
+    logged.mockClear();
+
+    await fillLetters(app.id);
+    await lettersWritten();
+
+    const set = (await getApp(app.id)).report.letters![letter.id];
+    expect(Object.keys(set.drafts).sort()).toEqual(["match", "proof"]);
+    expect(set.drafts.why).toBeUndefined();
+    // Still marked as writing, so the next poll waits instead of trying again at once.
+    expect(set.writing).toBeTruthy();
+    expect(logged).toHaveBeenCalledWith("[apply] letter strategy", "why", expect.objectContaining({ message: "model down" }));
+  });
+
+  it("redrafts a Greenhouse letter without the full description when the job API fails", async () => {
+    replies["apply-letter"] = byStrategy;
+    const { app } = await seedApp();
+    await processApplication(app.id);
+    const letter = await letterOf(app.id);
+    pages.delete(GH_API);
+    completeJSON.mockClear();
+
+    await redraftLetter(app.id, undefined, letter.id);
+
+    expect(letterCalls()).toBe(3);
+    const after = await letterOf(app.id);
+    expect(after.versions).toHaveLength(2);
+    expect(after.versions[1].content).toBe("Dear team, lead with proof.");
   });
 });
 
@@ -1011,7 +1083,7 @@ describe("planted words, salary asks and saved answers in drafts (#569)", () => 
     const item = await salaryApp({ compMin: 180000, compMax: 220000 }, { floor: "170000", target: "200000" });
     expect(item.versions[0].content).toBe("$200,000");
     expect(item.versions[0].sources).toEqual(["posting range", "your profile: comp floor and target"]);
-    expect(item.versions[0].note).toContain("How Lookout picked $200,000 (their range: $180,000 – $220,000)");
+    expect(item.versions[0].note).toContain("How Refd picked $200,000 (their range: $180,000 – $220,000)");
     expect(item.question).toBeNull();
   });
 

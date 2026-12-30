@@ -46,6 +46,18 @@ describe("parseDraft", () => {
     expect(splitRole("Designer, Coach")).toEqual({ text: "Designer, Coach" });
   });
 
+  it("takes the mark before the dates off the role line (#2921)", () => {
+    expect(splitRole("Designer, Acme, New York, NY · Mar 2018 – Dec 2019")).toEqual({ text: "Designer, Acme, New York, NY", right: "Mar 2018 – Dec 2019" });
+    expect(splitRole("Designer • Beta Co • 2016 – 2018")).toEqual({ text: "Designer • Beta Co", right: "2016 – 2018" });
+    expect(splitRole("Designer / Gamma / 2014 - 2016")).toEqual({ text: "Designer / Gamma", right: "2014 - 2016" });
+    expect(splitRole("Designer – Delta – 2012 – 2014")).toEqual({ text: "Designer – Delta", right: "2012 – 2014" });
+    expect(splitRole("Designer - Delta - 2012 - 2014")).toEqual({ text: "Designer - Delta", right: "2012 - 2014" });
+    // A line that ends in a letter or a bracket keeps it.
+    expect(splitRole("Designer (Contract) 2012 – 2014")).toEqual({ text: "Designer (Contract)", right: "2012 – 2014" });
+    expect(splitRole("Designer, Acme 2012 – 2014")).toEqual({ text: "Designer, Acme", right: "2012 – 2014" });
+    expect(parseDraft("## Experience\n### Designer, Acme · Mar 2018 – Dec 2019\n- Did things").find((b) => b.t === "role")).toMatchObject({ text: "Designer, Acme", right: "Mar 2018 – Dec 2019" });
+  });
+
   it("splits short years and other open ends off role lines (#1997)", () => {
     for (const right of ["Jan '19 – Mar '21", "Mar’19 – Present", "2019 – Today", "2019 – Ongoing", "March 2019 – to date", "2019 – Till date", "2019 to date", "2019 till date", "2019 - until now"])
       expect(splitRole(`Designer, Acme | ${right}`)).toEqual({ text: "Designer, Acme", right });
@@ -141,6 +153,17 @@ describe("grouped roles", () => {
       ["subrole", "01/2018 – 11/2018"],
     ]);
   });
+
+  it("shows one title's dates once when they match its employer's (2026-12-21 walkthrough)", () => {
+    const b = parseDraft("## Experience\n### Summit Outdoor Co. | Denver, CO | Apr 2022 - Present\n#### Senior Brand Designer | Apr 2022 - Present\n- Led the refresh.\n### Fieldnote | Boulder, CO | Jun 2017 - Mar 2022\n#### Senior Designer | Jun 2017 - Mar 2022\n#### Designer | Jun 2017 - Mar 2022");
+    expect(b.filter((x) => x.t === "role" || x.t === "subrole").map((x) => [x.t, "right" in x ? x.right : undefined])).toEqual([
+      ["role", "Apr 2022 - Present"],
+      ["subrole", undefined],
+      ["role", "Jun 2017 - Mar 2022"],
+      ["subrole", "Jun 2017 - Mar 2022"],
+      ["subrole", "Jun 2017 - Mar 2022"],
+    ]);
+  });
 });
 
 describe("highlight color", () => {
@@ -167,7 +190,7 @@ describe("roleParts", () => {
   });
 });
 
-import { liftHeadline, sentences, shapeResume, SUMMARY_HEADING } from "./resumeLayout";
+import { HIGHLIGHTS_IN_MD, liftHeadline, sentences, shapeResume, span, SUMMARY_HEADING } from "./resumeLayout";
 
 describe("headline in the contact line (#129)", () => {
   it("lifts a title off the front of the contact line and puts it above", () => {
@@ -207,6 +230,13 @@ describe("sentences", () => {
       expect(sentences(s), s).toHaveLength(1);
     expect(sentences("Led design at Warner Bros. Leads 12 designers.")).toHaveLength(1);
     expect(sentences("Shipped the redesign at Warner. Leads 12 designers.")).toHaveLength(2);
+  });
+
+  it("ends a sentence on a name in capitals, and keeps U.S. and D.C. whole (#2869)", () => {
+    for (const s of ["Product designer with 8 years at IBM. Leads a team of 12 designers.", "Runs platform work on AWS. Mentors 6 engineers.", "Ten years in UX. Ships design systems.", "Led brand at the NFL! Grew reach 3x."])
+      expect(sentences(s), s).toHaveLength(2);
+    for (const s of ["Led design at U.S. Bank for 10 years.", "Based in Washington, D.C. Area teams report to me.", "Built AT&T apps for 5 years."])
+      expect(sentences(s), s).toHaveLength(1);
   });
 });
 
@@ -351,5 +381,100 @@ describe("open ends without a dash (#2380)", () => {
   it("still moves real side work inside a 'till date' job", () => {
     const md = ["# Priya Shah", "## Experience", "### Senior Designer, Acme | Mar 2019 till date", "- Led the design system", "### Mentor, ADPList | Jan 2021 – Jun 2021", "- Mentored designers"].join("\n");
     expect(shapeResume(md).md).toContain("## Selected Projects");
+  });
+});
+
+describe("Career Highlights (#1326)", () => {
+  const md = [
+    "# Ada Park",
+    "Design engineer",
+    "## Experience",
+    "### Lead, Acme | NYC | 01/2020 – Present",
+    "- Built things",
+    "## Career Highlights",
+    "- **Design Systems:** Built a component library used by 12 teams",
+    "- **Revenue Growth:** Grew checkout conversion 18%",
+    "- **Team Leadership:** Led 6 engineers",
+    "- **Accessibility:** Took 40 pages to WCAG AA",
+    "- **Prototyping:** Shipped 30 prototypes",
+  ].join("\n");
+
+  it("keeps the bold label apart from the proof", () => {
+    const b = parseDraft("# A\n## Career Highlights\n- **Revenue Growth:** Grew conversion 18%").find((x) => x.t === "bullet");
+    expect(b).toEqual({ t: "bullet", lead: "Revenue Growth:", text: "Grew conversion 18%" });
+    expect(toPlain("# A\n## Career Highlights\n- **Revenue Growth:** Grew conversion 18%")).toContain("• Revenue Growth: Grew conversion 18%");
+  });
+
+  it("reads a label with the colon outside the bold, and leaves a plain bullet alone", () => {
+    expect(parseDraft("# A\n## X\n- **Team Leadership**: Led 6").find((x) => x.t === "bullet")).toMatchObject({ lead: "Team Leadership:", text: "Led 6" });
+    expect(parseDraft("# A\n## X\n- Built a **fast** thing").find((x) => x.t === "bullet")).toEqual({ t: "bullet", text: "Built a fast thing" });
+  });
+
+  it("marks which layout a version uses, by heading", () => {
+    expect(HIGHLIGHTS_IN_MD.test("## Career Highlights\n- **A:** b")).toBe(true);
+    expect(HIGHLIGHTS_IN_MD.test("## Key Highlights\n- **A:** b")).toBe(true);
+    expect(HIGHLIGHTS_IN_MD.test("## Summary\nOne line.")).toBe(false);
+  });
+
+  it("caps highlights at four, names the cut one, and puts them right above Experience", () => {
+    const out = shapeResume(md);
+    expect(out.md).not.toContain("Prototyping");
+    expect(out.fixed.join(" ")).toMatch(/Kept the first 4 career highlights\. Left out: "Prototyping: Shipped 30 prototypes"/);
+    expect(out.md.indexOf("## Career Highlights")).toBeLessThan(out.md.indexOf("## Experience"));
+  });
+
+  it("never cuts highlights to one sentence like a summary", () => {
+    const out = shapeResume("# A\n## Career Highlights\n- **A Skill:** Did one thing. Then another.\n## Experience\n### T, C | X | 2020 – 2021\n- b");
+    expect(out.md).toContain("Did one thing. Then another.");
+  });
+
+  it("leaves a summary draft exactly as before: highlights only answer a chosen layout", () => {
+    const out = shapeResume("# A\n## Summary\nOne takeaway sentence.\nMore than a sentence here. It gets cut.\n## Experience\n### T, C | X | 2020 – 2021\n- b");
+    expect(out.fixed.join(" ")).toContain("Cut your summary to one sentence");
+    expect(out.md).not.toContain("Highlights");
+  });
+});
+
+describe("span: the date forms the master rebuild keeps (#2883)", () => {
+  const months = (r: string) => {
+    const x = span(r);
+    return x && [x.s, x.e];
+  };
+  it("reads ISO year-months, month-hyphen-years and short years", () => {
+    expect(months("2020-01 – 2022-06")).toEqual([2020 * 12 + 1, 2022 * 12 + 6]);
+    expect(months("2020-01 – Present")).toEqual([2020 * 12 + 1, Infinity]);
+    expect(months("Sep-2019 – Dec-2021")).toEqual([2019 * 12 + 9, 2021 * 12 + 12]);
+    expect(months("2019 – 21")).toEqual([2019 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("2020-21")).toEqual([2020 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("01/20 – 03/22")).toEqual([2020 * 12 + 1, 2022 * 12 + 3]);
+    expect(months("Jan '19 – Mar '21")).toEqual([2019 * 12 + 1, 2021 * 12 + 3]);
+    expect(months("1998 – 03")).toEqual([1998 * 12 + 1, 2003 * 12 + 12]);
+  });
+  it("still reads the forms it read before", () => {
+    expect(months("2019-2021")).toEqual([2019 * 12 + 1, 2021 * 12 + 12]);
+    expect(months("06/2021 - 09/2022")).toEqual([2021 * 12 + 6, 2022 * 12 + 9]);
+    expect(months("03/2020-06/2022")).toEqual([2020 * 12 + 3, 2022 * 12 + 6]);
+    expect(months("Jan 2020 to Present")).toEqual([2020 * 12 + 1, Infinity]);
+    expect(months("Mar 2019 till date")).toEqual([2019 * 12 + 3, Infinity]);
+    expect(months("2021")).toEqual([2021 * 12 + 1, 2021 * 12 + 12]);
+  });
+  it("marks an ISO month as a real month, not a guessed one", () => {
+    expect(span("2020-01 – 2022-06")).toMatchObject({ sy: false, ey: false });
+    expect(span("2019 – 2021")).toMatchObject({ sy: true, ey: true });
+  });
+  it("puts a newer ISO-dated role first", () => {
+    const md = ["# A", "## Experience", "### Designer, Old | 2015-01 – 2018-06", "- Did things", "### Designer, New | 2019-01 – Present", "- Leads things"].join("\n");
+    const out = shapeResume(md).md;
+    expect(out.indexOf("Designer, New")).toBeLessThan(out.indexOf("Designer, Old"));
+  });
+});
+
+describe("a headline that repeats the summary (ERI-3462)", () => {
+  const md = (headline: string) => `# Ana Ruiz\n${headline}\nana@example.com\n\n## Summary\nSenior accountant with 8 years in nonprofit accounting. Runs month-end close.\n\n## Experience\n### Clinic | 2022 - Present`;
+  it("goes when it is the start of the summary", () => {
+    expect(parseDraft(md("Senior accountant with 8 years in nonprofit accounting.")).some((b) => b.t === "headline")).toBe(false);
+  });
+  it("stays when it is a title or says something else", () => {
+    for (const h of ["Senior accountant", "Senior Accountant, CPA, nonprofit close and grants"]) expect(parseDraft(md(h)).find((b) => b.t === "headline")).toMatchObject({ text: h });
   });
 });

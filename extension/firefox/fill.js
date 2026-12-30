@@ -1,9 +1,9 @@
-/* Lookout Autofill: runs in every frame of the job page. Same field logic as Lookout's server worker (src/lib/application/submit.ts). */
+/* Refd Autofill: runs in every frame of the job page. Same field logic as Refd's server worker (src/lib/application/submit.ts). */
 (() => {
   if (window.__lookoutFill) return;
   window.__lookoutFill = true;
 
-  const THANKS = /(?<!\b(?:once|after|when|if|before|until|upon)\b[^.!?\n]{0,40})(?<!\b(?:could(?:n['’]t| not)|can(?:['’]t|not)|(?:unable|failed) to)\s+(?:confirm|verify|tell|determine|check|ensure|guarantee)\b[^.!?\n]{0,40})(?:thank(?:s|[ -]?you)(?: (?:so (?:very )?much|very much|again))? for (?:applying|your application|submitting|your submission)|(?<!\bno\s+)(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)(?:application|submission|candidacy) (?:has (?:successfully |now )?been |was )?(?:successfully )?(?:received|submitted|sent)\b(?!\s+unsuccessfully\b)|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)(?:application|submission|candidacy) is (?:now )?(?:successfully )?(?:received|submitted|sent)\b(?!\s+(?:unsuccessfully|only|once|when|after|until|if)\b)|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)application (?:for|to|with) (?:[^.!?\n]|\.(?=\S)|(?<=\b(?:sr|jr|inc|co|corp|ltd|llc|mgr|assoc|asst|st|dept))\.){1,80}? (?:has (?:successfully |now )?been|was) (?:successfully )?(?:received|submitted|sent)\b(?!\s+unsuccessfully\b)|we(?:'ve|’ve| have)? (?:successfully )?(?:received|got) your (?:application|submission)|you(?:'ve|’ve| have) (?:successfully )?submitted your (?:application|submission)\b|(?<!(?:\bnot|\bnever|n't|n’t)\s+(?:(?:be|been|yet)\s+){0,2})\bsuccessfully (?:applied|submitted)\b|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)\b(?:application|submission) (?:is |has been |was )?(?:now |successfully )?completed?(?: successfully)?(?=\s*(?:[.!\n]|$))|(?<!(?:\bnot|\bnever|n't|n’t)\s+(?:(?:be|been|yet)\s+){0,2})\bapplied successfully\b|you(?:'ve|’ve| have) successfully completed (?:the|your) application\b|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?)\byour application is in(?=\s*(?:[.!\n]|$))|(?:r[eé]sum[eé]|cv) (?:has been|was) (?:successfully )?submitted\b|you(?:'ve|’ve| have) (?:successfully |now )?applied(?: (?:to|for) (?![^.!?\n]*\b(?:before|previously|already)\b)[^.!?\n]{1,80}?)?(?=\s*(?:[.!\n]|$))|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)application (?:for|to|with) (?:[^.!?\n]|\.(?=\S)|(?<=\b(?:sr|jr|inc|co|corp|ltd|llc|mgr|assoc|asst|st|dept))\.){1,80}? (?:is|has been|was) (?:now |successfully )?completed?(?: successfully)?(?=\s*(?:[.!\n]|$))|(?<=(?:^|[.!?\n])\s*)you applied (?:to|for) (?![^.!?\n]*\b(?:before|previously|already)\b)[^.!?\n]{1,80}?(?=\s*(?:[.!\n]|$))|\byour application is (?:now )?on its way\b|(?:^|\n)\s*applied!(?=\s*(?:\n|$)))/i;
+  const THANKS = /(?<!\b(?:once|after|when|if|before|until|upon)\b[^.!?\n]{0,40})(?<!\b(?:could(?:n['’]t| not)|can(?:['’]t|not)|(?:unable|failed) to)\s+(?:confirm|verify|tell|determine|check|ensure|guarantee)\b[^.!?\n]{0,40})(?:thank(?:s|[ -]?you)(?: (?:so (?:very )?much|very much|again))? for (?:applying|your application|submitting|your submission)|(?<!\b(?:no|any|each|every|all|an|one)\s+)(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)(?:application|submission|candidacy) (?:has (?:successfully |now )?been |was )?(?:successfully )?(?:received|submitted|sent)\b(?!\s+(?:unsuccessfully|without|will|must|may|through|via|outside)\b)|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)(?:application|submission|candidacy) is (?:now )?(?:successfully )?(?:received|submitted|sent)\b(?!\s+(?:unsuccessfully|only|once|when|after|until|if)\b)|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)application (?:for|to|with) (?:[^.!?\n]|\.(?=\S)|(?<=\b(?:sr|jr|inc|co|corp|ltd|llc|mgr|assoc|asst|st|dept))\.){1,80}? (?:has (?:successfully |now )?been|was) (?:successfully )?(?:received|submitted|sent)\b(?!\s+unsuccessfully\b)|we(?:'ve|’ve| have)? (?:successfully )?(?:received|got) your (?:application|submission)|you(?:'ve|’ve| have) (?:successfully )?submitted your (?:application|submission)\b|(?<!(?:\bnot|\bnever|n't|n’t)\s+(?:(?:be|been|yet)\s+){0,2})\bsuccessfully (?:applied|submitted)\b|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)\b(?:application|submission) (?:is |has been |was )?(?:now |successfully )?completed?(?: successfully)?(?=\s*(?:[.!\n]|$))|(?<!(?:\bnot|\bnever|n't|n’t)\s+(?:(?:be|been|yet)\s+){0,2})\bapplied successfully\b|you(?:'ve|’ve| have) successfully completed (?:the|your) application\b|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?)\byour application is in(?=\s*(?:[.!\n]|$))|(?:r[eé]sum[eé]|cv) (?:has been|was) (?:successfully )?submitted\b|you(?:'ve|’ve| have) (?:successfully |now )?applied(?: (?:to|for) (?![^.!?\n]*\b(?:before|previously|already)\b)[^.!?\n]{1,80}?)?(?=\s*(?:[.!\n]|$))|(?<!\b(?:sure|ensure|check|confirm|verify)\s+(?:that\s+)?(?:your\s+|the\s+)?)application (?:for|to|with) (?:[^.!?\n]|\.(?=\S)|(?<=\b(?:sr|jr|inc|co|corp|ltd|llc|mgr|assoc|asst|st|dept))\.){1,80}? (?:is|has been|was) (?:now |successfully )?completed?(?: successfully)?(?=\s*(?:[.!\n]|$))|(?<=(?:^|[.!?\n])\s*)you applied (?:to|for) (?![^.!?\n]*\b(?:before|previously|already)\b)[^.!?\n]{1,80}?(?=\s*(?:[.!\n]|$))|\byour application is (?:now )?on its way\b|(?:^|\n)\s*applied!(?=\s*(?:\n|$)))/i;
   // Lever marks required questions with "✱", others with "*": neither is part of the question (#1150). Curly quotes
   // match straight ones: "I don't wish to answer" is "I don’t wish to answer" (#1255). An en or em dash, spaced or not, is
   // a hyphen: "Yes - I am authorized" is "Yes – I am authorized" (#ISSUE).
@@ -285,7 +285,7 @@
   }
 
   /** a starts b and ends on a word boundary there: "no" starts "no, thanks" but not "none" (#632). A blank option starts nothing (#722). */
-  const startsWord = (a, b) => !!a && b.startsWith(a) && (b.length === a.length || /[^\w#+]/.test(b[a.length]) || /\W/.test(a[a.length - 1]));
+  const startsWord = (a, b) => !!a && b.startsWith(a) && (b.length === a.length || /[^\w#+]/.test(b[a.length]) || /\W/.test(a[a.length - 1])) && !(/\d$/.test(a) && /^[.,]\d/.test(b.slice(a.length)));
 
   /**
    * Same rule as pickOptions in src/lib/application/fillPlan.ts: one answer per line, exact text first, then the same
@@ -335,7 +335,7 @@
    */
   function placeOf(t) {
     const groups = [
-      "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
+      "united states|us|usa|united states of america", "united kingdom|uk|great britain|britain|gb|united kingdom of great britain and northern ireland", "united arab emirates|uae", "south korea|korea republic of|republic of korea|korea south",
       "netherlands|holland", "czechia|czech republic", "russia|russian federation", "vietnam|viet nam", "turkey|turkiye|türkiye",
       "alabama|al", "alaska|ak", "arizona|az", "arkansas|ar", "california|ca", "colorado|co", "connecticut|ct", "delaware|de", "florida|fl", "georgia|ga", "hawaii|hi",
       "idaho|id", "illinois|il", "indiana|in", "iowa|ia", "kansas|ks", "kentucky|ky", "louisiana|la", "maine|me", "maryland|md", "massachusetts|ma", "michigan|mi",
@@ -345,10 +345,20 @@
       "district of columbia|dc|washington dc",
       "alberta|ab", "british columbia|bc", "manitoba|mb", "new brunswick|nb", "newfoundland and labrador|nl|newfoundland", "nova scotia|ns", "ontario|on",
       "prince edward island|pe|pei", "quebec|qc|pq|québec", "saskatchewan|sk", "northwest territories|nt", "nunavut|nu", "yukon|yt|yukon territory",
+      // Countries written in full, so "Toronto, Canada" and "Berlin, Germany" are a city and its country (#2761). Not Georgia or
+      // Jordan, which are a state and a name.
+      "canada", "mexico", "argentina", "chile", "colombia", "peru", "germany", "france", "spain", "italy", "portugal", "ireland",
+      "belgium", "switzerland", "austria", "sweden", "norway", "denmark", "finland", "iceland", "poland", "greece", "hungary", "romania",
+      "ukraine", "estonia", "latvia", "lithuania", "israel", "egypt", "nigeria", "kenya", "south africa", "india", "pakistan", "china",
+      "japan", "singapore", "malaysia", "indonesia", "philippines", "thailand", "australia", "new zealand|nz",
+      // Countries that ISO-style lists name another way, or that were renamed: "Syria" is "Syrian Arab Republic", "Burma" is
+      // "Myanmar" (#2782).
+      "brazil|brasil", "syria|syrian arab republic", "laos|lao pdr|lao people's democratic republic", "north macedonia|macedonia|republic of north macedonia",
+      "eswatini|swaziland", "myanmar|burma", "côte d'ivoire|cote d'ivoire|ivory coast", "cabo verde|cape verde", "timor-leste|timor leste|east timor",
     ];
     // A flag and a dial code are not part of it: "🇺🇸 United States (+1)" is United States (#2741).
     const raw = String(t || "").replace(/[*✱\u{1F1E6}-\u{1F1FF}]/gu, "").trim().replace(/^\(?\+\d{1,4}\)?\s+|\s*\(?\+\d{1,4}\)?$/g, "");
-    const key = raw.toLowerCase().replace(/\./g, "").replace(/[,()]/g, " ").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
+    const key = raw.toLowerCase().replace(/[‘’]/g, "'").replace(/\./g, "").replace(/[,()]/g, " ").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
     if (key.length <= 3 && !raw.includes(".") && raw !== raw.toUpperCase()) return null;
     const group = groups.find((g) => g.split("|").includes(key));
     return group ? group.split("|")[0] : null;
@@ -482,7 +492,7 @@
   }
 
   /** Same as degreeOf in fillPlan.ts: the one generic degree level a text names, never an unfinished one (#2626). Named degrees count when named is set (#2682). */
-  function degreeOf(t, named = false) {
+  function degreeOf(t, named = false, stages = !named, held = true) {
     const LEVELS = [
       ["highschool", /^(?:highschool|ged)$/],
       ["associate", /^(?:associate'?s?|aa|aas)$/],
@@ -497,24 +507,47 @@
       ["doctorate", /^(?:edd|psyd|dba|dnp)$/],
     ];
     const known = named ? [...LEVELS, ...NAMED] : LEVELS;
+    const DOCTOR_OF = { philosophy: "phd", education: "edd", psychology: "psyd", "business administration": "dba", "nursing practice": "dnp" };
     // "High school", "Secondary school" and "HS diploma" are one word here; "Post-secondary" is not high school (#2645).
     const s = norm(t)
       .replace(/\./g, "")
       .replace(/\bpost ?(?: - )?secondary\b/g, "postsecondary")
-      .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool");
-    if (/\b(?:candidate|student|pursuing|in progress|incomplete|ongoing|expected|some|currently|enrolled|abd)\b/.test(s)) return null;
-    const levels = new Set(s.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
+      .replace(/\b(?:high ?school|secondary(?: school)?|hs(?= diploma\b))\b/g, "highschool")
+      // A 4-year degree is a bachelor's and a 2-year degree an associate's, as Workday lists them (#2776). Only before "degree",
+      // "college" or "university", so "4 years" of experience is no degree.
+      .replace(/\b(4|four|2|two) ?(?: - )?(?:year|yr)s?(?= (?:(?:college|university) )?(?:degree|college|university)\b)/g, (_, n) => (/^(?:4|four)$/.test(n) ? "bachelor" : "associate"))
+      // A doctorate in words is its short form: "Doctor of Philosophy" is PhD, "Doctor of Education" EdD (#2987).
+      .replace(/\bdoctor (?:of|in) (philosophy|education|psychology|business administration|nursing practice)\b/g, (_, f) => DOCTOR_OF[f]);
+    // Nor a level below one: "Less than high school" (#2995). Unless held is off, to see the degree an unfinished answer names (#3037).
+    if (held && /\b(?:candidate|student|pursuing|in progress|incomplete|unfinished|uncompleted|ongoing|expected|some|currently|enrolled|abd|less than|below|without|(?:did not|didn't|not) (?:complete|completed|finish|finished|graduate))\b/.test(s)) return null;
+    // On an option, a stage names its level: "Undergraduate" is bachelor, "Postgraduate" and "Graduate degree" master (#2996).
+    const staged = stages ? s.replace(/\bundergraduate\b/g, "bachelor").replace(/\bpost ?(?: - )?graduate\b|\bgraduate(?= (?:degree|school|studies|program(?:me)?)\b)|^graduate$/g, "master") : s;
+    const levels = new Set(staged.split(/[^a-z']+/).flatMap((w) => known.filter(([, re]) => re.test(w)).map(([k]) => k)));
     return levels.size === 1 ? [...levels][0] : null;
   }
 
-  /** Same as degreeOption in fillPlan.ts: the one option at the answer's degree level, on a list naming two or more levels (#2626). */
+  /**
+   * Same as degreeOption in fillPlan.ts: the one option at the answer's degree level, on a list naming two or more levels (#2626).
+   * Two options at that level pick the one of the answer's kind, arts or science: "Bachelor of Arts" is "BA" (#2815).
+   */
   function degreeOption(answer, labels) {
     const want = degreeOf(answer, true);
     if (!want) return -1;
     const levels = labels.map((l) => degreeOf(l));
     if (new Set(levels.filter(Boolean)).size < 2) return -1;
     const hits = levels.flatMap((l, i) => (l === want ? [i] : []));
-    return hits.length === 1 ? hits[0] : -1;
+    if (hits.length === 1) return hits[0];
+    // A level named outright beats one read from a stage: "Master's Degree" over "Postgraduate certificate" (#2996).
+    const plain = hits.filter((i) => degreeOf(labels[i], false, false) === want);
+    if (plain.length === 1 && plain.length < hits.length) return plain[0];
+    const kind = (t) => {
+      const s = norm(t).replace(/\./g, "").replace(/\bfine arts?\b/g, "");
+      const k = new Set(s.split(/[^a-z']+/).flatMap((w) => (/^(?:arts?|ba|ma|aa)$/.test(w) ? ["arts"] : /^(?:sciences?|bs|bsc|ms|msc)$/.test(w) ? ["science"] : [])));
+      return k.size === 1 ? [...k][0] : null;
+    };
+    const own = kind(answer);
+    const same = own ? hits.filter((i) => kind(labels[i]) === own) : [];
+    return same.length === 1 ? same[0] : -1;
   }
 
   /** Same as sameMeaning in fillPlan.ts: the one option that says what the answer says in other words (#2632). */
@@ -544,6 +577,24 @@
       // A US citizen in any of its words: "US citizen", "U.S. Citizen", "I am a US citizen", "United States citizen", "American
       // citizen", "Citizen of the United States" (#2720). Not "U.S. Citizen or Permanent Resident", nor "Non-US citizen".
       /^(?:(?:i am|i'm) (?:an? )?)?(?:(?:us|u s|usa|united states|american) citizen(?:ship)?|citizen of the (?:us|u s|usa|united states(?: of america)?))$/,
+      // A US permanent resident in any of its words: "Permanent resident", "U.S. Permanent Resident", "Lawful permanent resident",
+      // "LPR", "Green card", "Green card holder", "I am a green card holder" (#2843). Whole only, so "U.S. Citizen or Permanent
+      // Resident" and "Permanent" (#2745) stay out.
+      /^(?:(?:i am|i'm|i have|i hold) (?:an? )?)?(?:(?:us|u s|usa|united states) )?(?:(?:lawful )?permanent resident(?: \((?:lpr|green card)\))?|lpr|green ?card(?: holder)?(?: \((?:lpr|permanent resident)\))?)$/,
+      // A month written long or short: "January" is "Jan", "September" is "Sep" or "Sept" (#2845). Whole only, so "March 2024"
+      // and "Mar - Apr" are left to the other rules.
+      /^(?:january|jan)$/,
+      /^(?:february|feb)$/,
+      /^(?:march|mar)$/,
+      /^(?:april|apr)$/,
+      /^(?:may|may)$/,
+      /^(?:june|jun)$/,
+      /^(?:july|jul)$/,
+      /^(?:august|aug)$/,
+      /^(?:september|sep|sept)$/,
+      /^(?:october|oct)$/,
+      /^(?:november|nov)$/,
+      /^(?:december|dec)$/,
       // Not applicable in any of its words: "N/A", "Not applicable", "Does not apply" (#2721). A bare "NA" stays out: on a region
       // list it is North America.
       /^(?:n ?\/ ?a|not applicable|(?:does not|doesn't) apply)$/,
@@ -555,6 +606,12 @@
     /^(?:intern|internship)(?: (?:role|position|program|programme))?$/,
     /^(?:temp|temporary)(?: (?:role|position|job|work|employment|basis))?$/,
     /^(?:perm|permanent)(?: (?:role|position|job|employment|basis))?$/,
+    // A shift by its order, as a word or a number: "Second shift" is "2nd shift", "Shift 2" and "2nd Shift (3pm - 11pm)" (#3075).
+    /^(?:(?:1st|first)(?: shift)?|shift (?:1|one))(?: \([^()]*\))?$/,
+    /^(?:(?:2nd|second)(?: shift)?|shift (?:2|two))(?: \([^()]*\))?$/,
+    /^(?:(?:3rd|third)(?: shift)?|shift (?:3|three))(?: \([^()]*\))?$/,
+    // No travel in any of its words: "0%", "None", "No travel", "None (0%)" (#3082). Same as NO_TRAVEL in fillPlan.ts.
+    /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/,
     ];
     const plain = (t) => norm(t).replace(/[.!]/g, "").trim();
     const group = GROUPS.find((re) => re.test(plain(answer)));
@@ -563,7 +620,7 @@
     return hits.length === 1 ? hits[0] : -1;
   }
 
-  /** Same as cityKey in fillPlan.ts: the city part, "NYC" and "New York City" as "new york", "SF" as "san francisco" (#2733). */
+  /** Same as cityKey in fillPlan.ts: the city part, "NYC" and "New York City" as "new york", "SF" as "san francisco" (#2733), an option "LA" as "los angeles" (#2760). */
   function cityKey(t, strict) {
     // A bracket note goes. On the answer (strict), what follows a comma must be a state or country, so "Yes, but not now" is no city.
     const [head, ...tail] = t.replace(/\s*\([^()]*\)\s*$/, "").split(",");
@@ -573,6 +630,8 @@
     return m
       .replace(/^(?:nyc|new york city)$/, "new york")
       .replace(/^sf$/, "san francisco")
+      // "LA" as a city only on an option, so an answer of "LA" (maybe Louisiana) stays no city (#2760).
+      .replace(/^la$/, strict ? "la" : "los angeles")
       .replace(/^st (?=\S)/, "saint ")
       .replace(/^ft (?=\S)/, "fort ")
       .replace(/^mt (?=\S)/, "mount ");
@@ -582,8 +641,23 @@
   function cityOption(answer, labels) {
     const a = cityKey(answer, true);
     if (a.length < 3) return -1;
-    const hits = labels.flatMap((l, i) => (cityKey(l) === a ? [i] : []));
+    // A bare "LA" beside other state codes ("NY", "CA") is Louisiana, not Los Angeles (#2760).
+    const code = (l) => /^[A-Z]{2}$/.test(l.trim()) && !!placeOf(l);
+    const states = labels.filter(code).length > 1;
+    const hits = labels.flatMap((l, i) => (cityKey(l) === a && !(states && code(l)) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;
+  }
+
+  /** Same as partOption in fillPlan.ts: "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada", last part first (#3088). */
+  function partOption(answer, labels) {
+    const parts = answer.split(",").map((p) => p.replace(/\s+(?:\d{5}(?:-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/, "").trim()).filter(Boolean);
+    if (parts.length < 2) return -1;
+    for (const part of parts.reverse()) {
+      const place = placeOf(part);
+      const hits = place ? labels.flatMap((l, i) => (placeOf(l) === place ? [i] : [])) : [];
+      if (hits.length === 1) return hits[0];
+    }
+    return -1;
   }
 
   /**
@@ -591,18 +665,34 @@
    * names it on one side of a slash outside brackets (#2638).
    */
   function listedIn(answer, labels) {
+    // "JD", "MD", "Juris Doctor" and "Doctor of Medicine" are the JD or MD in "Professional Degree (JD, MD)" (#3039). Same as fillPlan.ts.
+    const pro = (t) => {
+      const s = t.replace(/\./g, "").trim();
+      return /^(?:jd|juris doctor(?:ate)?)$/.test(s) ? "jd" : /^(?:md|doctor of medicine)$/.test(s) ? "md" : null;
+    };
     const a = norm(answer).replace(/\.$/, "");
-    if (a.length < 3 || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+    const degree = pro(a);
+    if ((a.length < 3 && !degree) || /^(?:yes|no|other|others|none|n\/a|all|any|both)$/.test(a)) return -1;
+    const holds = (xs) => xs.includes(a) || (!!degree && xs.some((x) => pro(x) === degree));
     const items = (l) =>
       [...norm(l).matchAll(/\(([^()]*)\)/g)]
-        .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
+        .flatMap((m) => m[1].replace(/^(?:e\.?g\.?|i\.?e\.?|such as|including|incl\.?|like|(?:formerly|previously)(?: known as| called)?|f\.?k\.?a\.?|a\.?k\.?a\.?|also known as)[\s,:]*/, "").split(/\s*(?:[,;/]|\bor\b|\band\b)\s*/))
         .map((t) => t.replace(/\b(?:etc|and more|and others)\.?$/, "").replace(/\.+$/, "").trim())
         .filter(Boolean);
+    // Each side of a short "or" too: "Fluent" is "Native or fluent" (#2762).
     const sides = (l) => {
-      const parts = norm(l).replace(/\([^()]*\)/g, " ").split("/");
-      return parts.length > 1 ? parts.map((t) => t.replace(/\.+$/, "").trim()).filter(Boolean) : [];
+      const t = norm(l).replace(/\([^()]*\)/g, " ");
+      const slash = t.split("/");
+      const or = t.trim().split(/\s+or\s+/);
+      const parts = slash.length > 1 ? slash : or.length > 1 && or.every((s) => s.split(/\s+/).length <= 3) ? or : [];
+      return parts.map((s) => s.replace(/\.+$/, "").trim()).filter(Boolean);
     };
-    const hits = labels.flatMap((l, i) => (items(l).includes(a) || sides(l).includes(a) ? [i] : []));
+    // Each side of a spaced dash or a colon as written: "California" is "CA - California" (#2780).
+    const marked = (l) => {
+      const parts = (l || "").replace(/\([^()]*\)/g, " ").split(/\s[‐‑‒–—―-]\s|:\s/);
+      return parts.length > 1 ? parts.map((s) => norm(s).replace(/\.+$/, "").trim()).filter(Boolean) : [];
+    };
+    const hits = labels.flatMap((l, i) => (holds(items(l)) || holds(sides(l)) || holds(marked(l)) ? [i] : []));
     return hits.length === 1 ? hits[0] : -1;
   }
 
@@ -621,28 +711,87 @@
     return a === "yes" ? yes[0] : no[0];
   }
 
+  // The one statement a "Yes" or "No" means beside its negation, or -1 (#2997). Same rule as negationOption in fillPlan.ts.
+  function negationOption(answer, labels) {
+    const a = norm(answer);
+    if (a !== "yes" && a !== "no") return -1;
+    const plain = labels.map((l) =>
+      norm(l)
+        .replace(/[.!]+$/, "")
+        .replace(/\b(do|does|is|are|was|were|have|has|would|could|should)n't\b/g, "$1 not")
+        .replace(/\bwon't\b/g, "will not")
+        .replace(/\bcan't\b|\bcannot\b/g, "can not")
+        .replace(/\bi'm\b/g, "i am"),
+    );
+    const nots = (t) => (t.match(/\bnot\b/g) || []).length;
+    const base = (t) => t.replace(/\bnot /, "").replace(/\b(?:do|does) (?=\S)/g, "");
+    const pairs = plain.flatMap((n, j) => (nots(n) === 1 ? plain.flatMap((p, i) => (i !== j && nots(p) === 0 && base(p) === base(n) ? [[i, j]] : [])) : []));
+    if (pairs.length !== 1) return -1;
+    return a === "yes" ? pairs[0][0] : pairs[0][1];
+  }
+
   /**
    * The index of the one option a dropdown answer means: exact text, then the pickOptions rule, then the long-label
    * match (first 80 characters). A plain prefix put "No" on "None of the above" (#644). Same rule as pickOne in fillPlan.ts (#695).
    */
+  /** The Yes or No a saved consent answer means, or null: "I agree" is yes, "No, I decline" is no. "I do" and "Of course" are yes, "I don't" and "Definitely not" no (#3083), "Not at this time" and "Never" no (#3087). Same rule as consentSaid in fillPlan.ts (#3032). */
+  function consentSaid(answer) {
+    const a = norm(answer);
+    const m = /^(yes|no)[,.!:]? (?:- )?(.+)$/.exec(a);
+    const w = m ? m[2] : a;
+    const side = /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/.test(w) || /^(?:(?:yes )?i (?:do|will|am|have|can|would)|absolutely|of course|definitely|certainly|yep|yeah|yup|correct|sure|affirmative)[.!]?$/.test(w)
+      ? "yes"
+      : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/.test(w) || /^(?:(?:no )?(?:i (?:do not|don't|will not|won't|am not|have not|haven't|cannot|can't|would not|wouldn't)|i'm not)|(?:absolutely|definitely|certainly|of course) not|not at all|nope|nah|never|not (?:yet|now|currently|presently|right now|at (?:this time|the moment|present|the present time))|not (?:now|currently|at this time)?,? (?:or|nor) in the future)[.!]?$/.test(w)
+        ? "no"
+        : null;
+    return side && (!m || m[1] === side) ? side : null;
+  }
+
+  /** Same as unfinishedDegree in fillPlan.ts: an answer that names a degree and says it is not finished (#3037). */
+  function unfinishedDegree(answer) {
+    return degreeOf(answer, true) === null && degreeOf(answer, true, false, false) !== null;
+  }
+
   function pickOne(answer, labels) {
     const a = norm(answer);
     const exact = labels.findIndex((l) => norm(l) === a);
     if (exact >= 0) return exact;
+    // A saved "I agree" is "Yes" on a Yes/No question, "Yes, I agree" is "I agree" (#3032). Same rule as fillPlan.ts.
+    const said = a === "yes" || a === "no" ? null : consentSaid(answer);
+    if (said && !labels.some((l) => startsWord(a, norm(l)))) {
+      const asSaid = pickOne(said, labels);
+      if (asSaid >= 0) return asSaid;
+    }
+    // An unfinished degree picks from the options that name no finished degree (#3037). Same rule as fillPlan.ts.
+    if (unfinishedDegree(answer)) {
+      const keep = labels.flatMap((l, i) => (degreeOf(l) ? [] : [i]));
+      if (keep.length < labels.length) {
+        const i = pickOne(answer, keep.map((k) => labels[k]));
+        return i < 0 ? -1 : keep[i];
+      }
+    }
     // "Yes" and "No" on options "Y" and "N" or "True" and "False" (#2589). Whole options only, so "Y" is never "Yearly".
     // Yes and no in the form's own language count too: "Oui/Non", "Ja/Nein", "Sí/No", "Sim/Não", "Ja/Nee", "Tak/Nie" (#2627).
+    // Only when no option starts with the answer itself: "No, I will not require sponsorship" beats a bare "Decline" (#2881).
     const yn =
-      a === "yes" || a === "no"
+      (a === "yes" || a === "no") && !labels.some((l) => startsWord(a, norm(l)))
         ? labels.findIndex((l) => (a === "yes" ? /^(?:y|true|oui|ja|s[ií]|s[iì]|sim|tak|(?:i )?(?:agree|accept|consent|acknowledge|understand)|agreed|accepted)[.!]?$/ : /^(?:n|false|non|nein|nee|nej|n[aã]o|nie|(?:i )?(?:do not|don't) (?:agree|accept|consent|acknowledge|understand)|(?:i )?(?:disagree|decline)|declined)[.!]?$/).test(norm(l)))
         : -1;
     if (yn >= 0) return yn;
-    // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650). Same rule as consentOption in fillPlan.ts.
-    const consent = consentOption(answer, labels);
+    // "Yes" on "I consent to X retaining my CV" beside "I do not consent" (#2650), but not over "Yes, I am willing" (#2881).
+    // Same rule as consentOption in fillPlan.ts.
+    const consent = labels.some((l) => startsWord(a, norm(l))) ? -1 : consentOption(answer, labels);
     if (consent >= 0) return consent;
+    // "No" on "I will not require sponsorship" beside "I will require sponsorship" (#2997), not over "No, I will not" (#2881).
+    const negated = labels.some((l) => startsWord(a, norm(l))) ? -1 : negationOption(answer, labels);
+    if (negated >= 0) return negated;
     // "USA" is "United States", "NY" is "New York", "United States" is "USA": whole options only (#2032).
     const place = placeOf(answer);
     const named = place ? labels.findIndex((l) => placeOf(l) === place) : -1;
     if (named >= 0) return named;
+    // "0%" is "None", not inside "Up to 25%", and "No travel" is "0%" (#3082). Same as fillPlan.ts.
+    const zero = /^(?:0 ?%|0 percent|zero(?: percent| ?%)?|none|no travel(?: required)?|not willing to travel|(?:i )?(?:cannot|can't|do not|don't|won't|will not) travel|none \(0 ?%\)|0 ?% \((?:none|no travel)\)|0 ?% - (?:none|no travel)|none - 0 ?%)$/.test(norm(answer).replace(/[.!]/g, "").trim()) ? sameMeaning(answer, labels) : -1;
+    if (zero >= 0) return zero;
     // A contract answer is never "Contract-to-hire" or "Temp-to-perm" by prefix: that is another answer (#2726). Same as fillPlan.ts.
     const toHire = /^(?:contract|temp(?:orary)?) ?(?: - )?to ?(?: - )?(?:hire|perm(?:anent)?)\b/;
     const contract = /^(?:contract(?:or)?|freelancer?|independent contractor|(?:contract(?:or)?|freelancer?) ?(?:\/|&| - | or | and ) ?(?:contract(?:or)?|freelancer?)|contract (?:role|position|work|job|basis)|1099(?: contract(?:or)?)?)$/;
@@ -660,6 +809,9 @@
     // "New York, NY" is "New York City" or "NYC", "San Francisco" is "SF Bay Area" (#2733). Same as cityOption in fillPlan.ts.
     const city = cityOption(answer, labels);
     if (city >= 0) return city;
+    // "Austin, TX" is "Texas" and "Toronto, ON, Canada" is "Canada" (#3088). Same as fillPlan.ts.
+    const part = partOption(answer, labels);
+    if (part >= 0) return part;
     // "LinkedIn" is "Job board (LinkedIn, Indeed, etc.)" (#2634), "Permanent resident" is "Green Card Holder / Permanent Resident" (#2638).
     const listed = listedIn(answer, labels);
     if (listed >= 0) return listed;
@@ -685,6 +837,17 @@
     return [];
   }
 
+  /** The options a select-all group's answer means: each line takes the option pickOne lands on. Same rule as pickChecks in fillPlan.ts (#2772). */
+  function pickChecks(content, options) {
+    if (!options || !options.length) return pickOptions(content, options);
+    const out = [];
+    for (const line of (content || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)) {
+      const i = pickOne(line, options);
+      if (i >= 0 && !out.includes(options[i])) out.push(options[i]);
+    }
+    return out;
+  }
+
   /** The answer's first number, same as the worker: "$165k" is 165000 (#1168), "$120-150k" is 120000 (#1254), "$120 K" is 120000 (#1585). */
   function numberAnswer(t) {
     // Dots grouped in threes are thousands: "€90.000" is 90000, same as the worker (#1747).
@@ -702,7 +865,12 @@
         (_, tens, unit, alone) => String(tens ? (tensW.indexOf(tens.toLowerCase()) + 2) * 10 + (unit ? units.indexOf(unit.toLowerCase()) : 0) : units.indexOf(alone.toLowerCase())),
       )
       // Halves, dozens and decades: "Two and a half years" is 2.5, "a dozen" 12, "a decade" 10: same as the worker (#2270).
-      .replace(/\bhalf an? dozen\b/gi, "6")
+      // A half of a decade or dozen before the decade itself: "half a decade" is 5, "a decade and a half" 15, "one and a half
+      // decades" 15, "a dozen and a half" 18 (#3034). Read after it, "a decade" was already 10 and the half went to 10.
+      .replace(/\b(?:one[\s-])?half (?:an?|of an?) decade\b/gi, "5")
+      .replace(/\b(?:an?|1) (decade|dozen) and an? half\b/gi, (_, u) => (/^dec/i.test(u) ? "15" : "18"))
+      .replace(/(?<![\d.,])(\d{1,2})(?:\.5|\s+and\s+an?\s+half|\s?½) (decade|dozen)s?\b/gi, (_, n, u) => String((+n + 0.5) * (/^dec/i.test(u) ? 10 : 12)))
+      .replace(/\bhalf (?:an?|of an?) dozen\b/gi, "6")
       .replace(/\b(?:an?|1) dozen\b/gi, "12")
       .replace(/\b(?:an?|1) decade\b/gi, "10")
       .replace(/(?<![\d.,])(\d{1,2}) decades\b/gi, (_, n) => String(+n * 10))
@@ -746,7 +914,11 @@
     if (/^\W*(?:less than|under|fewer than|below)\s+(?:1|one|an?)\s+(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i.test(String(t || ""))) return "";
     // No notice is 0 on a notice or start question: same as the worker (#2718).
     if (/\bnotice\b|\bhow soon\b|\bwhen (?:can|could) you (?:start|join|begin)\b/i.test(prompt) && /^\W*(?:immediate(?:ly)?(?: available| start)?|asap|a\.s\.a\.p\.?|as soon as possible|right away|now|none|zero|no notice(?: period| required| needed)?|available (?:immediately|now|right away)|(?:i )?(?:can )?start (?:immediately|now|right away))\W*$/i.test(String(t || ""))) return "0";
-    if (!numberAnswer(t)) t = String(t || "").replace(/(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week)( and an? half)?\b/i, (_, u, half) => `${half ? "1.5" : "1"} ${u}`);
+    // No experience is 0 on a question that asks how long they have worked with something: same as the worker (#2973).
+    if (/\b(?:years?|yrs?|months?)\b.*\b(?:experience|worked|working|used|using)\b|\bexperience\b.*\b(?:years?|yrs?|months?)\b/i.test(prompt) && !/\b(?:what|which) year\b|\byear (?:of (?:birth|graduation|completion)|you (?:graduated|were born|finished|completed|started))\b|\b(?:graduation|grad|birth|completion|start|starting|degree|class) year\b/i.test(prompt) && /^\W*(?:none(?: yet| so far)?|no(?: professional| direct| prior| hands[- ]on| relevant| formal| real| work)? experience(?: yet| so far)?|no years|not any|not yet|never|i (?:do not|don't|have not|haven't) (?:have )?any(?: experience)?(?: yet)?)\W*$/i.test(String(t || ""))) return "0";
+    // "Half an hour" is 0.5 hours and "an hour" 1: same as the worker (#3077).
+    t = String(t || "").replace(/(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\bhalf an? hour\b/i, "0.5 hours");
+    if (!numberAnswer(t)) t = t.replace(/(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week|hour)( and an? half)?\b/i, (_, u, half) => `${half ? "1.5" : "1"} ${u}`);
     const n = numberAnswer(t);
     const unitOf = (s) => {
       const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(years?|yrs?|months?|mos?|weeks?|wks?|days?)\b/i);
@@ -759,13 +931,25 @@
     // A closed range is end minus start and a year beside another count is blank: same as the worker (#2319).
     if (asked && n && !/[$€£¥₹]/.test(t)) {
       const mon = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
-      const since = given ? null : t.match(new RegExp(`\\b(?:since|from|start(?:ed|ing)(?: in)?|began(?: in)?|beginning(?: in)?)\\s+(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i"));
+      // A year to now, "2016 - present", is the same as "Since 2016": same as the worker (#2972).
+      const since = given ? null : (t.match(new RegExp(`\\b(?:since|from|start(?:ed|ing)(?: in)?|began(?: in)?|beginning(?: in)?)\\s+(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i")) || t.match(new RegExp(`\\b(?:${mon}\\s+)?((?:19|20)\\d\\d)\\s*(?:[-–—]|\\b(?:to|until|till|through|thru)\\b)\\s*(?:the\\s+)?(?:present|now|today|current(?:ly)?|date)\\b`, "i")));
       const until = since ? t.slice(since.index + since[0].length).match(new RegExp(`(?:^\\s*[-–—]\\s*|\\b(?:to|until|till|through|thru|left(?: in)?|end(?:ed|ing)?(?: in)?|stopped(?: in)?)\\s+)(?:${mon}\\s+)?((?:19|20)\\d\\d)\\b`, "i")) : null;
       const month = (m) => (m ? ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m.slice(0, 3).toLowerCase()) : -1);
       const from = month(since && since[1]), to = until ? month(until[1]) : now.getMonth();
       const years = since ? (until ? +until[2] : now.getFullYear()) - +since[2] + (from >= 0 && to >= 0 ? (to - from) / 12 : 0) : -1;
       if (years >= 0 && years < 80) return String(Math.round(years * perYear[asked] * 10) / 10);
       if (/^(?:19|20)\d\d$/.test(n) && !/^\D*\d+\s*(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i.test(t)) return "";
+    }
+    // Hours and minutes convert between themselves, never to a calendar unit: same as the worker (#3077).
+    const clockOf = (s) => {
+      const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(hours?|hrs?|minutes?|mins?)\b/i);
+      return m ? (/^h/i.test(m[1]) ? "h" : "min") : null;
+    };
+    const clock = clockOf(prompt), said = clockOf(t);
+    if (n && clock && said && clock !== said && !given && !/[$€£¥₹]/.test(t) && Number(n) < 1000) {
+      const hm = said === "h" ? t.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b[\s,]*(?:and\s+)?(\d{1,2})\s*(?:minutes?|mins?)\b/i) : null;
+      const mins = hm && Number(hm[1]) === Number(n) ? Number(hm[2]) : 0;
+      return String(said === "h" ? Math.round(Number(n) * 60 + mins) : Math.round((Number(n) / 60) * 10) / 10);
     }
     if (!n || !given || /[$€£¥₹]/.test(t) || Number(n) >= 1000) return n;
     const ym = given === "y" ? t.match(/^(.*?(?:years?|yrs?))\b[\s,]*(?:and\s+)?([^\s,]+(?:[\s-][a-z]+)?)\s*(?:months?|mos?)\b/i) : null;
@@ -1095,7 +1279,7 @@
             // worker (#1209, #1369).
             const boxes = optionBoxesFor(step.prompt);
             if (!boxes.length) return { ok: false, how: "field not found" };
-            const picks = pickOptions(step.content, step.options);
+            const picks = pickChecks(step.content, step.options);
             if (!picks.length) return { ok: false, how: "answer matches no option" };
             for (const label of picks) {
               const box = boxes.find((b) => optionAfter(labelOf(b), step.prompt) === norm(label));
@@ -1114,7 +1298,7 @@
         }
         // Radios take one answer: the first line pickOne lands on, same as the worker (#2727).
         const boxes = boxesFor(group, step.prompt);
-        const picks = boxes.some((b) => b.type === "radio") ? pickRadio(step.content, step.options) : pickOptions(step.content, step.options);
+        const picks = boxes.some((b) => b.type === "radio") ? pickRadio(step.content, step.options) : pickChecks(step.content, step.options);
         if (!picks.length) return { ok: false, how: "answer matches no option" };
         for (const label of picks) {
           // Exact label first: the loose match alone puts "None of the above" on the "No" box (#632).

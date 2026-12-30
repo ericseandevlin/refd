@@ -363,7 +363,7 @@ describe("discoverRfp (#272)", () => {
     expect(await board()).toEqual([]);
     const [run] = await runs();
     expect(run.status).toBe("failed");
-    expect(run.error).toBe("Lookout found 2 notices but couldn't score any of them. It will try again later.");
+    expect(run.error).toBe("Refd found 2 notices but couldn't score any of them. It will try again later.");
   });
 
   it("finishes with nothing found when SAM.gov has no open notices", async () => {

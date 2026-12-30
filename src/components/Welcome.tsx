@@ -50,13 +50,15 @@ export function Welcome({ initialName, kind = "job" }: { initialName: string; ki
         {kind !== "rfp" && (
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           <legend style={{ ...label, marginBottom: 8 }}>
-            <span data-tip="Roles that top out below the low end are left off.">Base salary you&apos;re aiming for</span>
+            Base salary you&apos;re aiming for
           </legend>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {SALARY_RANGES.map((r) => (
               <button type="button" key={r.key} aria-pressed={salary === r.key} onClick={() => setSalary(salary === r.key ? null : r.key)} style={chip(salary === r.key)}>{r.label}</button>
             ))}
           </div>
+          {/* In sight, not in a tooltip: it decides which roles they see, and a phone has no hover (#2349). */}
+          <div style={{ fontSize: font.base, color: color.t2 }}>Roles that top out below the low end are left off.</div>
         </fieldset>
         )}
         {kind !== "rfp" && (

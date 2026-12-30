@@ -228,10 +228,12 @@ export function phoneCountry(phone: string | null | undefined): string {
   // plus is a plus (#1819). "(415) 555-0100" has no "+" or "00" after its bracket, so it stays United States. The label
   // may hold a slash or a bracketed word: "Mobile/WhatsApp: +44 ...", "Mobile (UK) +44 ..." (#2400).
   // Any dash, "#", ",", "|" or symbol may sit in the label too: "Mobile – +44 ...", "Cell #: +44 ...", "📱 +44 ..." (#2504).
+  // "011" is the US and Canada exit code, as "00" is elsewhere: "011 44 20 ...", "(011) 33 1 ...". Only as its own group,
+  // so a local "0114 496 0000" is not read as +4 (#2798).
   const m = (phone ?? "")
     .replace(/＋/g, "+")
     .trim()
-    .match(/^(?:[\p{L}\p{M}\p{Pd}\p{So}.:\s/,|#]|\([\p{L}\s]*\))*?[([]?\s*(?:\+|00)\s*\(?\s*(\d[\d\s().-]*)/u);
+    .match(/^(?:[\p{L}\p{M}\p{Pd}\p{So}.:\s/,|#]|\([\p{L}\s]*\))*?[([]?\s*(?:\+|00|011(?=\s*[)\]]?[\s.-]))\s*[)\]]?[\s.-]*\(?\s*(\d[\d\s().-]*)/u);
   if (!m) return DEFAULT_PHONE_COUNTRY;
   const digits = m[1].replace(/\D/g, "");
   for (let n = 3; n >= 1; n--) {

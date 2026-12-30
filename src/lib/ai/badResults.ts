@@ -1,24 +1,52 @@
 import "server-only";
-import { and, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /** A find added this long after its run finished still counts as that run's (same slack as findsOfRun in quality.ts). */
 const SLACK_MS = 60_000;
 
+/** The site a failed link add was on: hostname only, never the full URL or its query string (#2790). */
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+};
+
+/** In-process link adds logged the site as their first step before #2790 stored the link on the run; the log keeps it. */
+const openingHost = (log: { at: string; text: string }[] | null | undefined) =>
+  (log ?? [])
+    .map((l) => l.text.match(/^Opening (\S+)$/))
+    .find(Boolean)?.[1] ?? null;
+
 /**
  * The week's bad results for the AI review (#994): failed runs, failed applications, and finds the person marked
  * "Not a fit", highest score first (the model liked them most, so they are the worst misses).
- * Each carries `traceId`: the trace_id the calls went out under (#985), to look up in PostHog.
- * Staging traces carry the prompt and reply text; prod traces don't (Privacy Mode).
+ * Each carries `traceId`: the trace_id the calls went out under (#985), to look up in PostHog; when no run can be
+ * named, `traceMiss` says why, and `traceNote` names the account-level run that did add it (#2790). Failed link
+ * adds carry `host`: the site, never the full link. Staging traces carry the prompt and reply text; prod don't.
  */
 export async function badResultsSince(since: Date, limit = 50) {
   const r = schema.runs;
-  const failedRuns = await db
-    .select({ traceId: r.id, trigger: r.trigger, error: r.error, step: sql<string>`${r.progress}->>'step'`, startedAt: r.startedAt })
+  const failedRaw = await db
+    .select({
+      traceId: r.id,
+      trigger: r.trigger,
+      error: r.error,
+      step: sql<string>`${r.progress}->>'step'`,
+      log: sql<{ at: string; text: string }[] | null>`${r.progress}->'log'`,
+      requestUrl: sql<string | null>`case when ${r.trigger} = 'url' then ${r.request}->>'url' end`,
+      startedAt: r.startedAt,
+    })
     .from(r)
     .where(and(eq(r.status, "failed"), gt(r.startedAt, since)))
     .orderBy(desc(r.startedAt))
     .limit(limit);
+  const failedRuns = failedRaw.map(({ requestUrl, log, ...x }) => ({
+    ...x,
+    host: x.trigger === "url" ? (requestUrl ? hostOf(requestUrl) : openingHost(log)) : null,
+  }));
 
   const a = schema.applications;
   const failedApps = await db
@@ -49,20 +77,34 @@ export async function badResultsSince(since: Date, limit = 50) {
     .limit(limit);
 
   const searchIds = [...new Set(rejected.map((f) => f.searchId))];
+  const userIds = [...new Set(rejected.map((f) => f.userId))];
+  // Runs of the find's search, plus account-level ones: before runs were per search (#8) an account-level run saved
+  // to the active search, so its trace is the one to open for a find no search run covers (#2790).
   const runs = searchIds.length
-    ? await db.select({ id: r.id, searchId: r.searchId, startedAt: r.startedAt, finishedAt: r.finishedAt }).from(r).where(inArray(r.searchId, searchIds))
+    ? await db
+        .select({ id: r.id, userId: r.userId, searchId: r.searchId, trigger: r.trigger, startedAt: r.startedAt, finishedAt: r.finishedAt })
+        .from(r)
+        .where(or(inArray(r.searchId, searchIds), and(isNull(r.searchId), inArray(r.userId, userIds))))
     : [];
   // No user id goes out: the trace already carries the hashed person id.
-  const notAFit = rejected.map((f) => ({
-    opportunityId: f.opportunityId,
-    company: f.company,
-    title: f.title,
-    score: f.score,
-    reasonsMatch: f.reasonsMatch,
-    reason: f.reason,
-    addedAt: f.addedAt,
-    traceId: runOf(f.addedAt, runs.filter((x) => x.searchId === f.searchId)),
-  }));
+  const notAFit = rejected.map((f) => {
+    const { userId, searchId, ...item } = f;
+    const ofSearch = runs.filter((x) => x.searchId === searchId);
+    const hit = runOf(f.addedAt, ofSearch);
+    if (hit) return { ...item, traceId: hit, traceNote: null, traceMiss: null };
+    // A resume scan never saves finds, so an account-level run covering the time is the one that added it.
+    const account = runOf(
+      f.addedAt,
+      runs.filter((x) => !x.searchId && x.userId === userId && (x.trigger === "scheduled" || x.trigger === "manual")),
+    );
+    if (account) return { ...item, traceId: account, traceNote: "account-level run", traceMiss: null };
+    const miss = !ofSearch.length
+      ? "this search has no runs"
+      : ofSearch.every((x) => f.addedAt.getTime() < x.startedAt.getTime())
+        ? "added before this search's first run"
+        : "no run of this search covers the time it was added";
+    return { ...item, traceId: null, traceNote: null, traceMiss: miss };
+  });
 
   return { since: since.toISOString(), failedRuns, failedApps, notAFit };
 }

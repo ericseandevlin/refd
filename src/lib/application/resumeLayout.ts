@@ -11,7 +11,8 @@ export type Block =
   | { t: "role"; text: string; right?: string }
   /** A title under an employer heading: several titles at one company, or clients under a freelance umbrella (#137). */
   | { t: "subrole"; text: string; right?: string }
-  | { t: "bullet"; text: string }
+  /** `lead` is a bold label before the text, "Revenue Growth:" in Career Highlights (#1326). */
+  | { t: "bullet"; text: string; lead?: string }
   | { t: "text"; text: string };
 
 // A month, then a four-digit year or a short one with its apostrophe ("Jan '19", "Mar’21"); the open end is also "Today",
@@ -44,8 +45,17 @@ export function splitRole(line: string): { text: string; right?: string } {
   const parts = line.split(/\s+\|\s+/);
   if (parts.length > 1 && DATE.test(parts[parts.length - 1])) return { text: parts.slice(0, -1).join(" | "), right: parts[parts.length - 1] };
   const m = line.match(new RegExp(`^(.*?)[,\\s]+(${DATE.source})$`, "i"));
-  if (m && m[1].trim()) return { text: m[1].replace(/[,|]\s*$/, "").trim(), right: m[2].trim() };
+  // The mark before the dates goes with them: a comma or pipe, and a "·", "•", "/" or dash too (#2921).
+  if (m && m[1].trim()) return { text: m[1].replace(/\s*[,|·•/\p{Pd}]\s*$/u, "").trim(), right: m[2].trim() };
   return { text: line };
+}
+
+/** A bullet that opens with a bold label ("**Revenue Growth:** grew...") keeps the label apart, so it stays bold (#1326). */
+function bulletOf(raw: string): Block {
+  const m = /^\*\*([^*]{2,60}?:?)\*\*:?\s+(.+)$/.exec(raw.trim());
+  if (!m) return { t: "bullet", text: strip(raw) };
+  const lead = strip(m[1]).replace(/:?$/, ":");
+  return { t: "bullet", lead, text: strip(m[2]) };
 }
 
 /**
@@ -76,11 +86,50 @@ export function parseDraft(md: string): Block[] {
     } else if (!seenSection && out[0]?.t === "name" && !h && !/^[-*•]\s+/.test(line)) header.push({ t: contactish(line) ? "contact" : "headline", text: strip(line) });
     else if (h && h[1].length === 4) out.push({ t: "subrole", ...splitRole(strip(h[2])) });
     else if (h) out.push({ t: "role", ...splitRole(strip(h[2])) });
-    else if (/^[-*•]\s+/.test(line)) out.push({ t: "bullet", text: strip(line.replace(/^[-*•]\s+/, "")) });
+    else if (/^[-*•]\s+/.test(line)) out.push(bulletOf(line.replace(/^[-*•]\s+/, "")));
     else out.push({ t: "text", text: strip(line) });
   }
   if (!seenSection) out.push(...orderHeader(header));
-  return out;
+  return headlineOnce(datesOnce(out));
+}
+
+const plainWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * A line under the name that is only the start of the summary goes: the resume said it twice, one above the other (Eric,
+ * 2026-12-20, ERI-3462). A short title ("Senior Accountant") stays, also when the summary starts with it.
+ */
+function headlineOnce(blocks: Block[]): Block[] {
+  const at = blocks.findIndex((b) => b.t === "section" && SUMMARY_HEADING.test(b.text));
+  if (at < 0) return blocks;
+  const end = blocks.findIndex((b, i) => i > at && b.t === "section");
+  const summary = plainWords(blocks.slice(at + 1, end < 0 ? undefined : end).map((b) => ("text" in b ? b.text : "")).join(" "));
+  return blocks.filter((b) => {
+    if (b.t !== "headline") return true;
+    const h = plainWords(b.text);
+    return h.split(" ").length < 6 || !summary.startsWith(h);
+  });
+}
+
+const sameSpan = (a?: string, b?: string) => !!a && !!b && a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * An employer heading with one title under it and the same dates shows the dates once, on the employer line. The
+ * master resume keeps that shape as the person wrote it, so the preview and the .docx printed the span twice
+ * (2026-12-21 walkthrough). A title with its own, shorter dates keeps them.
+ */
+function datesOnce(blocks: Block[]): Block[] {
+  return blocks.map((b, i) => {
+    if (b.t !== "subrole") return b;
+    let j = i - 1;
+    while (j >= 0 && blocks[j].t !== "role" && blocks[j].t !== "subrole" && blocks[j].t !== "section") j--;
+    const boss = blocks[j];
+    if (boss?.t !== "role") return b;
+    let k = i + 1;
+    while (k < blocks.length && blocks[k].t !== "role" && blocks[k].t !== "subrole" && blocks[k].t !== "section") k++;
+    if (blocks[k]?.t === "subrole") return b;
+    return sameSpan(boss.right, b.right) ? { t: "subrole", text: b.text } : b;
+  });
 }
 
 /**
@@ -212,7 +261,7 @@ export const isTemplate = (t: unknown): t is Template => typeof t === "string" &
 /** Plain text for pasting into a form's text box: the same structure, no markup. */
 export function toPlain(md: string) {
   return parseDraft(md)
-    .map((b) => (b.t === "section" ? `\n${b.text.toUpperCase()}` : b.t === "bullet" ? `• ${b.text}` : b.t === "role" ? `\n${b.text}${b.right ? `    ${b.right}` : ""}` : b.t === "subrole" ? `${b.text}${b.right ? `    ${b.right}` : ""}` : b.text))
+    .map((b) => (b.t === "section" ? `\n${b.text.toUpperCase()}` : b.t === "bullet" ? `• ${b.lead ? `${b.lead} ` : ""}${b.text}` : b.t === "role" ? `\n${b.text}${b.right ? `    ${b.right}` : ""}` : b.t === "subrole" ? `${b.text}${b.right ? `    ${b.right}` : ""}` : b.text))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -231,22 +280,30 @@ export function letterHeaderFrom(resumeMd: string | undefined, fallbackName: str
 
 // "Executive Summary", "Career Profile", "Summary of Qualifications" too: a missed heading put Experience above the summary (#767).
 export const SUMMARY_HEADING = /^(?:(?:professional|executive|career|personal|qualifications)\s+)?(?:summary|profile)(?:\s+summary)?(?:\s+of\s+qualifications)?$|^about(?:\s+me)?$/i;
+/** Career Highlights takes the summary's place when the person picks that layout (#1326). */
+export const HIGHLIGHTS_HEADING = /^(?:career|key)?\s*highlights$/i;
+/** Career Highlights in the raw markdown, before parsing: the review page marks which layout a version uses. */
+export const HIGHLIGHTS_IN_MD = /^#{1,3}\s*(?:career|key)?\s*highlights\b/im;
+/** The most highlights one resume carries (#1326): more buries Experience. */
+export const MAX_HIGHLIGHTS = 4;
 const EXPERIENCE = /^(experience|work experience|professional experience|employment|work history)$/i;
 
 /**
  * Sentence ends: a period after a lowercase letter, digit, % or ), then a capital. "U.S. Bank" and "Inc." don't count,
- * and neither do "e.g. React" or "i.e. Vue" (#890), or "Warner Bros. Discovery" and "Mt. Sinai" (#1656).
+ * and neither do "e.g. React" or "i.e. Vue" (#890), or "Warner Bros. Discovery" and "Mt. Sinai" (#1656). A name in
+ * capitals ends one too, "at IBM. Leads" (#2869); its first capital can't follow a period, so "U.S." stays whole.
  */
 export function sentences(text: string): string[] {
   return text
-    .split(/(?<=[a-z0-9%)][.!?])(?<!\b(?:Inc|Co|Corp|Ltd|Bros|Mfg|Intl|Assn|Dept|Univ|Jr|Sr|St|Mt|Ft|Mr|Mrs|Ms|Dr|Prof|vs|etc|approx|[eE]\.g|[iI]\.e)\.)\s+(?=[A-Z])/)
+    .split(/(?<=(?:[a-z0-9%)]|(?<![\w.])[A-Z]{2,})[.!?])(?<!\b(?:Inc|Co|Corp|Ltd|Bros|Mfg|Intl|Assn|Dept|Univ|Jr|Sr|St|Mt|Ft|Mr|Mrs|Ms|Dr|Prof|vs|etc|approx|[eE]\.g|[iI]\.e)\.)\s+(?=[A-Z])/)
     .map((x) => x.trim())
     .filter(Boolean);
 }
 
 /**
- * Hold a resume draft to the 10-second rules: the summary is one sentence, and Experience comes right
- * after it, so the most recent role and its dates sit in the top third. Returns what it changed.
+ * Hold a resume draft to the 10-second rules: the summary is one sentence (or Career Highlights is at
+ * most four bullets), and Experience comes right after the top section, so the most recent role and
+ * its dates sit in the top third. Returns what it changed.
  */
 export function shapeResume(md: string): { md: string; fixed: string[] } {
   const lines = md.replace(/\r/g, "").split("\n");
@@ -256,8 +313,17 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
   const secs = starts.map((s, j) => ({ title: lines[s].trim().replace(/^##\s+/, "").replace(/\*/g, "").trim(), lines: lines.slice(s, starts[j + 1] ?? lines.length) }));
   const fixed: string[] = [];
 
-  const sum = secs.find((x) => SUMMARY_HEADING.test(x.title));
-  if (sum) {
+  const hi = secs.find((x) => HIGHLIGHTS_HEADING.test(x.title));
+  if (hi) {
+    // Career Highlights carries at most four bullets (#1326); the ones cut are named, so nothing is lost quietly.
+    const bullets = hi.lines.slice(1).filter((l) => /^\s*[-*•]\s+/.test(l));
+    if (bullets.length > MAX_HIGHLIGHTS) {
+      hi.lines = [hi.lines[0], ...bullets.slice(0, MAX_HIGHLIGHTS), ""];
+      fixed.push(`Kept the first ${MAX_HIGHLIGHTS} career highlights. Left out: ${bullets.slice(MAX_HIGHLIGHTS).map((l) => `"${l.replace(/^\s*[-*•]\s+/, "").replace(/\*\*/g, "")}"`).join(", ")}`);
+    }
+  }
+  const sum = hi ?? secs.find((x) => SUMMARY_HEADING.test(x.title));
+  if (sum && sum !== hi) {
     const body = sum.lines.slice(1).map((l) => l.trim()).filter(Boolean);
     const text = body.map((l) => l.replace(/^[-*•]\s+/, "")).join(" ");
     const all = sentences(text);
@@ -274,13 +340,13 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
     secs.splice(si, 1);
     secs.splice(ex, 0, sum);
     ex++;
-    fixed.push("Moved your summary above Experience, so it's the first thing a recruiter reads.");
+    fixed.push(`Moved your ${hi ? "career highlights" : "summary"} above Experience, so it's the first thing a recruiter reads.`);
   }
   const want = sum ? secs.indexOf(sum) + 1 : 0;
   if (ex > want) {
     const [e] = secs.splice(ex, 1);
     secs.splice(want, 0, e);
-    fixed.push(`Moved Experience up${sum ? " to right after the summary" : " to the top"}, so your latest role shows in the first 10 seconds.`);
+    fixed.push(`Moved Experience up${sum ? ` to right after the ${hi ? "career highlights" : "summary"}` : " to the top"}, so your latest role shows in the first 10 seconds.`);
   }
   fixed.push(...shapeExperience(secs));
   if (!fixed.length) return { md, fixed };
@@ -296,31 +362,47 @@ export function shapeResume(md: string): { md: string; fixed: string[] } {
 type Kid = { head: string; body: string[] };
 type Entry = { head: string; body: string[]; kids: Kid[] };
 /** Month counts for each end; sy/ey mark an end given as a bare year, so its month is a guess (#939). */
-type Span = { s: number; e: number; from: string; to: string; sy?: boolean; ey?: boolean };
+export type Span = { s: number; e: number; from: string; to: string; sy?: boolean; ey?: boolean };
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const FREELANCE = /\b(freelance|self-employed|independent contractor)\b/i;
 const PROJECTS = /^(selected )?projects$/i;
 
+/** A two-digit year in full: "19" is 2019, "98" is 1998 (#2883). */
+const fullYear = (yy: string) => (+yy <= (new Date().getFullYear() % 100) + 1 ? 2000 : 1900) + +yy;
+const ISO_MONTH = /(?:19|20)\d{2}-(0[1-9]|1[0-2])\b/;
+
 /** A month count for one side of a date range; Present is open-ended. */
 function when(s: string, end: boolean): number | null {
   // "Today", "Ongoing" and "to date" are open ends like "Present" (#2160).
   if (/present|current|now|today|ongoing|^\s*(?:(?:to|till|til|until)\s+)?date\s*$/i.test(s)) return Infinity;
-  const y = s.match(/(19|20)\d{2}/);
+  // A short year is a year too: "Jan '19", "03/22" (#2883).
+  const t = s.replace(/['’‘](\d{2})\b/, (_, yy: string) => ` ${fullYear(yy)}`).replace(/^(\s*(?:0?[1-9]|1[0-2])\/)(\d{2})\s*$/, (_, mm: string, yy: string) => `${mm}${fullYear(yy)}`);
+  const y = t.match(/(19|20)\d{2}/);
   if (!y) return null;
-  const mm = s.match(/\b(\d{1,2})\//);
-  const mon = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
-  const m = mm ? +mm[1] : mon ? MONTHS.indexOf(mon[1].toLowerCase()) + 1 : end ? 12 : 1;
+  // An ISO year-month, "2020-01", names its month (#2883).
+  const iso = t.match(ISO_MONTH);
+  const mm = t.match(/\b(\d{1,2})\//);
+  const mon = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
+  const m = iso ? +iso[1] : mm ? +mm[1] : mon ? MONTHS.indexOf(mon[1].toLowerCase()) + 1 : end ? 12 : 1;
   return +y[0] * 12 + m;
 }
 
-const yearOnly = (s: string) => !/\b\d{1,2}\//.test(s) && !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(s);
+const yearOnly = (s: string) => !/\b\d{1,2}\//.test(s) && !ISO_MONTH.test(s) && !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(s);
 
-function span(right?: string): Span | null {
+// The dash between two dates, not one inside a date: "2020-01" and "Sep-2019" keep theirs, while "2019-2021" and "2020-21"
+// split, as the master rebuild reads them (#2431, #2462, #2541, #2883).
+const RANGE_SEP = /\s*(?:[–—]|(?<=\b(?:19|20)\d\d)-(?!(?:0[1-9]|1[0-2])\b(?!\/))|(?<!\b(?:19|20)\d\d|[a-z])-)\s*|\s+to\s+|\s+(?=(?:till|til|until)\s)/i;
+
+export function span(right?: string): Span | null {
   if (!right) return null;
   // "Mar 2019 till date" and "2019 until now" have no dash: the open end starts at till, til or until, or the whole line
   // read as the start and the end, and the current job looked finished (#2380).
-  const [from, to = from] = right.split(/\s*[–-]\s*|\s+to\s+|\s+(?=(?:till|til|until)\s)/i);
+  const [from, end = from] = right.split(RANGE_SEP);
+  // A two-digit end year takes the start's century: "2019 – 21" ends in 2021, "1998 – 03" in 2003 (#2883).
+  const sy = from.match(/(19|20)\d{2}/)?.[0];
+  const yy = /^\s*(\d{2})\s*$/.exec(end)?.[1];
+  const to = sy && yy ? String(+sy.slice(0, 2) * 100 + +yy + (+yy < +sy.slice(2) ? 100 : 0)) : end;
   const s = when(from, false);
   const e = when(to, true);
   if (s === null || e === null) return null;

@@ -10,7 +10,7 @@ Checked against `main` (staging) on 2026-11-18. The full list of pages, with who
 
 | URL | Why it exists | Decision |
 |---|---|---|
-| `/` | The front door: what Lookout is, Request access, Sign in. | Keep |
+| `/` | The front door: what Refd is, Request access, Sign in. | Keep |
 | `/signin` | The only way in. | Keep |
 | `/request-access` | Waitlist and open sign-up. | Keep |
 | `/join/[code]` | Group invites for a class or meetup. | Keep |
@@ -48,7 +48,7 @@ The search switcher and kind picker (`FEATURE_SEARCHES`) are parts of pages, not
 
 ## Admin
 
-All admin pages answer 404 to anyone not in `ADMIN_EMAILS`, so they never show to a person using Lookout.
+All admin pages answer 404 to anyone not in `ADMIN_EMAILS`, so they never show to a person using Refd.
 
 | URL | Why it exists | Decision |
 |---|---|---|

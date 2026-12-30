@@ -267,6 +267,43 @@ Design Systems Lead
     }
   });
 
+  it("reads Microsoft 365, SOC 2, ISO 27001, Material 3 and other versioned names as names, not scale (#2810)", () => {
+    const bareOf = (line: string) =>
+      recruiterChecks("resume", resume.replace("Built the design system site used across the firm.", line)).some((x) => x.dim === "impact" && x.line === line);
+    for (const line of [
+      "Rolled out Microsoft 365 across the studio.",
+      "Moved the team to Office 365.",
+      "Launched on Dynamics 365.",
+      "Led the SOC 2 audit for the design platform.",
+      "Led the HIPAA and SOC 2 Type II program.",
+      "Ran the ISO 27001 certification work.",
+      "Mapped controls to ISO/IEC 27001:2022.",
+      "Migrated the Android app to Material 3.",
+      "Rebuilt the kit in Material Design 3.",
+      "Upgraded the codebase to TypeScript 5.",
+      "Built the demo in Unreal Engine 5.",
+      "Built the prototype in Unity 6.",
+      "Set up Google Analytics 4 tracking.",
+      "Rebuilt the site on Bootstrap 5.",
+      "Moved the build to Webpack 5.",
+      "Rebuilt the docs in Tailwind 4.",
+      "Moved the app to .NET 8.",
+      "Rewrote the API in C# 12.",
+      "Moved to Postgres 16.",
+    ]) {
+      expect(bareOf(line), line).toBe(true);
+    }
+    for (const line of [
+      "Rolled out Microsoft 365 to 400 staff.",
+      "Passed the SOC 2 audit 3 weeks early.",
+      "Cut Webpack 5 build time by 40%.",
+      "Moved 12 services to .NET 8.",
+      "Lifted Google Analytics 4 conversions 2x.",
+    ]) {
+      expect(bareOf(line), line).toBe(false);
+    }
+  });
+
   it("flags vague skill phrases in the skills section", () => {
     expect(f.some((x) => x.what.includes('"Accessibility Concepts"'))).toBe(true);
   });
@@ -548,5 +585,23 @@ describe("recruiterChecks: a name and contact header above the greeting (#2287)"
   it("keeps a first paragraph that has a greeting-like line further down", () => {
     const long = "I am writing to apply for the Senior Designer role at Acme, because your team ships the work I care about most.";
     expect(whats(`${long}\nHi there, team.\n\nBest,\nJane`)).toContain("The opening line is the stock one.");
+  });
+});
+
+describe("recruiterChecks: 'Warm wishes', 'All best', 'Yours', 'Warmest' and 'Take care' are sign-offs (#2804)", () => {
+  const body = Array.from({ length: 215 }, (_, i) => (i % 2 ? "design" : "shipped")).join(" ") + ".";
+  const letter = (so: string) => `Dear Hiring Manager,\n\n${body}\n\n${so}\nJane Doe\njane.doe@example.com | (555) 123-4567 | linkedin.com/in/janedoe`;
+
+  it.each(["Warm wishes,", "Kind wishes,", "With best wishes,", "With warm wishes,", "All best,", "Yours,", "Warmest,", "Warm,", "Take care,"])(
+    "leaves the contact block after %j out of the word count",
+    (so) => {
+      expect(recruiterChecks("cover_letter", letter(so)).map((f) => f.what)).toEqual([]);
+    },
+  );
+
+  it("still counts a closing paragraph that only starts like a sign-off", () => {
+    const long = Array.from({ length: 210 }, () => "shipped").join(" ") + ".";
+    const text = `Dear Hiring Manager,\n\n${long}\n\nTake care of the details and the product follows, which is how I work every day.\n\nBest,\nJane Doe`;
+    expect(recruiterChecks("cover_letter", text).map((f) => f.what)).toContain("About 226 words.");
   });
 });

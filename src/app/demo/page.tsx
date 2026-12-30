@@ -29,7 +29,8 @@ export default async function Page() {
         </span>
         <a href="https://github.com/ericseandevlin/refd" style={{ marginLeft: "auto", color: "#F8A865", fontWeight: 600 }}>Code on GitHub</a>
       </div>
-      <main>
+      {/* The demo banner is sticky, so the docked pane sticks below it, not under it (#1331). */}
+      <main style={{ "--pane-top": "60px" } as React.CSSProperties}>
         <Finds />
       </main>
     </StoreProvider>

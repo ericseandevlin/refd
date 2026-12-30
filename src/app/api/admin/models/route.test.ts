@@ -50,7 +50,7 @@ describe("GET /api/admin/models (#435)", () => {
     ]);
   });
 
-  it("lists only the OpenCode families Lookout can call, by id, with no prices", async () => {
+  it("lists only the OpenCode families Refd can call, by id, with no prices", async () => {
     // A fresh Response per call: a body can be read only once (#452).
     fetchMock.mockImplementation(async () => answer([{ id: "kimi-k2" }, { id: "claude-sonnet-4" }, { id: "GLM-4.6" }, { id: "gpt-5" }, { id: "deepseek-v3" }]));
     const zen = await list("opencode");

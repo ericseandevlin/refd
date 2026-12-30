@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({ db, schema }));
 let signupMode: "open" | "invite" = "invite";
 vi.mock("@/lib/config", () => ({ getAccessConfig: async () => ({ signupMode, dailyBudgetUsd: 10, userDailyBudgetUsd: 2 }) }));
 
-const { ensureUser, isAdmin, mayLogIn } = await import("./users");
+const { ensureUser, findUserByEmail, isAdmin, mayLogIn, touchLogin } = await import("./users");
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: path.resolve(__dirname, "../../drizzle") });
@@ -115,5 +115,26 @@ describe("isAdmin", () => {
     expect(isAdmin({ isAdmin: true, email: "x@example.com" })).toBe(true);
     expect(isAdmin({ isAdmin: false, email: " Boss@Example.com" })).toBe(true);
     expect(isAdmin({ isAdmin: false, email: "x@example.com" })).toBe(false);
+  });
+});
+
+describe("findUserByEmail (#2928)", () => {
+  it("matches whatever the case and spacing, of the input and of the stored email", async () => {
+    const [low, old] = await db.insert(schema.users).values([{ email: "maya@example.com" }, { email: "Old@Example.com" }]).returning();
+    expect((await findUserByEmail(" MAYA@example.com "))?.id).toBe(low.id);
+    expect((await findUserByEmail("old@example.com"))?.id).toBe(old.id);
+    expect(await findUserByEmail("nobody@example.com")).toBeNull();
+  });
+});
+
+describe("touchLogin (#2928)", () => {
+  it("stamps the last login on that user only", async () => {
+    const [a, b] = await db.insert(schema.users).values([{ email: "a@example.com" }, { email: "b@example.com" }]).returning();
+    const before = Date.now();
+    await touchLogin(a.id);
+    const [ra] = await db.select().from(schema.users).where(eq(schema.users.id, a.id));
+    const [rb] = await db.select().from(schema.users).where(eq(schema.users.id, b.id));
+    expect(ra.lastLoginAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(rb.lastLoginAt).toBeNull();
   });
 });

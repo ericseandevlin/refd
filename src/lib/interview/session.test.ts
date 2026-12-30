@@ -27,7 +27,7 @@ const declineKeywords = vi.fn(async (_app: string, _terms: string[]) => {});
 vi.mock("./keywords", async (orig) => ({ ...(await orig<typeof import("./keywords")>()), missingKeywords: async () => focus, declineKeywords }));
 vi.mock("@/lib/ai/runs", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/runs")>()), assertBudget: async () => {} }));
 
-const { act, earlierTurns, interviewView, openInterview, EARLIER_PAGE, SITTING_GAP_MS, STOP_NOTE } = await import("./session");
+const { act, earlierTurns, interviewView, openInterview, DONE_NOTE, EARLIER_PAGE, SITTING_GAP_MS, STOP_NOTE } = await import("./session");
 const { FACTS_IN_PROMPT, TOPICS_IN_PROMPT } = await import("./interviewer");
 const { LOCK } = await import("./rules");
 
@@ -440,6 +440,30 @@ describe("the walkthrough faults (#1531)", () => {
     expect(after.current?.question).toBe("Tell me about your work on multi-location consolidation: where it was, your part, and what changed.");
   });
 
+  it("asks a new topic after an answer when the next question and its retry are refused, not 'every gap' (#2902)", async () => {
+    const { user } = await seedUser(ALL_ANSWERS);
+    replies = [ask("cost accounting")];
+    const v = await openInterview(user.id);
+    // Both tries pick the topic just answered as a new topic, so code refuses them; the reload-style step asks a new one.
+    replies = [ask("cost accounting"), ask("Cost  Accounting"), ask("variance analysis")];
+    const r = await act(user.id, v.current!.id, "answer", "I set up standard costs for about 400 SKUs during the NetSuite move.");
+    expect(r.note).toBeNull();
+    const after = await interviewView(user.id);
+    expect(after.current?.question).toBe("Tell me about variance analysis.");
+    expect(completeJSON).toHaveBeenCalledTimes(4);
+  });
+
+  it("still says 'every gap' after an answer when the model says done", async () => {
+    const { user } = await seedUser(ALL_ANSWERS);
+    replies = [ask("cost accounting")];
+    const v = await openInterview(user.id);
+    const done: InterviewTurnOut = { backs: [], facts: [], next: { type: "done", topic: "", question: "", why: "", closest: "" } };
+    replies = [ask("cost accounting"), done];
+    const r = await act(user.id, v.current!.id, "answer", "I set up standard costs for about 400 SKUs during the NetSuite move.");
+    expect(r.note).toBe(DONE_NOTE);
+    expect(completeJSON).toHaveBeenCalledTimes(3);
+  });
+
   it("keeps a question whose closest line is not really in the resume", async () => {
     const { user } = await seedUser(ALL_ANSWERS);
     replies = [{ backs: [], facts: [], next: { type: "new_topic", topic: "team size", question: "How many people were on the team you managed?", why: "It shows scope.", closest: "Led a team of 3 designers" } }];
@@ -498,6 +522,19 @@ describe("one interview, opened from an application's keywords (#1485)", () => {
     const v = await openInterview(user.id, APP);
     expect(v.current).toMatchObject({ question: "Tell me about a show you ran.", followUp: false });
     expect(completeJSON).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a follow-up that takes unmentioned work for granted, and counts what the answers said as told (walkthrough 12-22)", async () => {
+    const { user } = await seedUser(ALL_ANSWERS);
+    replies = [ask("external filings", "Tell me about external filings you worked on.")];
+    let v = await openInterview(user.id);
+    replies = [
+      ask("external filings", "For the quarterly 10-Q preparation at a listed group, what did you do?", "follow_up"),
+      ask("external filings", "Tell me about the nonprofit statements you prepared: what was your part in the nonprofit statements review?", "follow_up"),
+    ];
+    v = await interviewView(user.id, (await act(user.id, v.current!.id, "answer", "I put together the nonprofit statements every year.")).note);
+    expect(v.current?.question).toContain("nonprofit statements");
+    expect(completeJSON.mock.calls.at(-1)![0].user).toContain("they never said they did this work");
   });
 
   it("still asks a missing keyword when the model asks nothing", async () => {

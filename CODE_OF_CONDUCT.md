@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Lookout follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+Refd follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
 In short: be respectful and constructive, assume good intent, and keep criticism about the work. Harassment, personal attacks, discriminatory language and publishing someone's private information aren't accepted, in issues, pull requests or anywhere the project is discussed.
 

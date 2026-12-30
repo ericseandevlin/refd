@@ -9,7 +9,7 @@ const noop = () => {};
 describe("404 and error pages (#396)", () => {
   it("404 has the wordmark, says what happened, and links home", () => {
     const html = renderToStaticMarkup(<NotFound />);
-    expect(html).toContain("Lookout");
+    expect(html).toContain("Refd");
     expect(html).toContain("This page isn");
     expect(html).toContain('href="/"');
   });

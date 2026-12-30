@@ -45,7 +45,8 @@ export async function listErrors(q = "", now = new Date()) {
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000);
   const [{ day, week }] = await db
     .select({
-      day: sql<number>`count(*) filter (where ${t.at} >= ${since(1)})::int`,
+      // An ISO string, not a Date: postgres-js refuses a Date in raw SQL (#2841, as #373).
+      day: sql<number>`count(*) filter (where ${t.at} >= ${since(1).toISOString()}::timestamptz)::int`,
       week: sql<number>`count(*)::int`,
     })
     .from(t)

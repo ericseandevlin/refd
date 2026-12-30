@@ -27,7 +27,7 @@ describe("settledStatus", () => {
     expect(settledStatus(null, [approved], true)).toBe("manual");
   });
 
-  it("never turns Submit for me back on after Lookout clicked Submit (#865)", () => {
+  it("never turns Submit for me back on after Refd clicked Submit (#865)", () => {
     expect(settledStatus("browser", [approved], true, true)).toBe("manual");
     expect(settledStatus("browser", [{ required: true, approvedVersionId: null }], true, true)).toBe("needs_review");
   });

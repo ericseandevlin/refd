@@ -1,6 +1,6 @@
-# Lookout strategy
+# Refd strategy
 
-What Lookout is for, who it serves, the bet it makes, and how we'll know if the bet is right. [ROADMAP.md](ROADMAP.md) has the full list of work; the Now / Next / Later view below groups it by the goal it moves. Short PRDs for the Next items are in [docs/prds.md](docs/prds.md).
+What Refd is for, who it serves, the bet it makes, and how we'll know if the bet is right. [ROADMAP.md](ROADMAP.md) has the full list of work; the Now / Next / Later view below groups it by the goal it moves. Short PRDs for the Next items are in [docs/prds.md](docs/prds.md).
 
 Lines marked **Guess** are best guesses waiting for Eric to confirm or change.
 
@@ -14,7 +14,7 @@ Volume doesn't fix it. In Huntr's Q1 2026 data, people who sent 100+ application
 
 People with a specific next step in mind and a career that doesn't fit in a title field. Senior and mid-career people, career changers, anyone whose "what I'm great at" takes a paragraph.
 
-It's also for people who aren't looking. Most people search every six months, feel behind, and give up. Lookout searches on their schedule whether they think about it or not, and new matches land on their board.
+It's also for people who aren't looking. Most people search every six months, feel behind, and give up. Refd searches on their schedule whether they think about it or not, and new matches land on their board.
 
 Right now that's a handful of friends in a private beta. After the January 10 gate, friends of friends through a waitlist: people with a job who would move for the right one.
 
@@ -23,7 +23,7 @@ Right now that's a handful of friends in a private beta. After the January 10 ga
 A search that knows you before it looks will find better matches than a search that only knows a title. And it can do that cheaply, on open models, if the work is split into small steps and the hard rules live in code.
 
 Three parts to it:
-- **Context in.** Five questions, a resume, a LinkedIn PDF and links. Lookout writes a search profile you can see and fix.
+- **Context in.** Five questions, a resume, a LinkedIn PDF and links. Refd writes a search profile you can see and fix.
 - **Reading every posting.** It reads each one in full and scores it 1 to 5 against you. A dealbreaker drops the role; under your floor or in the wrong place caps it at 3.
 - **It learns from you.** "Not a fit" reasons and notes on finds go into the next search.
 
@@ -31,7 +31,7 @@ The same engine should work for any kind of find. Jobs are the first. RFPs are t
 
 ## Non-goals
 
-- A job board. Lookout doesn't host postings or sell anything to employers.
+- A job board. Refd doesn't host postings or sell anything to employers.
 - Mass applying. Auto-apply drafts, you review, you press Submit.
 - Growth before quality. No marketing until the beta numbers say the finds are good.
 - A business, yet. It's a side project. The beta decides whether it should become one.
@@ -45,7 +45,7 @@ The beta runs through January 10, 2027. Goals, measured in Admin > Metrics (#36)
 
 - 5 people active every week
 - 1 or more finds acted on per active person per week
-- At least 1 interview from a Lookout find
+- At least 1 interview from a Refd find
 - Week-4 retention of 60% or better
 - Under $1 per active person per month
 - Zero data incidents
@@ -58,7 +58,7 @@ The beta runs through January 10, 2027. Goals, measured in Admin > Metrics (#36)
 - People come back but don't act: the scoring is off, or the profile is missing something the questions don't ask.
 - Cost per person goes over $1 at five users: the cheap-model bet needs another look before more people join.
 - People don't trust what auto-apply writes: they rewrite most drafts, or never press Submit. Auto-apply is only useful if people trust it, so that would mean slowing it down and fixing the drafts first.
-- **Guess:** stop building new features if, by January 10, fewer than 3 people are active weekly and nobody outside Eric has acted on a find in the last 4 weeks. Lookout then becomes a finished portfolio piece that Eric keeps running.
+- **Guess:** stop building new features if, by January 10, fewer than 3 people are active weekly and nobody outside Eric has acted on a find in the last 4 weeks. Refd then becomes a finished portfolio piece that Eric keeps running.
 
 ## Now / Next / Later
 

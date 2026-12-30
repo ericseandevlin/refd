@@ -108,6 +108,13 @@ function hiddenByDeclarations(value: string) {
   const clip = d.get("clip")?.match(/^rect\(\s*(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)(?:px)?\s*\)$/);
   const clipped = !!clip && (Number(clip[2]) - Number(clip[4]) <= 1 || Number(clip[3]) - Number(clip[1]) <= 1);
   const ink = color ? parseColor(color) : null;
+  // A clip-path shape with no area: a zero radius before "at", or a polygon of under three points (#2805).
+  const noArea = (v?: string) => {
+    const shape = v?.match(/^(circle|ellipse|polygon)\(([^()]*)\)$/);
+    if (!shape) return false;
+    if (shape[1] === "polygon") return shape[2].split(",").length < 3;
+    return shape[2].split(/\s+at\s+/)[0].trim().split(/\s+/).some(zero);
+  };
   return (
     d.get("display") === "none" ||
     d.get("visibility") === "hidden" ||
@@ -131,7 +138,13 @@ function hiddenByDeclarations(value: string) {
     Number(d.get("clip-path")?.match(/^inset\(\s*(\d+(?:\.\d+)?)%/)?.[1] ?? 0) >= 50 ||
     offScreen ||
     clipped ||
-    ((zero(d.get("height")) || zero(d.get("max-height"))) && d.get("overflow") === "hidden") ||
+    // Zero width clips the text the same way as zero height (#2805).
+    ((zero(d.get("height")) || zero(d.get("max-height")) || zero(d.get("width")) || zero(d.get("max-width"))) && d.get("overflow") === "hidden") ||
+    // "filter: opacity(0)", the "scale: 0" property, and a clip-path with no area: "circle(0)", "ellipse(0 10px)", a polygon of
+    // under three points (#2805). "filter: opacity(0.5)", "scale: 1.2" and "circle(50%)" show.
+    [...(d.get("filter") ?? "").matchAll(/\bopacity\(\s*(\d*\.?\d+)(%)?\s*\)/g)].some((o) => Number(o[1]) / (o[2] ? 100 : 1) < 0.05) ||
+    (d.get("scale") ?? "").split(/\s+/).some(zero) ||
+    noArea(d.get("clip-path")) ||
     // The 1px box screen-reader text uses: no one sees it (#1720).
     (tiny(d.get("width")) && tiny(d.get("height")) && d.get("overflow") === "hidden")
   );
@@ -161,19 +174,31 @@ const STYLE_ENTITIES: Record<string, string> = {
 };
 
 /**
- * A style value as a browser reads it: HTML entities decoded, then CSS comments dropped, so "display&colon;none",
- * "&#100;isplay:none" and "display:/&ast;x&ast;/none" read as "display:none" (#2226). A decoded double quote becomes a
- * single one, so the value's own quotes still end it.
+ * CSS escapes a browser reads in a property or keyword: "dis\play", "\64isplay", "\6e one" (#3027). Only to a letter
+ * or a hyphen, so an escaped quote or digit ("font-size:\30", which a browser drops as invalid) stays as written.
+ */
+const cssUnescape = (css: string) =>
+  css.replace(/\\(?:([0-9a-f]{1,6})[ \t\n\f]?|([^\n0-9a-f]))/gi, (all, hex: string | undefined, ch: string | undefined) => {
+    const c = hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff) || 0xfffd) : (ch ?? "");
+    return /^[a-z-]$/i.test(c) ? c : all;
+  });
+
+/**
+ * A style value as a browser reads it: HTML entities decoded, then CSS comments dropped and CSS escapes read (#3027), so
+ * "display&colon;none", "&#100;isplay:none" and "display:/&ast;x&ast;/none" read as "display:none" (#2226). A decoded
+ * double quote becomes a single one, so the value's own quotes still end it.
  */
 const cssOf = (value: string) =>
-  value
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e: string) => {
-      if (!e.startsWith("#")) return STYLE_ENTITIES[e.toLowerCase()] ?? all;
-      const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-      const c = n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
-      return c === '"' ? "'" : c;
-    })
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+  cssUnescape(
+    value
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e: string) => {
+        if (!e.startsWith("#")) return STYLE_ENTITIES[e.toLowerCase()] ?? all;
+        const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+        const c = n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
+        return c === '"' ? "'" : c;
+      })
+      .replace(/\/\*[\s\S]*?\*\//g, ""),
+  );
 
 /** The style attribute's value, quoted. Unquoted as HTML allows ("style=display:none") gets quotes so the patterns' value ends still match (#967). */
 const styleOf = (attrs: string) => {
@@ -416,8 +441,10 @@ function visibilitySheet(html: string): Visibility {
     const nested = (css.match(AT_RULE) ?? []).join("\n");
     for (const [src, top] of [[css.replace(AT_RULE, " "), true], [nested, false]] as const) {
       for (const rule of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const shows = SHOWS.test(rule[2]);
-        const hides = top && hiddenStyle(`"${rule[2].replace(/(?<![\w-])color\s*:[^;]*/gi, "").replace(/"/g, "'")}"`);
+        // The declarations' escapes, not the selector's: ".md\\:block" stays a class name (#3027).
+        const decls = cssUnescape(rule[2]);
+        const shows = SHOWS.test(decls);
+        const hides = top && hiddenStyle(`"${decls.replace(/(?<![\w-])color\s*:[^;]*/gi, "").replace(/"/g, "'")}"`);
         for (const selector of rule[1].split(",")) {
           const { keys, pseudo } = selectorKeys(selector);
           if (shows) for (const k of keys) vis.shown.add(k);
@@ -442,6 +469,8 @@ function hiddenBySheet(attrs: string, vis: Visibility) {
   return vis.hidden.some((keys) => keys.every((k) => own.has(k)));
 }
 
+const CODE_BLOCK = /<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+
 /** Remove elements a human reader can't see. Only a scraper reads them, so they are never job content. */
 export function stripHidden(html: string): { html: string; hidden: string[] } {
   const hidden: string[] = [];
@@ -456,7 +485,9 @@ export function stripHidden(html: string): { html: string; hidden: string[] } {
     if (!how || (how === "white" && onDarkBackground(html, m.index, m.attrs, (sheet ??= styleSheet(html))))) continue;
     const close = closingTag(html, m.name, m.end);
     if (!close) continue;
-    const t = html.slice(m.end, close.start).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    // Script and style code is never read as words: its quoted strings ("chatbotInitScript", "?v=") are not planted
+    // words, and the trap check reports hidden text with quotes in it (#2894).
+    const t = html.slice(m.end, close.start).replace(CODE_BLOCK, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (t) hidden.push(t);
     out += `${html.slice(at, m.index)} `;
     at = close.end;

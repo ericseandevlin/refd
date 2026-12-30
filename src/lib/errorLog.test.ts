@@ -7,7 +7,9 @@ import * as schema from "@/lib/db/schema";
 
 // An in-process Postgres with the real migrations, standing in for the app database.
 const pg = new PGlite();
-const db = drizzle(pg, { schema });
+// Every query's parameters, so a test can catch a Date sent to raw SQL: PGlite takes one, postgres-js throws (#2841).
+const params: unknown[][] = [];
+const db = drizzle(pg, { schema, logger: { logQuery: (_q, p) => void params.push(p) } });
 vi.mock("@/lib/db", () => ({ db, schema }));
 vi.mock("server-only", () => ({}));
 
@@ -52,6 +54,15 @@ describe("error log (#12)", () => {
     expect((await listErrors("scheduler", NOW)).rows.map((r) => r.message)).toEqual(["plain string thrown"]);
     // LIKE wildcards in the search are literal.
     expect((await listErrors("%", NOW)).rows).toHaveLength(0);
+  });
+
+  it("sends no Date to the database, which postgres-js refuses in raw SQL (#2841)", async () => {
+    const { listErrors } = await import("./errorLog");
+    params.length = 0;
+    await listErrors("", NOW);
+    await listErrors("finds", NOW);
+    expect(params.length).toBeGreaterThan(0);
+    expect(params.flat().filter((p) => p instanceof Date)).toEqual([]);
   });
 
   it("never throws when the insert fails", async () => {

@@ -85,6 +85,14 @@ describe("scoring reads the resume (#1531)", () => {
     expect(call.system).toContain("Never claim a gap the resume contradicts");
     expect(call.system).toContain("No em dashes");
   });
+
+  it("asks not to list a step before a credential they hold as a gap (#3015)", async () => {
+    completeJSON.mockResolvedValue({ finds: [] });
+    await scorePages(ctx, [page(1)], {} as never);
+    const call = completeJSON.mock.calls[0][0];
+    expect(call.system).toContain("A credential they hold meets every earlier step toward it: a licensed PE has passed the EIT");
+    expect(call.system).toContain("Never list an earlier step as a gap");
+  });
 });
 
 describe("scorePages: pay the model copied per month (#1636)", () => {

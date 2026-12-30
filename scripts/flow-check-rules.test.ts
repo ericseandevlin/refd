@@ -7,7 +7,7 @@ const ok = {
   step: "Sign in",
   url: "http://x/signin",
   status: 200,
-  headings: ["Sign in to Lookout"],
+  headings: ["Sign in to Refd"],
   actions: [{ role: "button", name: "Email me a sign-in link" }],
   consoleErrors: [],
   failedRequests: [],

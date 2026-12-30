@@ -24,6 +24,18 @@ describe("jobKey (#169)", () => {
     expect(jobKey("https://careers.example.com/job?ref=li&jobId=R-42")).toBe("url:careers.example.com/job?jobid=r-42");
     expect(jobKey("https://careers.example.com/job?job_id=R-42")).toBe(jobKey("https://careers.example.com/job?jobId=R-42&src=mail"));
   });
+  it.each(["jobCode", "jobNumber", "jobNo", "vacancyId", "vacancy", "jobOpeningId", "jobAdId", "requisition", "requisitionNumber", "reqNumber", "reqNo", "jobPostingId", "jobPositionId", "JobOrderID", "job_code"])(
+    "tells two jobs apart by ?%s= (#2847)",
+    (p) => {
+      const at = (id: string) => `https://careers.example.com/job-details?${p}=${id}&utm_source=linkedin`;
+      expect(jobKey(at("123"))).not.toBe(jobKey(at("456")));
+      expect(jobKey(at("123"))).toBe(jobKey(`https://careers.example.com/job-details/apply?${p}=123`));
+      expect(sameJob([at("123")], [at("456")])).toBe(false);
+    },
+  );
+  it("still drops ?ref= and ?code= as tracking (#2847)", () => {
+    expect(jobKey("https://careers.example.com/job?jobId=7&ref=li&code=abc")).toBe("url:careers.example.com/job?jobid=7");
+  });
   it("keys an Indeed or LinkedIn posting by its job ID, however the link is written (#1578)", () => {
     const jk = "indeed:0a1b2c3d4e5f6789";
     for (const u of [
@@ -110,6 +122,24 @@ describe("jobKey (#169)", () => {
   });
 });
 
+describe("Jobvite (#2848)", () => {
+  it("keys a posting by its code under /<company>/job/, /careers/<company>/job/, its form and the old ?j= link", () => {
+    for (const u of [
+      "https://jobs.jobvite.com/acme/job/oAbC1fwX",
+      "https://jobs.jobvite.com/careers/acme/job/oAbC1fwX",
+      "https://jobs.jobvite.com/acme/job/oAbC1fwX/apply?__jvst=Job%20Board&__jvsd=LinkedIn",
+      "https://app.jobvite.com/CompanyJobs/Careers.aspx?c=qAb9VfwG&page=Job%20Description&j=oAbC1fwX",
+    ])
+      expect(jobKey(u), u).toBe("jobvite:oabc1fwx");
+  });
+  it("tells two jobs apart on app.jobvite.com, and leaves the board pages alone", () => {
+    const at = (j: string) => `https://app.jobvite.com/CompanyJobs/Careers.aspx?c=qAb9VfwG&page=Job%20Description&j=${j}`;
+    expect(sameJob([at("oAbC1fwX")], [at("oZzZ9fwY")])).toBe(false);
+    expect(jobKey("https://jobs.jobvite.com/careers/acme/jobs")).toMatch(/^url:/);
+    expect(jobKey("https://jobs.jobvite.com/acme")).toMatch(/^url:/);
+  });
+});
+
 describe("sameJob", () => {
   it("matches when an embedded frame is the application's job", () => {
     expect(sameJob(["https://www.juniperworks.com/careers", "https://job-boards.greenhouse.io/embed/job_app?for=juniperworks&token=8000123"], ["https://www.juniperworks.com/careers/positions/open?gh_jid=8000123"])).toBe(true);
@@ -148,10 +178,34 @@ describe("sameJob", () => {
     expect(sameJob([ph("ACMEUSR123EXTERNALENUS", "&step=1&stepname=personalInformation")], [ph("ACMEUSR123EXTERNALENUS")])).toBe(true);
     expect(sameJob(["https://careers.acme.com/us/en"], [ph("ACMEUSR123EXTERNALENUS")])).toBe(false);
   });
+  it("matches a Phenom apply page to its job page by the ID inside ?jobSeqNo= (#2774)", () => {
+    const apply = (seq: string, host = "careers.acme.com") => `https://${host}/us/en/apply?jobSeqNo=${seq}`;
+    const job = (id: string, host = "careers.acme.com") => `https://${host}/us/en/job/${id}/Senior-Product-Designer`;
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R-12345")])).toBe(true);
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS") + "&step=1"], [job("R12345")])).toBe(true);
+    expect(sameJob([apply("EMDGUS290319ENUSEXTERNAL")], ["https://careers.acme.com/us/en/job/290319"])).toBe(true);
+    // Another job, a longer ID, or another site is not it.
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R-67890")])).toBe(false);
+    expect(sameJob([apply("ACMEUSR123456EXTERNALENUS")], [job("R12345")])).toBe(false);
+    expect(sameJob([apply("ACMEUSR12345EXTERNALENUS")], [job("R12345", "careers.globex.com")])).toBe(false);
+    // A job path with no digit names no ID to look for.
+    expect(sameJob([apply("ACMEUSEXTERNALENUS")], ["https://careers.acme.com/us/en/job/designer"])).toBe(false);
+  });
   it("tells SuccessFactors jobs apart by ?career_job_req_id= (#840)", () => {
     const sf = (id: number, extra = "") => `https://career4.successfactors.com/career?company=acme&career_ns=job_listing${extra}&career_job_req_id=${id}`;
     expect(sameJob([sf(101)], [sf(202)])).toBe(false);
     expect(sameJob([sf(101, "&navBarLevel=JOB_SEARCH")], [sf(101)])).toBe(true);
+  });
+  it("matches a SuccessFactors job link (jobreqcareer?jobId=) to its form (career?career_job_req_id=) (#2778)", () => {
+    const link = (id: number, co = "acmeP", host = "career4.successfactors.com") => `https://${host}/sfcareer/jobreqcareer?jobId=${id}&company=${co}&username=`;
+    const form = (id: number, co = "acmeP") => `https://career4.successfactors.com/career?career_ns=job_application&company=${co}&navBarLevel=JOB_SEARCH&career_job_req_id=${id}`;
+    expect(sameJob([form(12345)], [link(12345)])).toBe(true);
+    expect(sameJob([form(12345, "ACMEP")], [link(12345)])).toBe(true);
+    expect(jobKey(link(12345, "acmeP", "career2.successfactors.eu"))).toBe("successfactors:career2.successfactors.eu:acmep:12345");
+    // Another job, another employer, or another data center is not it.
+    expect(sameJob([form(12346)], [link(12345)])).toBe(false);
+    expect(sameJob([form(12345, "globexP")], [link(12345)])).toBe(false);
+    expect(sameJob([form(12345)], [link(12345, "acmeP", "career2.successfactors.eu")])).toBe(false);
   });
   it("tells two employers' jobs apart on a shared SuccessFactors or Brassring host (#895)", () => {
     const sf = (co: string) => `https://career4.successfactors.com/career?company=${co}&career_job_req_id=1234`;
@@ -160,6 +214,12 @@ describe("sameJob", () => {
     const br = (partner: string) => `https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=${partner}&siteid=5016&jobid=1234`;
     expect(sameJob([br("25678")], [br("12345")])).toBe(false);
     expect(sameJob([br("12345")], [br("12345")])).toBe(true);
+    // A job opened in the hash of Brassring's search page is that job, the same as its ?jobid= link (#2849).
+    const hash = (job: string) => `https://sjobs.brassring.com/TGnewUI/Search/Home/Home?partnerid=25678&siteid=5016#jobDetails=${job}_5016`;
+    expect(sameJob([hash("1526178")], [hash("1526999")])).toBe(false);
+    expect(sameJob([hash("1234")], [br("25678")])).toBe(true);
+    expect(sameJob([hash("1234")], [br("12345")])).toBe(false);
+    expect(jobKey("https://sjobs.brassring.com/TGnewUI/Search/Home/Home?partnerid=25678&siteid=5016#home")).toMatch(/^url:/);
     // An employer param alone names no job, so it does not change the key.
     expect(jobKey("https://career4.successfactors.com/career?company=acmeP")).toBe("url:career4.successfactors.com/career");
   });
@@ -430,5 +490,52 @@ describe("hashRoute (#2136)", () => {
   it("names no job for a plain anchor or no hash", () => {
     expect(h("https://x.com/careers#apply")).toBe("");
     expect(h("https://x.com/careers")).toBe("");
+  });
+});
+
+describe("Pinpoint with or without a locale, and Eightfold's two job addresses (#2955)", () => {
+  const a = "1234abcd-1234-1234-1234-123456789abc";
+  const b = "bbbbbbbb-1234-1234-1234-123456789abc";
+  it("matches a Pinpoint posting and its form, with or without a locale", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/en/postings/${a}/applications/new`], [`https://acme.pinpointhq.com/postings/${a}`])).toBe(true);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/en-GB/postings/${a}`])).toBe(true);
+  });
+  it("keeps two Pinpoint postings, or two employers, apart", () => {
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://acme.pinpointhq.com/postings/${b}`])).toBe(false);
+    expect(sameJob([`https://acme.pinpointhq.com/postings/${a}`], [`https://beta.pinpointhq.com/postings/${a}`])).toBe(false);
+  });
+  it("matches Eightfold's /careers/job/<pid>, ?pid= and the apply form", () => {
+    const job = "https://acme.eightfold.ai/careers/job/563362123";
+    expect(sameJob([job], ["https://acme.eightfold.ai/careers?pid=563362123&domain=acme.com"])).toBe(true);
+    expect(sameJob(["https://acme.eightfold.ai/careers/apply?pid=563362123"], [job])).toBe(true);
+  });
+  it("keeps two Eightfold jobs, or two employers, apart, and the board stays a board", () => {
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://acme.eightfold.ai/careers?pid=563362124"])).toBe(false);
+    expect(sameJob(["https://acme.eightfold.ai/careers/job/563362123"], ["https://beta.eightfold.ai/careers/job/563362123"])).toBe(false);
+    expect(jobKey("https://acme.eightfold.ai/careers?query=designer")).toMatch(/^url:/);
+  });
+});
+
+describe("Personio on .de and .com, and JazzHR's /apply/jobs/details/<code> (#3013)", () => {
+  it("matches a Personio job on either domain, and its apply step", () => {
+    const job = "https://acme.jobs.personio.de/job/1234567?language=en";
+    expect(jobKey(job)).toBe("personio:acme:1234567");
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234567?language=en&display=en"], [job])).toBe(true);
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234567/apply#apply"], [job])).toBe(true);
+  });
+
+  it("keeps two Personio jobs, or two companies, apart", () => {
+    const job = "https://acme.jobs.personio.de/job/1234567";
+    expect(sameJob(["https://acme.jobs.personio.com/job/1234568"], [job])).toBe(false);
+    expect(sameJob(["https://globex.jobs.personio.com/job/1234567"], [job])).toBe(false);
+    expect(jobKey("https://acme.jobs.personio.de/")).toMatch(/^url:/);
+  });
+
+  it("matches a JazzHR job linked at /apply/jobs/details/<code>", () => {
+    const job = "https://acme.applytojob.com/apply/AbC123xYz/Product-Designer";
+    expect(jobKey("https://acme.applytojob.com/apply/jobs/details/AbC123xYz")).toBe("jazzhr:acme.applytojob.com:abc123xyz");
+    expect(sameJob(["https://acme.applytojob.com/apply/jobs/details/AbC123xYz?source=LinkedIn"], [job])).toBe(true);
+    expect(sameJob(["https://acme.applytojob.com/apply/jobs/details/ZzZ987wVu"], [job])).toBe(false);
+    expect(jobKey("https://acme.applytojob.com/apply/jobs")).toMatch(/^url:/);
   });
 });

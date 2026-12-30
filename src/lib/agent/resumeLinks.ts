@@ -24,22 +24,31 @@ function within(a: string, b: string, max: number): boolean {
 
 /** Addresses on a host as the text writes them: on one line, and joined with the next line's first word when it wraps. */
 function addressesOn(text: string, host: string): string[] {
-  const re = new RegExp(`(?:https?://)?(?:www\\.)?${escape(host)}(/[^\\s]*)?(?:[ \\t]*\\r?\\n[ \\t]*([^\\s]+))?`, "gi");
+  // The whole host only: "janeokafor.desig" is not on "janeokafor.design", nor "jane.design" on "jane.design.co" (#2811).
+  const re = new RegExp(`(?<![\\w.@-])(?:https?://)?(?:www\\.)?${escape(host)}(?![\\w-]|\\.[a-z0-9])(/[^\\s]*)?(?:[ \\t]*\\r?\\n[ \\t]*([^\\s]+))?`, "gi");
   const out: string[] = [];
   for (const m of text.matchAll(re)) {
     const one = bare(`${host}${m[1] ?? ""}`);
     out.push(one);
-    if (m[2] && m[1]) out.push(bare(`${one}${m[2]}`));
+    // Joined from the text as written: "linkedin.com/in/" then "janedoe" keeps its slash (#2877).
+    if (m[2] && m[1]) out.push(bare(`${host}${m[1]}${m[2]}`));
   }
   return out;
 }
+
+/** Web addresses' hosts in the text, without email domains: "janeokafor.design", "github.com". */
+const hostsIn = (text: string) =>
+  [...new Set([...text.matchAll(/(?<![\w.@-])(?:https?:\/\/)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?![\w@-])/gi)].map((m) => m[1].toLowerCase()))];
 
 export function checkLinks(links: string[], text: string): string[] {
   return links.map((link) => {
     const b = bare(link).toLowerCase();
     const host = hostOf(link);
     if (!b || !host) return link;
-    const found = addressesOn(text, host);
+    let found = addressesOn(text, host);
+    // The model misread the host itself ("janeokafr.design" for "janeokafor.design"): the addresses on any host in the text
+    // within two letters of it are the ones to compare (#2811).
+    if (!found.length) found = hostsIn(text).filter((h) => within(h, host, 2)).flatMap((h) => addressesOn(text, h));
     if (found.some((a) => a.toLowerCase() === b)) return link;
     const near = found.filter((a) => a.toLowerCase() !== host && within(a.toLowerCase(), b, 2));
     if (!near.length) return link;

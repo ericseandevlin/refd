@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boardSaysClosed, classifyPage, closedNote, ownNotes, repostedNote, sentToBoardHome } from "./linkState";
 
 describe("ownNotes (#792)", () => {
-  it("drops Lookout's closed line and keeps what the person wrote", () => {
+  it("drops Refd's closed line and keeps what the person wrote", () => {
     const line = closedNote("page answered 404", "2026-11-01");
     expect(ownNotes(line)).toBe("");
     expect(ownNotes(`Ask Sam (recruiter) about this.\n\n${line}`)).toBe("Ask Sam (recruiter) about this.");
@@ -10,7 +10,13 @@ describe("ownNotes (#792)", () => {
     expect(ownNotes("Closed: the role went to an internal hire.")).toBe("Closed: the role went to an internal hire.");
   });
 
-  it("drops Lookout's reposted line too (#1362)", () => {
+  it("drops a closed line saved under the old name, Lookout (#30)", () => {
+    const old = "Closed: the posting was gone (page answered 404) as of 2026-11-01. Lookout archived it.";
+    expect(closedNote("page answered 404", "2026-11-01")).not.toBe(old);
+    expect(ownNotes(`Ask Sam about this.\n\n${old}`)).toBe("Ask Sam about this.");
+  });
+
+  it("drops Refd's reposted line too (#1362)", () => {
     const closed = closedNote("page answered 404", "2026-11-01");
     const reposted = repostedNote("2026-11-19", "https://jobs.example.com/acme/456");
     expect(ownNotes(`${closed}\n\n${reposted}`)).toBe("");
@@ -647,6 +653,15 @@ describe("classifyPage: duties about other jobs closing are not the posting clos
     expect(classifyPage(200, "TITLE: Acme\n\nTEXT:\nJob Closed").state).toBe("gone");
     expect(classifyPage(200, "TITLE: Acme\n\nTEXT:\nThis position has been filled.").state).toBe("gone");
   });
+
+  it("reads 'does not exist or has been removed' and a 'Position Filled' line as gone (#2976)", () => {
+    const body = "Senior Product Designer. You will own design systems and research. Requirements: 5 years of product design.";
+    for (const notice of ["This job does not exist or has been removed.", "This job doesn't exist or was removed", "The position no longer exists, or has been filled.", "Position Filled", "Job filled.", "This role is now filled"])
+      expect(classifyPage(200, `TITLE: Acme\n\nTEXT:\n${notice}\n${body}`).state, notice).toBe("gone");
+    // Not a whole line, or not the job: a live posting.
+    for (const duty of ["Position filled by an internal candidate in 2024, now reopened.", "Every role filled within 30 days is a win.", "Make sure each job is filled\nby Friday? No: this one is open."])
+      expect(classifyPage(200, `TITLE: Acme\n\nTEXT:\n${body}\n${duty}\n${body}`).state, duty).toBe("open");
+  });
 });
 
 describe("classifyPage: a job that changed work mode or city is still open (#1494)", () => {
@@ -856,6 +871,18 @@ describe("classifyPage: a closed line with no full stop, then a new sentence (#1
   });
   it("keeps a duty whose condition wraps onto the next line", () => {
     expect(classifyPage(200, "Product Designer, Jobs\nMake sure a listing is no longer live\nonce the role is filled, and tell candidates.").state).toBe("open");
+  });
+});
+
+describe("classifyPage: a closed notice that takes its own full stop, then an If or When sentence (#2873)", () => {
+  it.each([
+    "This job no longer exists. If you are interested in other roles, visit our careers page.",
+    "This page cannot be found. If you typed the address, check the spelling.",
+    "Sorry, we couldn't find the job you were looking for. When new roles open, they show up here.",
+    "Position filled\nIf you are interested in other roles, see our careers page.",
+    "This job no longer exists. Similar roles are now open.",
+  ])("closes %j", (text) => {
+    expect(classifyPage(200, `TITLE: Product Designer | Acme\nTEXT:\n${text}`).state).toBe("gone");
   });
 });
 
@@ -1438,11 +1465,501 @@ describe("classifyPage: hiring closed for this role, no longer being recruited, 
   });
 });
 
+describe("classifyPage: no longer accepting new, further or any applications (#2766)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["This job is no longer accepting new applications.", "This role is no longer accepting further applications.", "We're no longer accepting new applications for this role.", "This job is no longer accepting any applications.", "This posting is no longer accepting new candidates.", "No longer accepting additional applicants"])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["This job is no longer accepting new applications from recruiters.", "We are no longer accepting new applications by email; apply on this page.", "We're no longer accepting new applications through agencies.", "Once we are no longer accepting new applications, we will email you."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: no longer taking, receiving or reviewing applications (#2767)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["This job is no longer taking applications.", "This role is no longer taking applications.", "We're not taking applications for this role anymore.", "Not taking applications", "This job is no longer receiving applications.", "We are no longer reviewing applications for this role.", "This position is not taking new applications."])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["We are no longer taking applications by email; apply below.", "This role is no longer taking applications from agencies.", "We're not taking applications at this time from third-party recruiters.", "Once we are no longer reviewing applications, we will email every candidate."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: this job is gone or has disappeared (#2768)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["This job is gone.", "This position is gone", "This job has disappeared.", "Looks like this job has disappeared!", "Hmm, this job seems to have disappeared.", "Oops, this job is gone.", "The role has vanished."])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["The legacy app is gone, and you'll help build what replaces it.", "Paper forms have disappeared from our workflow.", "The old role is gone and this new one replaces it.", "The job is gone from our old site, so apply here.", "Once this role is gone, we will repost it."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
 describe("boardSaysClosed", () => {
   it("reads the closed mark on any address along the way, and nothing else", () => {
     expect(boardSaysClosed("https://job-boards.greenhouse.io/acme?error=true")).toBe(true);
     expect(boardSaysClosed("https://acme.com/careers", ["https://job-boards.greenhouse.io/acme?error=true"])).toBe(true);
     expect(boardSaysClosed("https://job-boards.greenhouse.io/acme/jobs/123")).toBe(false);
     expect(boardSaysClosed("https://acme.com/jobs?error=trueish")).toBe(false);
+  });
+});
+
+describe("classifyPage: you can no longer apply, no longer recruiting, hiring process ended (#2784)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["You can no longer apply for this job.", "You can no longer apply to this position.", "Sorry, you are no longer able to apply for this role.", "This role is no longer recruiting.", "This position is no longer hiring", "The hiring process for this role has ended.", "The recruitment process for this vacancy has closed."])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["You can no longer apply to this job by email; use the form below.", "You can no longer apply for this role through agencies.", "Our team is no longer hiring contractors.", "This role is no longer recruiting through LinkedIn, so apply here.", "The hiring process for this role has four steps."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: the job you selected or applied for, and is unavailable (#2785)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of ["The job you were looking for is unavailable.", "The page you are looking for is unavailable.", "The position you selected has been filled.", "The job you have selected is no longer available.", "The position you applied for is unavailable.", "Sorry, the role you're looking for is currently unavailable"])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of ["The role you applied for is unavailable to view until we reply.", "If the job you selected is unavailable in your region, contact us.", "The position you selected will be reviewed by the hiring team."])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: we've closed this role, hiring completed, not hiring anymore, this job ended (#2803)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "We've closed this role.",
+      "We have closed this position.",
+      "Hiring has been completed for this role.",
+      "Recruiting is complete for this position.",
+      "We are not hiring for this role anymore.",
+      "We're not hiring for this position any longer.",
+      "This job ended.",
+      "This posting ended.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "We've closed this role's first interview round; apply for the second.",
+      "Once we have closed the role, you will onboard in two weeks.",
+      "We're not hiring for this role in Berlin, only in Paris.",
+      "Hiring has been completed for our Berlin office, so this role is in Paris.",
+      "The contract for this job ended in 2023 and we now hire full time.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: hiring finished, no longer considering, stopped receiving, on hold indefinitely, expired days ago (#2821)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "Hiring for this role has finished.",
+      "Recruiting has finished for this position.",
+      "We are no longer considering applications for this role.",
+      "We have stopped receiving applications for this role.",
+      "We've stopped taking applications for this position.",
+      "This position has been put on hold indefinitely.",
+      "This role is on hold indefinitely.",
+      "This job posting expired 3 days ago.",
+      "This listing expired a week ago.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "We are no longer considering applications from agencies.",
+      "We have stopped receiving applications by email; apply on this page.",
+      "This role is on hold until Q2.",
+      "Hiring for this role has finished its first round; final interviews are next week.",
+      "Once hiring for this role has finished, you will onboard in two weeks.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: a job named an ad, internship, contract, assignment, gig or competition (#2887)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "This ad has expired.",
+      "This ad is no longer available.",
+      "Sorry, this ad has been removed.",
+      "This ad has been deleted.",
+      "This ad is closed.",
+      "This job ad was removed by the advertiser.",
+      "The ad you are looking for has expired.",
+      "This assignment has been filled.",
+      "This contract has been filled.",
+      "This contract role is no longer available.",
+      "This internship is no longer available.",
+      "This internship has been filled.",
+      "This gig is no longer available.",
+      "This assignment was filled by the agency.",
+      "This competition is closed.",
+      "This competition has now closed.",
+      "This job competition has been cancelled.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "You'll make sure the campaign runs after our TV ad was removed from air.",
+      "This contract has been filled by a vendor before; now we're hiring in-house.",
+      "This competition is closed to external applicants.",
+      "This internship is no longer available as fully remote.",
+      "Once this assignment has been filled, the posting will be removed.",
+      "You will check that this ad is no longer live after each campaign.",
+      "We run ads; a notice that says this ad has expired is one you'll write.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("classifyPage: contractions, and applications not being accepted or paused (#2913)", () => {
+  const page = (line: string) => `Senior Product Designer\nAbout the role\nYou will lead design for our platform.\n${line}\nApply now`;
+  it("reads these as gone", () => {
+    for (const line of [
+      "This job isn't accepting applications.",
+      "This job isn’t accepting applications.",
+      "We aren't accepting applications for this role.",
+      "This job's been filled.",
+      "This position’s been closed.",
+      "This role's been removed.",
+      "We can not find the job you are looking for.",
+      "Applications are not being accepted at this time.",
+      "Applications for this role are no longer being accepted.",
+      "Applications are paused for this role.",
+      "Applications for this job are on hold.",
+      "Applications have been paused.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("gone");
+  });
+  it("leaves the open look-alikes open", () => {
+    for (const line of [
+      "This job isn't accepting applications from agencies.",
+      "We aren't accepting applications by email; apply on this page.",
+      "Applications are not being accepted from third-party recruiters.",
+      "Applications are not being accepted for candidates who require sponsorship.",
+      "Applications are paused until January 5, then we review every one.",
+      "Applications are paused for our Berlin office, but this team is hiring.",
+      "If this job's been filled, we will email you.",
+      "Sponsorship for this role isn't available.",
+      "Our team hasn't stopped growing since 2019.",
+    ])
+      expect(classifyPage(200, page(line)).state, line).toBe("open");
+  });
+});
+
+describe("sentToBoardHome: a closed UKG posting sent up to its board (#2953)", () => {
+  it("reads the redirect as gone", () => {
+    const board = "https://recruiting.ultipro.com/ACM1000ACME/JobBoard/1234abcd-1234-1234-1234-123456789abc";
+    expect(sentToBoardHome(`${board}/OpportunityDetail?opportunityId=bbbbbbbb-1234-1234-1234-123456789abc`, `${board}/`)).toBe(true);
+  });
+});
+
+describe("a notice that the hire is made is a closed posting (#3045)", () => {
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "We've hired for this role.",
+    "We have hired for this position.",
+    "We’ve now hired for this job!",
+    "This role has been hired.",
+    "This position has been hired for.",
+    "We've found our candidate for this role.",
+    "We have found the right candidate for this position.",
+    "We have made a hire for this role.",
+    "Thank you for your interest. We have hired for this role",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "").state).toBe("gone");
+  });
+  it.each([
+    "We have hired for this role before and loved the results.",
+    "Once we have hired for this role, we will contact all applicants.",
+    "If we have found the right candidate, we will let you know.",
+    "We've hired for this role in London and now need someone in New York.",
+    "The person we have hired for this role will lead the team.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "").state).toBe("open");
+  });
+});
+
+describe("a deadline still ahead is not a closed notice (#2978)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Deadline: applications are closed on 30 January 2027.",
+    "Applications are closed at 11:59pm on January 30.",
+    "Applications are closed at 11:59 p.m. on Jan. 30, 2027.",
+    "This posting is closed on 2027-01-30.",
+    "Applications are closed by the 15th of January 2027.",
+    "Applications are closed on 01/31/2027.",
+    "Applications are closed on 31/01/2027.",
+    "Applications are closed end of January 2027.",
+    "Applications are closed in February 2027.",
+    // A two-digit year or dashes (#3041).
+    "Applications are closed on 01/30/27.",
+    "Applications are closed on 30.01.27.",
+    "Applications are closed on 01-30-2027.",
+    // Year first with slashes or dots (#3093).
+    "Applications are closed on 2027/01/30.",
+    "This posting is closed on 2027.1.30.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+  it.each([
+    "Applications are closed on 1 December 2026.",
+    "Applications closed on December 1.",
+    "This position was closed on 2026-11-30.",
+    "Applications are closed.",
+    "Applications are closed on 12/01/2026.",
+    "Applications are closed in November 2026.",
+    "This job is no longer available. Applications are closed at this time.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+});
+
+describe("a deadline to apply that went by is a closed posting (#2991)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Application deadline: November 30, 2026",
+    "Apply by December 1, 2026.",
+    "Applications close 1 December 2026.",
+    "Applications close on Friday, December 4, 2026.",
+    "Deadline: 2026-12-01",
+    "Closing date: 30th November 2026",
+    "Closing Date: 15 Nov 2026",
+    "Deadline to apply: Dec. 1, 2026",
+    "Applications must be received by November 15, 2026.",
+    "Closing date: 11/30/2026",
+    "Closing date: 30/11/2026",
+    // A two-digit year or dashes (#3041).
+    "Application deadline: 12/20/26",
+    "Application deadline: 12/20/26 11:59 PM",
+    "Closing date: 20.12.26",
+    "Closing date: 12-20-2026",
+    // Year first with slashes or dots (#3093).
+    "Closing date: 2026/12/20",
+    "Application deadline: 2026/12/01",
+    "Apply by 2026.12.01",
+    "Closing date: 2026/9/5",
+    // A time of day before the date (#3095).
+    "Applications close at midnight on 1 December 2026.",
+    "Applications close at 5pm on December 1, 2026.",
+    "Applications close at 11:59 p.m. ET on December 1, 2026.",
+    "Closing date: 11:59 pm, 1 December 2026",
+    "Apply by noon on 12/01/2026.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    // Still ahead, today, yesterday's end of day, or no year.
+    "Application deadline: January 15, 2027",
+    "Closing date: 2027-01-10",
+    "Apply by December 25, 2026.",
+    "Apply by December 24, 2026.",
+    "Applications close 1 December.",
+    // "01/12/2026" may be 12 January or 1 December: only past once both readings are.
+    "Closing date: 12/25/2026",
+    "Closing date: 01/12/2027",
+    "Closing date: 12/25/26",
+    "Closing date: 01/12/27",
+    // Not a date: part of a longer run of numbers (#3041).
+    "Closing date: 12-20-26-4410",
+    "Closing date: 2027/01/20",
+    "Apply by 2026.12.24",
+    "Closing date: 2026/12/20/4410",
+    "Applications close at midnight on 15 January 2027.",
+    "Applications close at 5pm on December 25, 2026.",
+    "Apply by 1.2.26.4 of the handbook.",
+    // Moved, soft or a condition.
+    "Application deadline: November 30, 2026 (extended to January 15, 2027)",
+    "Apply by December 1, 2026 for priority consideration; applications reviewed until the position is filled.",
+    "Applications close 1 December 2026, or when we find the right person.",
+    // A deadline that is not for applying.
+    "You will ship the redesign by the project deadline: November 30, 2026.",
+    "Our last campaign had a deadline of November 30, 2026.",
+    "Posted: November 30, 2026",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+  it("leaves a deadline in an example of copy to write alone", () => {
+    expect(classifyPage(200, page("Write banners like 'Apply by December 1, 2026' for the careers site."), "", [], now).state).toBe("open");
+  });
+});
+
+describe("a day with no year after a notice that already happened is past (#2983)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "This job closed on January 5.",
+    "This posting expired on 5 January.",
+    "This position was filled on January 3.",
+    "Applications closed on 5 January.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+  it.each([
+    "Applications are closed at 11:59pm on January 30.",
+    "Applications are now closed on 30 January.",
+    "This job closed on January 5, 2027.",
+    "This posting expired on 2027-01-05.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
+describe("applications closed in a month and year (#2980)", () => {
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each(["Applications closed in November 2026.", "Application closed in Nov. 2026.", "Applications closed in September, 2026."])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s)).state).toBe("gone");
+  });
+  it.each(["Applications close in February 2027.", "Applications closed in record time last year; this role is new."])("open: %s", (s) => {
+    expect(classifyPage(200, page(s)).state).toBe("open");
+  });
+});
+
+describe("'at this time' and 'as of' after 'no longer available' still close (#2985)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "This job is no longer available at this time.",
+    "This role is no longer available at the moment.",
+    "This position is no longer available at present.",
+    "This position is no longer available as of today.",
+    "This job is no longer available as of 2 January 2026.",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("gone");
+  });
+  it.each([
+    "This role is no longer available in Austin; it is now remote.",
+    "This role is no longer available as fully remote.",
+    "This role is no longer available at our Austin office.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
+describe("more ways a posting names its deadline to apply (#3025)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Accepting applications until November 1, 2026",
+    "We will accept applications through 11/01/2026.",
+    "Applications accepted through November 30, 2026.",
+    "Applications will be accepted until 1 December 2026.",
+    "Last day to apply: 2026-11-15",
+    "The last day to apply is November 15, 2026.",
+    "Posting close date: November 20, 2026",
+    "Job posting end date: 2026-11-30",
+    "Application close date: 30/11/2026",
+    "Posting closes 30 November 2026",
+    "Position closing date: Nov 15, 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Accepting applications until January 15, 2027",
+    "Accepting applications until filled",
+    "Accepting applications until November 1, 2026, then on a rolling basis.",
+    "Last day to apply: 2027-01-10",
+    "Posting close date: December 24, 2026",
+    "Job posting end date: none",
+    "Posting closes 1 December",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
+describe("a past date after 'no later than' is a closed posting (#3076)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Submit applications no later than December 1, 2026.",
+    "Please submit your application no later than 12/01/2026.",
+    "Applications must be received no later than 1 December 2026.",
+    "Applications must be submitted no later than 2026-11-30.",
+    "Applications are due no later than November 30, 2026.",
+    "Apply no later than Nov 15, 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Submit applications no later than January 15, 2027.",
+    "Applications must be received no later than December 1, 2026 for priority consideration.",
+    "Submit applications no later than December 1, 2026 (extended to January 31, 2027).",
+    "The start date is no later than December 1, 2026.",
+    "Submit applications no later than the end of the month.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
+  });
+});
+
+describe("a past date after 'Closes:', 'Expires:', 'Valid through:' and like labels is a closed posting (#3051)", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  const page = (s: string) => `Senior Product Designer\nAcme Inc. New York, NY\nAbout the role\nYou will design things.\n${s}\nApply now`;
+  it.each([
+    "Closes: 12/01/2026",
+    "Closes: 1 Dec 2026",
+    "Closing: December 1, 2026",
+    "Close date: 12/01/2026",
+    "Job close date: 12/01/2026",
+    "Requisition closing date: 2026-12-01",
+    "Expires: 12/01/2026",
+    "Expiration date: 12/01/2026",
+    "Expiry date: 1 December 2026",
+    "Valid through: 2026-12-01",
+    "Valid until: December 1, 2026",
+    "Open until: December 1, 2026",
+    // Who or what closes, no colon, or a dash for the colon (#3094).
+    "This vacancy closes on 1 December 2026.",
+    "Vacancy closes: 1 December 2026",
+    "Job closes: 12/01/2026",
+    "Role closes on 1 December 2026",
+    "Position closes: December 1, 2026",
+    "Ad closes: 1 December 2026",
+    "Advert closes: 1 December 2026",
+    "Advertisement closing date: 1 December 2026",
+    "Listing closes 1 December 2026",
+    "Closes 20 Dec 2026",
+    "Closes on 1 December 2026",
+    "Closing Date - 1 December 2026",
+    "Deadline - December 1, 2026",
+    "Deadline – December 1, 2026",
+    "Date closing: 1 December 2026",
+  ])("closed: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now)).toEqual({ state: "gone", reason: "the deadline to apply went by" });
+  });
+  it.each([
+    "Closes: January 15, 2027",
+    "Expires: 2027-01-31",
+    "Open until: filled",
+    "Valid through: 2026-12-24",
+    "End date: 12/01/2026",
+    "Contract end date: 12/01/2026",
+    "You will lead the launch, which closes: December 1, 2026 was the old date.",
+    "The program closes 12/01/2026 for new members.",
+    "Vacancy closes: January 15, 2027",
+    "Closes 15 Jan 2027",
+    "Closing Date - 15 January 2027",
+    "Project deadline - December 1, 2026",
+    "The program closes 1 December 2026 for enrollment.",
+    "Closes 12 deals a month on average.",
+    "Deadline-driven work shipped by 12/01/2026.",
+  ])("open: %s", (s) => {
+    expect(classifyPage(200, page(s), "", [], now).state).toBe("open");
   });
 });

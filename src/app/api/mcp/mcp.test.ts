@@ -101,6 +101,70 @@ describe("MCP tokens (#2351)", () => {
     process.env.FEATURE_MCP = "off";
     expect((await tokens.GET(new Request(`${URL_}/mcp-tokens`), {})).status).toBe(404);
   });
+
+  const post = (who: User, body: unknown) => {
+    me = who;
+    return tokens.POST(new Request(`${URL_}/mcp-tokens`, { method: "POST", headers: { origin: "https://lookout.test", "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) }), {});
+  };
+  const list = async (who: User) => {
+    me = who;
+    return ((await (await tokens.GET(new Request(`${URL_}/mcp-tokens`), {})).json()) as { tokens: { id: string; name: string }[] }).tokens;
+  };
+
+  it("stop at 10 a person, and another person can still make one (#2906)", async () => {
+    const ann = await user("ann@example.com");
+    for (let i = 0; i < 10; i++) expect((await post(ann, { name: `Assistant ${i}`, scope: "read" })).status).toBe(200);
+    const over = await post(ann, { name: "One more", scope: "read" });
+    expect(over.status).toBe(409);
+    expect(((await over.json()) as { error: string }).error).toMatch(/10 assistant tokens/);
+    expect(await list(ann)).toHaveLength(10);
+    expect((await post(await user("bob@example.com"), { name: "Bob's", scope: "write" })).status).toBe(200);
+  });
+
+  it("trim the name, keep it to 1-60 characters, and take only read or write (#2906)", async () => {
+    const ann = await user("ann@example.com");
+    expect((await post(ann, { name: "  Cursor  ", scope: "write" })).status).toBe(200);
+    expect((await post(ann, { name: "x".repeat(60), scope: "read" })).status).toBe(200);
+    for (const bad of [{ name: "   ", scope: "read" }, { name: "x".repeat(61), scope: "read" }, { name: "Claude", scope: "admin" }, { name: "Claude" }, { scope: "read" }, "{not json"]) {
+      expect((await post(ann, bad)).status).toBe(400);
+    }
+    expect((await list(ann)).map((t) => t.name).sort()).toEqual(["Cursor", "x".repeat(60)]);
+  });
+
+  it("list only the person's own, newest first (#2906)", async () => {
+    const ann = await user("ann@example.com");
+    const first = await makeToken(ann, "read");
+    const second = await makeToken(ann, "write");
+    await db.update(schema.mcpTokens).set({ createdAt: new Date(Date.now() - 60_000) }).where(eq(schema.mcpTokens.id, first.id));
+    await makeToken(await user("bob@example.com"), "read");
+    expect((await list(ann)).map((t) => t.id)).toEqual([second.id, first.id]);
+  });
+
+  it("give 404 for a revoke with an id that is not a uuid (#2906)", async () => {
+    me = await user("ann@example.com");
+    const res = await revoke(new Request(`${URL_}/mcp-tokens/nope`, { method: "DELETE", headers: { origin: "https://lookout.test" } }), { params: Promise.resolve({ id: "nope" }) });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("MCP endpoint limits (#2906)", () => {
+  it("records when a token was last used", async () => {
+    const { id, token } = await makeToken(await user("ann@example.com"), "read");
+    const before = Date.now();
+    expect((await call(token, "ping")).status).toBe(200);
+    const [row] = await db.select().from(schema.mcpTokens).where(eq(schema.mcpTokens.id, id));
+    expect(row.lastUsedAt?.getTime()).toBeGreaterThanOrEqual(before - 1000);
+  });
+
+  it("allows 600 calls an hour per person, then 429, without touching another person", async () => {
+    const ann = await user("ann@example.com");
+    const { token } = await makeToken(ann, "read");
+    const bob = await makeToken(await user("bob@example.com"), "read");
+    await db.insert(schema.rateLimits).values({ key: `mcp:${ann.id}`, count: 599, expiresAt: new Date(Date.now() + 3600_000) });
+    expect((await call(token, "ping")).status).toBe(200);
+    expect((await call(token, "ping")).status).toBe(429);
+    expect((await call(bob.token, "ping")).status).toBe(200);
+  });
 });
 
 describe("MCP endpoint (#2351)", () => {
@@ -125,11 +189,11 @@ describe("MCP endpoint (#2351)", () => {
   it("answers a legacy initialize and a modern discover", async () => {
     const { token } = await makeToken(await user("ann@example.com"), "read");
     const init = await call(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
-    expect(init.body.result).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { title: "Lookout" } });
+    expect(init.body.result).toMatchObject({ protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { title: "Refd" } });
     const disc = await call(token, "server/discover", modern(), { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" });
     expect(disc.status).toBe(200);
     expect(disc.body.result).toMatchObject({ resultType: "complete", supportedVersions: expect.arrayContaining(["2026-07-28", "2025-11-25"]) });
-    expect(disc.body.result._meta["io.modelcontextprotocol/serverInfo"].title).toBe("Lookout");
+    expect(disc.body.result._meta["io.modelcontextprotocol/serverInfo"].title).toBe("Refd");
   });
 
   it("rejects an unknown version and headers that don't match the body", async () => {

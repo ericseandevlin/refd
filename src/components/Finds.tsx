@@ -7,11 +7,12 @@ import {
 import { kindOf } from "@/lib/kinds";
 import type { Find } from "@/lib/types";
 import { CompCompare, useCurrentComp } from "./CurrentComp";
-import { ArchiveIcon, ChevronDown, PinIcon, SearchIcon, SlidersIcon } from "./icons";
+import { ArchiveIcon, ChevronDown, PinIcon, SlidersIcon } from "./icons";
 import { useCounts } from "./Shell";
 import { LastReport, SearchPanel } from "./SearchPanel";
 import { useStore } from "./store";
 import { useHydratedNow } from "./useHydratedNow";
+import { useSplitView } from "./useSplitView";
 import { NextStep } from "./Profile";
 import { trackClient } from "./track";
 import { menuEscape, sortsFor, chip, seg, type SortKey } from "./finds/shared";
@@ -20,6 +21,7 @@ import { SetupPanel } from "./finds/SetupPanel";
 import { FirstWeek } from "./finds/FirstWeek";
 import { SearchNowButton } from "./finds/SearchNowButton";
 import { AddLink } from "./finds/AddLink";
+import { FilterField } from "./finds/FilterField";
 import { FilterSheet } from "./finds/FilterSheet";
 import { Drawer } from "./finds/Drawer";
 import { color, font } from "@/lib/tokens";
@@ -41,6 +43,9 @@ const WIDTH: Record<string, string> = {
   due: "110px",
   setAside: "minmax(110px,1fr)",
 };
+
+/** Split-view row (#1331): beside the docked pane the list keeps only what tells finds apart; the pane shows the rest. */
+const SPLIT_GRID = "82px 76px minmax(110px,1fr) minmax(150px,1.5fr) 140px";
 
 /** One column's sort value for a find (#8): from the find itself, or its kind's stage order. */
 const sortValue = (f: Find, key: SortKey): string | number =>
@@ -106,6 +111,8 @@ export function Finds() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  // Wide desktops show the selected find in a pane beside the list (#1331); every other width keeps the drawer.
+  const split = useSplitView();
 
   const finds = state.finds;
   const now = useHydratedNow();
@@ -193,6 +200,11 @@ export function Finds() {
   const arrow = sortDir === "asc" ? "↑" : "↓";
   const filterCount = (fit ? 1 : 0) + (compOnly ? 1 : 0);
   const openFind = finds.find((f) => f.id === openId) ?? null;
+  // Split view (#1331): wide desktops dock the detail beside the list, so the table keeps only the columns that
+  // tell finds apart. With nothing picked the pane explains itself, so the two-column shape is stable.
+  const docked = split && (rows.length > 0 || !!openFind);
+  const shownCols = docked ? cfg.board.columns.slice(0, 2) : cfg.board.columns;
+  const detail = docked && !!openFind;
   // Previous/next walk the board in its current filter and sort order; the drawer swaps in place without re-animating.
   const openIndex = openFind ? rows.findIndex((f) => f.id === openFind.id) : -1;
   const step = (d: number) => {
@@ -200,8 +212,26 @@ export function Finds() {
     if (!to) return;
     setSwitching(true);
     open(to.id);
+    // The pane leaves the list in view, so keyboard steps keep the moving selection in view too (#1331).
+    if (detail) document.querySelector(`[data-find-id="${to.id}"]`)?.scrollIntoView({ block: "nearest" });
   };
   const dense = settings.density === "Compact";
+
+  // In the split view with nothing open, the arrows still start a walk from either end (#1331).
+  useEffect(() => {
+    if (!docked || openId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return;
+      const to = e.key === "ArrowDown" ? rows[0] : rows[rows.length - 1];
+      if (!to) return;
+      e.preventDefault();
+      open(to.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [docked, openId, rows, open]);
 
   const sub = state.running
     ? state.running === "url" ? "Reading the posting you added…" : `${BRAND.name} is searching for new ${cfg.noun.many}…`
@@ -223,16 +253,6 @@ export function Finds() {
             </div>
           </div>
           <div className="hdr-tools" style={{ display: "flex", gap: 8, alignItems: "center", maxWidth: "100%" }}>
-            <div className="board-search" style={{ display: "flex", alignItems: "center", gap: 10, background: color.surface, borderRadius: 999, padding: "0 16px", maxWidth: "100%" }}>
-              <SearchIcon />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search company, role, notes..."
-                aria-label="Search finds"
-                style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: color.ink, fontSize: font.base }}
-              />
-            </div>
             {!store.readOnly && (cfg.discovery || state.canSearch) && <SearchNowButton />}
             {!store.readOnly && cfg.discovery && <AddLink open={addOpen} setOpen={setAddOpen} />}
           </div>
@@ -245,9 +265,14 @@ export function Finds() {
         <SetupPanel answered={counts.answered} sources={counts.sources} />
         <FirstWeek ready={counts.answered === counts.total && state.materials.resume?.status === "done"} />
 
+        {/* Split view (#1331): wide desktops dock the detail beside the board; otherwise the wrapper is transparent to the layout. */}
+        <div style={docked ? { display: "grid", gridTemplateColumns: "minmax(0,1fr) clamp(380px,36%,500px)", gap: 20, alignItems: "start" } : { display: "contents" }}>
         <section className="board-sec" style={{ background: "#fff", overflow: "hidden" }}>
           {/* Desktop toolbar */}
           <div className="desk-only" style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 22px", flexWrap: "wrap", borderBottom: `1px solid ${color.border}` }}>
+            {/* The text filter sits with the other filters, away from the header's button that looks for new finds. */}
+            <FilterField value={q} onChange={setQ} items={cfg.board.items} by="company, role, location or notes" style={{ flex: "1 1 220px", maxWidth: 320, height: 34 }} />
+            <div style={{ width: 1, height: 22, background: color.border, margin: "0 4px" }} />
             {(["all", "new", "archived"] as Filter[]).map((k) => {
               const c = chip(filter === k);
               return (
@@ -257,7 +282,6 @@ export function Finds() {
                 </button>
               );
             })}
-            <div style={{ width: 1, height: 22, background: color.border, margin: "0 4px" }} />
             <div style={{ position: "relative" }}>
               {(() => {
                 const c = chip(!!fit);
@@ -279,12 +303,21 @@ export function Finds() {
                 </Menu>
               )}
             </div>
-            <div className="wide-only" style={{ marginLeft: "auto", fontSize: font.base, color: color.t2 }}>Click a row for details · click a stage to change it</div>
+            {/* The comp column is hidden beside the pane, so its header switch moves to the toolbar (#1331). */}
+            {/* Without the column header beside it, the switch says what it does in words, not only in a tooltip (#2938). */}
+            {docked && cfg.board.columns.some((c) => c.key === "comp") && (
+              <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: font.base, fontWeight: 600, color: color.ink, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <Switch small on={compOnly} onClick={() => setCompOnly((v) => !v)} tip={compOnly ? "Only roles with comp posted (on)" : "Only roles with comp posted"} />
+                {cfg.board.columns.find((c) => c.key === "comp")!.label} posted only
+              </label>
+            )}
+            <div className="wide-only" style={{ marginLeft: "auto", fontSize: font.base, color: color.t2 }}>{docked ? "↑ ↓ move between finds" : "Click a row for details · click a stage to change it"}</div>
           </div>
 
           {/* Mobile toolbar */}
           <div className="mob-only" style={{ padding: "14px 12px 12px", borderBottom: `1px solid ${color.border}` }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <FilterField value={q} onChange={setQ} items={cfg.board.items} by="company, role, location or notes" style={{ height: 44 }} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, padding: 4, background: color.surface, borderRadius: 12 }}>
                 {(["all", "new", "archived"] as Filter[]).map((k) => {
                   const s = seg(filter === k);
@@ -315,8 +348,11 @@ export function Finds() {
           <div className="desk-only" style={{ overflowX: "auto" }}>
             <div style={{ minWidth: "min-content" }} role="table" aria-label="Finds">
               <div role="rowgroup">
-              <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, alignItems: "center", padding: "0 22px", height: 46, borderBottom: `1px solid ${color.border}` }}>
-                {([["", null], ["Match", "score" as SortKey], ...cfg.board.columns.map((c) => [c.label, c.key as SortKey] as [string, SortKey]), [cfg.board.preStage.label, cfg.board.preStage.key as SortKey], ["Stage", "stage" as SortKey], [cfg.board.tail.label, cfg.board.tail.key as SortKey]] as [string, SortKey | null][]).map(([label, key]) => {
+              <div role="row" style={{ display: "grid", gridTemplateColumns: docked ? SPLIT_GRID : GRID, alignItems: "center", padding: "0 22px", height: 46, borderBottom: `1px solid ${color.border}` }}>
+                {((docked
+                  ? [["", null], ["Match", "score" as SortKey], ...shownCols.map((c) => [c.label, c.key as SortKey] as [string, SortKey]), ["Stage", "stage" as SortKey]]
+                  : [["", null], ["Match", "score" as SortKey], ...shownCols.map((c) => [c.label, c.key as SortKey] as [string, SortKey]), [cfg.board.preStage.label, cfg.board.preStage.key as SortKey], ["Stage", "stage" as SortKey], [cfg.board.tail.label, cfg.board.tail.key as SortKey]]
+                ) as [string, SortKey | null][]).map(([label, key]) => {
                   const on = key && sortKey === key;
                   return (
                     <div key={label} role="columnheader" style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -343,8 +379,10 @@ export function Finds() {
                     key={f.id}
                     role="row"
                     className="h-row lk-in"
+                    data-find-id={f.id}
+                    aria-current={detail && openId === f.id ? "true" : undefined}
                     onClick={() => open(f.id)}
-                    style={{ animationDelay: `${Math.min(i, 14) * 28}ms`, position: "relative", zIndex: stageMenu === f.id ? 6 : undefined, display: "grid", gridTemplateColumns: GRID, alignItems: "center", padding: `${dense ? 9 : 16}px 22px`, borderBottom: `1px solid ${color.surface}`, cursor: "pointer", background: f.pinned ? "#FFFBF6" : "#fff" }}
+                    style={{ animationDelay: `${Math.min(i, 14) * 28}ms`, position: "relative", zIndex: stageMenu === f.id ? 6 : undefined, display: "grid", gridTemplateColumns: docked ? SPLIT_GRID : GRID, alignItems: "center", padding: `${dense ? 9 : 16}px 22px`, borderBottom: `1px solid ${color.surface}`, cursor: "pointer", background: f.pinned ? "#FFFBF6" : detail && openId === f.id ? color.surface : "#fff", boxShadow: detail && openId === f.id ? `inset 4px 0 0 ${color.brick}` : undefined }}
                   >
                     <div role="cell" style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
                       {isNew(f) && <span data-tip="New this week" style={{ position: "absolute", left: -15, top: "50%", marginTop: -4, width: 8, height: 8, borderRadius: "50%", background: "#427D33" }} />}
@@ -358,7 +396,7 @@ export function Finds() {
                     <div role="cell" style={{ paddingLeft: 13, width: 60 }}>
                       <div style={{ width: 30, height: 30, borderRadius: "50%", background: sc.bg, color: sc.ink, border: `1.5px solid ${sc.border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: font.base, fontWeight: 700 }}>{f.score}</div>
                     </div>
-                    {cfg.board.columns.map((c, ci) =>
+                    {shownCols.map((c, ci) =>
                       ci === 0 ? (
                         <div role="rowheader" key={c.key} style={{ fontSize: font.base, fontWeight: 600, paddingRight: 16 }}>
                           {/* The keyboard and screen reader way into a find (#211); the row's click stays for pointers. */}
@@ -373,7 +411,7 @@ export function Finds() {
                         </div>
                       ),
                     )}
-                    <div role="cell" style={{ fontSize: font.base, color: color.t2, fontStyle: cellQuiet(f, cfg.board.preStage.key) ? "italic" : "normal" }}>{cellText(f, cfg.board.preStage.key)}</div>
+                    {!docked && <div role="cell" style={{ fontSize: font.base, color: color.t2, fontStyle: cellQuiet(f, cfg.board.preStage.key) ? "italic" : "normal" }}>{cellText(f, cfg.board.preStage.key)}</div>}
                     <div role="cell" style={{ position: "relative", paddingRight: 16 }}>
                       <button
                         data-tip="Change stage"
@@ -390,7 +428,7 @@ export function Finds() {
                         <StageMenu {...stageChoices(kindOf(f.type).stages, store.state.user.autoApply, f.stage)} ended={kindOf(f.type).endedStages} current={f.stage} style={{ ...menuAt, minWidth: 150 }} onPick={(s) => { setStage(f, s); setStageMenu(null); }} />
                       )}
                     </div>
-                    <div role="cell" style={{ fontSize: font.base, color: color.t2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-tip={cellText(f, cfg.board.tail.key)}>{cellText(f, cfg.board.tail.key)}</div>
+                    {!docked && <div role="cell" style={{ fontSize: font.base, color: color.t2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-tip={cellText(f, cfg.board.tail.key)}>{cellText(f, cfg.board.tail.key)}</div>}
                   </div>
                 );
               })}
@@ -405,7 +443,7 @@ export function Finds() {
               const st = stageStyle(f.stage);
               const sc = scoreStyle(f.score);
               return (
-                <div key={f.id} className="lk-in" onClick={() => open(f.id)} style={{ animationDelay: `${Math.min(i, 14) * 28}ms`, position: "relative", zIndex: stageMenu === f.id ? 6 : undefined, display: "flex", gap: 12, alignItems: "flex-start", padding: "12px 12px 12px 20px", borderBottom: `1px solid ${color.surface}`, background: f.pinned ? "#FFFBF6" : "#fff", cursor: "pointer" }}>
+                <div key={f.id} className="lk-in" data-find-id={f.id} onClick={() => open(f.id)} style={{ animationDelay: `${Math.min(i, 14) * 28}ms`, position: "relative", zIndex: stageMenu === f.id ? 6 : undefined, display: "flex", gap: 12, alignItems: "flex-start", padding: "12px 12px 12px 20px", borderBottom: `1px solid ${color.surface}`, background: f.pinned ? "#FFFBF6" : "#fff", cursor: "pointer" }}>
                   {isNew(f) && <span aria-label="New" style={{ position: "absolute", left: 7, top: 22, width: 8, height: 8, borderRadius: "50%", background: "#427D33" }} />}
                   <div style={{ width: 28, height: 28, borderRadius: "50%", background: sc.bg, color: sc.ink, border: `1.5px solid ${sc.border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: font.base, fontWeight: 700, flex: "none", marginTop: 1 }}>{f.score}</div>
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -441,6 +479,31 @@ export function Finds() {
             {rows.length === 0 && <Empty hasAny={finds.length > 0} running={!!state.running} />}
           </div>
         </section>
+          {docked && !detail && (
+            <div data-find-pane style={{ position: "sticky", top: "var(--pane-top, 8px)", border: `1px solid ${color.border}`, borderRadius: 16, background: "#fff", minHeight: 220, display: "flex", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", fontSize: font.base, color: color.t2 }}>
+              Pick a find to see why it matched. ↑ and ↓ move between them.
+            </div>
+          )}
+          {detail && (
+            <Drawer
+              key={openFind!.id}
+              f={openFind!}
+              currentComp={currentComp}
+              close={() => open(null)}
+              toggle={toggle}
+              setStage={setStage}
+              enter={false}
+              surface="pane"
+              nav={{
+                index: openIndex,
+                total: rows.length,
+                prev: openIndex > 0 ? () => step(-1) : undefined,
+                next: openIndex >= 0 && openIndex < rows.length - 1 ? () => step(1) : undefined,
+              }}
+              style={{ border: `1px solid ${color.border}`, borderRadius: 16, boxShadow: "0 12px 40px rgba(29,26,15,.10)" }}
+            />
+          )}
+        </div>
       </div>
 
       {(stageMenu || fitMenu) && <div onClick={closeMenus} style={{ position: "fixed", inset: 0, zIndex: 4 }} />}
@@ -455,7 +518,7 @@ export function Finds() {
         />
       )}
 
-      {openFind && (
+      {openFind && !split && (
         <Drawer
           key={openFind.id}
           f={openFind}

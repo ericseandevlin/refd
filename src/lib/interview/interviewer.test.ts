@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedTopics, isClosedTopic, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
+import { admitsClosed, closedTopics, isClosedTopic, presumesWork, rewordsSkipped, INTERVIEW_SYSTEM, interviewPrompt, nameFinds, namesTopic, noDashes, plainQuestion, readsGapAsAsk, shortWhy, STORY_RULES, trueFindCount, dropApplyingClaim } from "./interviewer";
 import { asksToStop, isBareNo, isBareYes, isQuestionBack, topicKey } from "./rules";
 
 describe("shortWhy (#1449)", () => {
@@ -46,6 +46,12 @@ describe("shortWhy (#1449)", () => {
     // A fact keeps where it happened, so a draft puts it under the right job (#1662).
     expect(INTERVIEW_SYSTEM).toContain('"At Buckeye Fluid Systems, ran the pilot on one line"');
     expect(INTERVIEW_SYSTEM).toContain("naming it is not confidential");
+    // namesPerson is per fact: a fact about no one is not locked because the answer named someone elsewhere (#2931).
+    expect(INTERVIEW_SYSTEM).toContain("Set namesPerson true on a fact that is about a person the answer named");
+    expect(INTERVIEW_SYSTEM).not.toContain("Set namesPerson true if the answer named a person");
+    // Pushback the person won over is a result, not a complaint (#3017).
+    expect(INTERVIEW_SYSTEM).toContain("Someone's doubt or pushback the person won over is a result, not a complaint");
+    expect(INTERVIEW_SYSTEM).toContain('"Got the bedside handoff checklist approved after my medical director initially pushed back" is complaint false');
     expect(INTERVIEW_SYSTEM).toMatch(/Bad: ".*nothing in your resume clearly shows it\."/);
     expect(INTERVIEW_SYSTEM).toContain('Good: "4 of your top 5 finds ask for B2B SaaS or enterprise product experience."');
   });
@@ -126,7 +132,7 @@ describe("a question is never cut in the middle (#1662)", () => {
   });
 });
 
-describe("no dashes in what Lookout writes (#1531)", () => {
+describe("no dashes in what Refd writes (#1531)", () => {
   it("turns em and en dashes into commas in reasons and questions", () => {
     expect(noDashes("3 of your top 5 finds ask for it — twice")).toBe("3 of your top 5 finds ask for it, twice");
     expect(shortWhy("Asked by 3 finds – all senior.")).toBe("Asked by 3 finds, all senior.");
@@ -163,7 +169,7 @@ describe("the recruiter's stance (#1485)", () => {
     // Asked who sees the answers, it said "the summary you write for them" and "interview prep" (2026-12-10, 12-11).
     expect(INTERVIEW_SYSTEM).toContain("No employer sees anything unless they send an application");
     expect(INTERVIEW_SYSTEM).toContain("writes no interview prep");
-    // It opened "Only from Lookout: each answer is saved..." when the rule said "answer only from this" (2026-12-16, #2349).
+    // It opened "Only from Refd: each answer is saved..." when the rule said "answer only from this" (2026-12-16, #2349).
     expect(INTERVIEW_SYSTEM).not.toContain("answer only from this");
     expect(INTERVIEW_SYSTEM).toContain("answer their question first");
     expect(INTERVIEW_SYSTEM).toContain('Never make the whole question "Have you done X?"');
@@ -238,7 +244,7 @@ describe("a question back gets an answer to what was asked (walkthrough 12-04, #
     const q = "Do districts usually want instructional coaches to keep teaching part time, or is it full time coaching?";
     expect(isQuestionBack(q)).toBe(true);
     const p = interviewPrompt({ profile: "", resume: "", finds: [], facts: [], past: [], followUpsLeft: 1, askedBack: true, askedWhy: "Coaching roles center on adult learning", thread: [{ question: "Tell me about a PD you ran.", answer: q }] });
-    expect(p).toContain("start with the answer to what they asked, in one short sentence (if they ask why, the reason Lookout asked: Coaching roles center on adult learning)");
+    expect(p).toContain("start with the answer to what they asked, in one short sentence (if they ask why, the reason Refd asked: Coaching roles center on adult learning)");
   });
 });
 
@@ -256,5 +262,60 @@ describe("dropApplyingClaim (#1662)", () => {
       "Senior Project Engineer at ms consultants lists water treatment design.",
     );
     expect(dropApplyingClaim("Senior Engineer at Acme asks for Revit.")).toBe("Senior Engineer at Acme asks for Revit.");
+  });
+});
+
+describe("readsGapAsAsk (walkthrough 12-21)", () => {
+  it("catches a reason that reads a gap as an ask", () => {
+    expect(readsGapAsAsk("Senior Brand Designer at Act asks for no team ownership or managing designers, and the role you want owns a team.")).toBe(true);
+    expect(readsGapAsAsk("The posting asks for not managing anyone.")).toBe(true);
+  });
+  it("lets a real ask through", () => {
+    expect(readsGapAsAsk("Top finds ask for consumer brand and retail work.")).toBe(false);
+    expect(readsGapAsAsk("Act asks for notable packaging work.")).toBe(false);
+  });
+});
+
+describe("a skipped subject under a new name (walkthrough 12-25, #3059)", () => {
+  it("tells the model a skip closes the topic in any words", () => {
+    expect(INTERVIEW_SYSTEM).toContain("A topic they skipped is closed in any words");
+  });
+  it("catches a reason that says the topic is closed", () => {
+    expect(admitsClosed("Budget and forecast ownership is closed, but the operations manager role you want asks for your own budget.")).toBe(true);
+    expect(admitsClosed("Budgeting was skipped, and Operations Manager at Metropolis asks for it.")).toBe(true);
+    expect(admitsClosed("You skipped budgets, but two finds ask for them.")).toBe(true);
+  });
+  it("lets a normal reason through, and a posting that is closed", () => {
+    expect(admitsClosed("Operations Manager at Metropolis asks for budgeting and forecasting.")).toBe(false);
+    expect(admitsClosed("That posting is closed, but two other finds ask for SQL.")).toBe(false);
+    expect(admitsClosed("Shift Manager at Teasdale Foods asks for closed-loop quality checks.")).toBe(false);
+  });
+  it("catches the skipped subject reworded", () => {
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("managing a building or site budget"))).toBe(true);
+    expect(rewordsSkipped(topicKey("food manufacturing leadership"), topicKey("food manufacturing experience"))).toBe(true);
+  });
+  it("lets a different subject through, even when it shares a common word", () => {
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("equipment ownership"))).toBe(false);
+    expect(rewordsSkipped(topicKey("inventory management"), topicKey("vendor management"))).toBe(false);
+    expect(rewordsSkipped(topicKey("budget and forecast ownership"), topicKey("lean manufacturing"))).toBe(false);
+  });
+  it("reads a plural as the same word", () => {
+    expect(rewordsSkipped(topicKey("budgets"), topicKey("budget planning"))).toBe(true);
+  });
+});
+
+describe("presumesWork (walkthrough 12-22)", () => {
+  const known = ["Senior Accountant, Northfield Community Health. Run month-end close for 4 entities in Sage Intacct. Review the work of 2 staff accountants.", "Prepared the annual financial statements and footnotes for the audit", "Every year I put together the statements for the audit."].join("\n");
+  it("catches a question that takes unmentioned work for granted", () => {
+    expect(presumesWork("You prepared the annual statements at Northfield. For the 10-Q and 10-K work at a public company, what did you do quarterly, and who reviewed your numbers?", known)).toBe(true);
+    expect(presumesWork("Tell me more about the reporting or consolidation tool you used at Northfield Community Health: which system, and what you did in it.", known)).toBe(true);
+    expect(presumesWork("What was your part in the investor relations roadshow?", known)).toBe(true);
+  });
+  it("lets through an open question and work they told Refd about", () => {
+    expect(presumesWork("Tell me about a time you worked on 10-Q or 10-K filings, maybe at Northfield: where it was and your part.", known)).toBe(false);
+    expect(presumesWork("Tell me about the month-end close you ran: how many entities, and what changed?", known)).toBe(false);
+    expect(presumesWork("What was your part in the annual audit?", known)).toBe(false);
+    // One new word may be a rewording of what they said.
+    expect(presumesWork("Tell me about the checklist you built.", known)).toBe(false);
   });
 });

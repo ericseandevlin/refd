@@ -4,22 +4,24 @@ section: app
 group: Finds
 order: 1
 description: Every role {brand} found, with its match score, pay, when it was posted, its stage and where it is.
-updated: 2026-12-15
+updated: 2026-12-29
 ---
 
 **Finds** is your board. Each row is one role {brand} found or one link you added.
 
 ## What is on it
 
-1. **Views.** **All**, **New** and **Archived**, each with a count. **New** holds roles you haven't opened yet, added in the last 7 days. Opening a role takes it out of New.
+1. **Views.** **All**, **New** and **Archived**, each with a count. **New** holds roles you haven't opened yet, added in the last 7 days. You can change that to 3 or 14 days in **Settings**, **Mark as new for**. Opening a role takes it out of New.
 2. **Match.** The score from 1 to 5. See [Match score](/docs/match-score).
 3. **Company** and **Role.**
-4. **Comp.** The posted pay, or "No comp posted". The small switch in this header shows only roles with pay posted.
+4. **Comp.** The posted pay, or "No comp posted". Turn on the small switch to see only roles with pay posted.
 5. **Posted.** How long ago the role was posted, like "3d ago".
 6. **Stage.** Where you are with it. Click a stage to change it.
 7. **Location.**
 
-A green dot marks a role that is new this week. Pinned roles have a tinted row and stay at the top.
+On a wide screen, the table shows Match, Company, Role and Stage. Click a role to see its pay, posted date and location in the panel on the right.
+
+A green dot marks a role that is still new. Pinned roles have a tinted row and stay at the top.
 
 On a phone, each role is a card: the score, the company, the role, when it was posted, the pay and a stage button.
 
@@ -27,10 +29,10 @@ On a phone, each role is a card: the score, the company, the role, when it was p
 
 - [Open a role](/docs/find-details) to see why it matched. Click any row.
 - [Pin it, or archive it](/docs/pin-and-archive) with the buttons at the start of the row.
-- [Search, filter and sort](/docs/filter-and-sort) the board.
+- [Filter and sort](/docs/filter-and-sort) the board.
 - [Add a posting](/docs/add-a-posting) you found yourself, with the **+** button.
 - [Mark it Not a fit](/docs/not-a-fit) so later searches skip roles like it.
-- Press **Search now** to look for new roles right away, up to 3 times a day.
+- Press **Find new jobs** to look for new roles right away, up to 3 times a day.
 
 ## Good to know
 

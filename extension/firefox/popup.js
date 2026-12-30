@@ -1,4 +1,4 @@
-/* Lookout Autofill popup: find this tab's application, fill it, report what filled. */
+/* Refd Autofill popup: find this tab's application, fill it, report what filled. */
 const $ = (id) => document.getElementById(id);
 let cfg = { server: "https://lookout.ericdevlin.co", token: "" };
 let tab = null;
@@ -6,7 +6,7 @@ let tab = null;
 async function api(path, init = {}) {
   const res = await fetch(cfg.server + path, { ...init, headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json", ...(init.headers || {}) } });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Lookout answered ${res.status}`);
+  if (!res.ok) throw new Error(data.error || `Refd answered ${res.status}`);
   return data;
 }
 
@@ -32,11 +32,11 @@ async function find() {
     showSettings(true);
     return;
   }
-  say("Looking for this job in Lookout...");
+  say("Looking for this job in Refd...");
   try {
     const qs = (await frameUrls()).map((u) => `url=${encodeURIComponent(u)}`).join("&");
     const { matches } = await api(`/api/ext/match?${qs}`);
-    if (!matches.length) return say("No approved Lookout application for this page. Approve it in Lookout first, then open its apply page.");
+    if (!matches.length) return say("No approved Refd application for this page. Approve it in Refd first, then open its apply page.");
     say("");
     for (const m of matches) {
       const li = document.createElement("li");
@@ -67,7 +67,7 @@ async function fill(appId, button) {
   button.textContent = "Filling...";
   try {
     const granted = await browser.permissions.request({ origins: ["<all_urls>"] }).catch(() => true);
-    if (!granted) throw new Error("Lookout Autofill needs access to job sites to fill the form.");
+    if (!granted) throw new Error("Refd Autofill needs access to job sites to fill the form.");
     const packet = await api(`/api/ext/applications/${appId}/packet`);
     await browser.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["fill.js"] });
     // The form may sit in an embedded frame (a careers page wrapping Greenhouse). Fill the frame that knows the most questions.
@@ -117,7 +117,7 @@ $("save").onclick = async () => {
 };
 $("done").onclick = async () => {
   const w = await browser.runtime.sendMessage({ type: "lookout-mark", tabId: tab.id });
-  say(w && w.ok ? "Marked as submitted in Lookout." : (w && w.error) || "Couldn't reach Lookout.");
+  say(w && w.ok ? "Marked as submitted in Refd." : (w && w.error) || "Couldn't reach Refd.");
   $("done").disabled = !!(w && w.ok);
 };
 

@@ -24,7 +24,7 @@ export function Verify({ token, consent }: { token: string; consent: { updated: 
     setState(res?.status === 403 ? "disabled" : "error");
   };
   const intro = !consent
-    ? "Continue to open your board."
+    ? "Press Continue to sign in."
     : consent.updated
       ? "The terms have changed. Have a look, tick the box, then continue to open your board."
       : `${BRAND.name} now asks everyone to agree before using it. Read the pages, tick the box, then continue to open your board.`;

@@ -33,6 +33,15 @@ export function jobKey(raw: string | null | undefined): string | null {
   // Rippling (#1901): ats.rippling.com/[<locale>/]<company>/jobs/<uuid>, the form at .../apply. The UUID names the job.
   const rippling = /(^|\.)rippling\.com$/.test(host) && u.pathname.match(new RegExp(`^(?:/[a-z]{2}(?:-[a-z]{2})?)?/[^/]+/jobs/(${UUID.source})(?:/apply)?/?$`, "i"))?.[1];
   if (rippling) return `rippling:${rippling.toLowerCase()}`;
+  // Pinpoint (#2955): <company>.pinpointhq.com/[<locale>/]postings/<id>, the form at .../applications/new. A locale may come
+  // first or not, so the host and the posting ID name the job.
+  const pinpoint = /(^|\.)pinpointhq\.com$/.test(host) && u.pathname.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/postings\/([^/]+)(?:\/applications\/new)?\/?$/i)?.[1];
+  if (pinpoint) return `pinpoint:${host}:${safeDecode(pinpoint).toLowerCase()}`;
+  // Eightfold (#2955): <company>.eightfold.ai/careers/job/<pid> and /careers?pid=<pid>, the form at /careers/apply?pid=<pid>.
+  const eightfold =
+    /(^|\.)eightfold\.ai$/.test(host) &&
+    (u.pathname.match(/^\/careers\/job\/(\d+)\/?$/i)?.[1] ?? (/^\/careers(?:\/apply)?\/?$/i.test(u.pathname) ? u.searchParams.get("pid")?.match(/^\d+$/)?.[0] : undefined));
+  if (eightfold) return `eightfold:${host}:${eightfold}`;
   // Workday (#622): the form is at .../job/<location>/<title>_R123/apply/applyManually, with or without a locale prefix.
   // A title that starts with "Apply" ("Apply-Engineer_R5") is the job, not the apply step (1107).
   // wdN.myworkdaysite.com/recruiting/<tenant>/... serves many employers, so the tenant joins the key (#666).
@@ -100,6 +109,11 @@ export function jobKey(raw: string | null | undefined): string | null {
   // its form /talentcommunity/apply/<id>/. The host and the long number name the job. Built In's /job/<slug>/<id> keys the same way.
   const sfSite = u.pathname.match(/^\/(?:job\/[^/]+|talentcommunity\/apply)\/(\d{6,})\/?$/i)?.[1];
   if (sfSite) return `jobid:${host.replace(/^www\./, "")}:${sfSite}`;
+  // SuccessFactors on its own host (#2778): the job link is /sfcareer/jobreqcareer?jobId=<id>&company=<co> and the form
+  // /career?career_job_req_id=<id>&company=<co>. One host serves many employers, so the company joins the key.
+  const sfParam = (name: string) => [...u.searchParams].find(([k]) => k.toLowerCase().replace(/[_-]/g, "") === name)?.[1];
+  const sfId = /(^|\.)successfactors\.(com|eu)$/.test(host) && (sfParam("careerjobreqid") ?? sfParam("jobid"))?.match(/^\d+$/)?.[0];
+  if (sfId) return `successfactors:${host}:${(sfParam("company") ?? "").toLowerCase()}:${sfId}`;
   // Avature (#1880): <company>.avature.net/[<locale>/]careers/JobDetail/<Title-Slug>/<id>, or JobDetail?jobId=<id>, and the form
   // starts at /careers/ApplicationMethods?jobId=<id>. The host names the employer; the ID names the job.
   const avature =
@@ -108,8 +122,25 @@ export function jobKey(raw: string | null | undefined): string | null {
       (/^(?:\/[a-z]{2}(?:[-_][a-z]{2})?)?\/careers\/(?:jobdetail|applicationmethods)\/?$/i.test(u.pathname) ? u.searchParams.get("jobId")?.match(/^\d+$/)?.[0] : undefined));
   if (avature) return `avature:${host}:${avature}`;
   // JazzHR (#1870): one job is <company>.applytojob.com/apply/<code>/<Title-Slug> and also /apply/<code>. The code names it.
-  const jazz = /(^|\.)applytojob\.com$/.test(host) && u.pathname.match(/^\/apply\/([0-9a-z]{6,})(?:\/[^/]*)?\/?$/i)?.[1];
+  // It is also linked as /apply/jobs/details/<code> (#3013).
+  const jazz = /(^|\.)applytojob\.com$/.test(host) && u.pathname.match(/^\/apply\/(?:jobs\/details\/)?([0-9a-z]{6,})(?:\/[^/]*)?\/?$/i)?.[1];
   if (jazz) return `jazzhr:${host}:${jazz.toLowerCase()}`;
+  // Personio (#3013): a company's board answers at <company>.jobs.personio.de and .com alike, /job/<id> on both. The
+  // company and the ID name the job, whichever domain the link used.
+  const personio = host.match(/^([^.]+)\.jobs\.personio\.(?:de|com)$/)?.[1];
+  const personioJob = personio && u.pathname.match(/^\/job\/(\d+)(?:\/apply)?\/?$/i)?.[1];
+  if (personioJob) return `personio:${personio}:${personioJob}`;
+  // Jobvite (#2848): jobs.jobvite.com/<company>/job/<code> and /careers/<company>/job/<code>, the form at .../apply, and the
+  // old app.jobvite.com/CompanyJobs/Careers.aspx?c=<company code>&j=<code>. The code names the job on its own.
+  const jobvite =
+    /(^|\.)jobvite\.com$/.test(host) &&
+    (u.pathname.match(/^\/(?:careers\/)?[^/]+\/job\/([0-9a-z]{6,})(?:\/apply)?\/?$/i)?.[1] ?? [...u.searchParams].find(([k]) => k.toLowerCase() === "j")?.[1].match(/^[0-9a-z]{6,}$/i)?.[0]);
+  if (jobvite) return `jobvite:${jobvite.toLowerCase()}`;
+  // Brassring (#2849): a job is ?partnerid=<employer>&jobid=<id> on HomeWithPreLoad, or opened in the hash on the search page,
+  // Home?partnerid=<employer>&siteid=<site>#jobDetails=<id>_<site>. Without the hash every job there was one key.
+  const brParam = (name: string) => [...u.searchParams].find(([k]) => k.toLowerCase() === name)?.[1];
+  const brJob = /(^|\.)brassring\.com$/.test(host) && (brParam("jobid")?.match(/^\d+$/)?.[0] ?? u.hash.match(/^#jobdetails=(\d+)(?:_\d+)?$/i)?.[1]);
+  if (brJob) return `brassring:${(brParam("partnerid") ?? "").toLowerCase()}:${brJob}`;
   // BambooHR (#1903): <company>.bamboohr.com/careers/<id>[/apply], and the old /jobs/view.php?id=<id> that redirects there.
   const bamboo =
     /(^|\.)bamboohr\.com$/.test(host) &&
@@ -144,7 +175,10 @@ export function hashRoute(u: URL) {
 
 // Query params that name the job itself (indeed.com/viewjob?jk=..., careers pages with ?jobId=, UltiPro ?opportunityId=,
 // SuccessFactors ?career_job_req_id= (#840), Phenom's apply page ?jobSeqNo= (#1584), ?jobRequisitionId= (#1605)). Tracking params stay out (#508).
-const ID_PARAM = /^(v?jk|id|jid|job|jobs?id|jobreqid|careerjobreqid|req|reqid|requisitionid|jobrequisitionid|postingid|openingid|opportunityid|positionid|currentjobid|pid|jobseqno)$/;
+// Careers sites also name the job ?jobCode=, ?jobNumber=, ?vacancyId=, ?jobOpeningId=, ?jobAdId=, ?requisition=, ?reqNumber=,
+// ?jobPostingId=, ?jobPositionId= or ?jobOrderId=; without them every job there was one key (#2847). Not "ref" or "code": tracking.
+const ID_PARAM =
+  /^(v?jk|id|jid|job|jobs?id|jobreqid|careerjobreqid|req|reqid|requisitionid|jobrequisitionid|postingid|openingid|opportunityid|positionid|currentjobid|pid|jobseqno|jobcode|jobnumber|jobno|vacancy|vacancyid|jobopeningid|jobadid|requisition|requisitionnumber|reqnumber|reqno|jobpostingid|jobpositionid|joborderid)$/;
 // Params that name the employer on a host many employers share: SuccessFactors ?company=, Brassring ?partnerid= (#895),
 // Paycom ?clientkey= (#2515). Req IDs there are small per-employer numbers, so they join the key whenever a job ID does.
 const TENANT_PARAM = /^(company|partnerid|clientkey)$/;
@@ -159,11 +193,33 @@ function idQuery(params: URLSearchParams, host = "") {
   return `?${[...ids, ...pick(/(^|\.)adp\.com$/.test(host) ? ADP_TENANT : TENANT_PARAM)].sort().join("&")}`;
 }
 
+/**
+ * A Phenom apply page, careers.acme.com/us/en/apply?jobSeqNo=ACMEUSR12345EXTERNALENUS, is the job at
+ * careers.acme.com/us/en/job/R-12345/<title> on the same host (#2774): the code holds the job ID whole, with a site prefix
+ * and a locale or EXTERNAL suffix around it. Letters and digits only, so "R-12345" is "R12345", and no digit may sit right
+ * before or after it, so "R12345" is never the code for "R123456".
+ */
+function phenomSame(page: string, app: string): boolean {
+  const parse = (raw: string) => {
+    try {
+      return new URL(raw);
+    } catch {
+      return null;
+    }
+  };
+  const p = parse(page), a = parse(app);
+  if (!p || !a || p.hostname.toLowerCase().replace(/^www\./, "") !== a.hostname.toLowerCase().replace(/^www\./, "")) return false;
+  const seq = [...p.searchParams].find(([k]) => k.toLowerCase() === "jobseqno")?.[1]?.toLowerCase();
+  const id = safeDecode(a.pathname.match(/\/job\/([^/]+)(?:\/|$)/i)?.[1] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!seq || !/^[a-z0-9]+$/.test(seq) || !/\d/.test(id)) return false;
+  return new RegExp(`(?<!\\d)${id}(?!\\d)`).test(seq);
+}
+
 /** True when any of the page's URLs (top page and frames) is the same job as any of the application's URLs. */
 export function sameJob(pageUrls: string[], appUrls: (string | null | undefined)[]): boolean {
   const want = new Set(appUrls.map(jobKey).filter((k): k is string => !!k));
   return pageUrls.some((p) => {
     const k = jobKey(p);
-    return !!k && want.has(k);
+    return (!!k && want.has(k)) || appUrls.some((a) => !!a && phenomSame(p, a));
   });
 }

@@ -100,6 +100,8 @@ describe("readSetupAnswer: text", () => {
 describe("setupFact", () => {
   it("turns saved pay into a fact", () => {
     expect(setupFact(comp, { floor: "140000", target: "180000" })).toEqual({ text: "Pay floor $140,000; would move for $180,000.", kind: "pay" });
+    // As the Questions page saves it (#2349).
+    expect(setupFact(comp, { floor: "$220,000", target: "$280,000" })?.text).toBe("Pay floor $220,000; would move for $280,000.");
     expect(setupFact(comp, { floor: "140000" })).toEqual({ text: "Pay floor $140,000.", kind: "pay" });
     expect(setupFact(comp, { target: "180000" })).toEqual({ text: "would move for $180,000.", kind: "pay" });
   });
@@ -111,6 +113,7 @@ describe("setupFact", () => {
 
   it("turns saved modes and area into a fact", () => {
     expect(setupFact(where, { modes: ["Hybrid", "Remote"], area: "NYC" })).toEqual({ text: "Works hybrid or remote in NYC", kind: "next_role" });
+    expect(setupFact(where, { modes: ["Hybrid", "Remote", "On-site"], area: "Columbus, OH" })?.text).toBe("Works hybrid, remote or on-site in Columbus, OH");
     expect(setupFact(where, { modes: [], area: "NYC" })).toEqual({ text: "in NYC", kind: "next_role" });
     expect(setupFact(where, { modes: ["Hybrid"], area: "Charlotte NC;;; Raleigh,," })).toEqual({ text: "Works hybrid in Charlotte NC, Raleigh", kind: "next_role" });
     expect(setupFact(where, { modes: ["Hybrid"], area: "Charlotte, NC" })?.text).toBe("Works hybrid in Charlotte, NC");
@@ -133,5 +136,13 @@ describe("isAnswered", () => {
     expect(isAnswered(job, comp, {})).toBe(false);
     expect(isAnswered(job, q("q1"), { q1: "Head of design" })).toBe(true);
     expect(isAnswered(job, q("q1"), { q1: "" })).toBe(false);
+  });
+});
+
+describe("setupFact with unfinished starters (#2349)", () => {
+  it("leaves out lines that still hold a blank", () => {
+    expect(setupFact(q("q4"), { q4: "Cut close from 9 days to 5\nBuilt and led a team of __ that\nTook __ from __ to __ by" })?.text).toBe("Cut close from 9 days to 5");
+    expect(setupFact(q("q4"), { q4: "Launched __, which reached __" })).toBeNull();
+    expect(setupFact(q("q4"), { q4: "Wrote the __init__ loader" })?.text).toBe("Wrote the __init__ loader");
   });
 });

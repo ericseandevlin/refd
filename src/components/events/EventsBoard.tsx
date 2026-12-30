@@ -3,8 +3,9 @@
 import { Fragment, useMemo, useState } from "react";
 import { boardEvents, defaultDir, eventDay, EMPTY_FILTER, eventTally, type EventFilter, type EventSort, type EventView, type EventWhere } from "@/lib/eventsBoard";
 import { shortCost, type NetworkingEvent } from "@/lib/networking";
-import { ArchiveIcon, PinIcon, SearchIcon } from "../icons";
+import { ArchiveIcon, PinIcon } from "../icons";
 import { IconBtn } from "../finds/Controls";
+import { FilterField } from "../finds/FilterField";
 import { chip, seg } from "../finds/shared";
 import { btn } from "../Settings";
 import { color, font } from "@/lib/tokens";
@@ -22,15 +23,12 @@ const distance = (e: NetworkingEvent) => (e.online ? "Online" : e.miles != null 
 
 type Props = {
   events: NetworkingEvent[];
-  searching: boolean;
-  canSearch: boolean;
-  onSearch: () => void;
   onPatch: (ids: string[], patch: { pinned?: boolean; archived?: boolean; dismissed?: boolean }) => Promise<void>;
   onClear: () => Promise<void>;
 };
 
 /** The Events table (#265): select, open, sort, filter, pin, archive and Clear, built from the Finds board's controls and styles. */
-export function EventsBoard({ events, searching, canSearch, onSearch, onPatch, onClear }: Props) {
+export function EventsBoard({ events, onPatch, onClear }: Props) {
   const [f, setF] = useState<EventFilter>(EMPTY_FILTER);
   const [sort, setSort] = useState<EventSort>("date");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
@@ -82,15 +80,7 @@ export function EventsBoard({ events, searching, canSearch, onSearch, onPatch, o
         <label style={{ ...muted, display: "flex", alignItems: "center", gap: 6 }}>
           To <input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} style={dateField} />
         </label>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, height: 34, padding: "0 10px", border: `1.5px solid ${color.border}`, borderRadius: 10, flex: "1 1 180px", minWidth: 160 }}>
-          <SearchIcon size={15} stroke={color.t2} />
-          <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Search events" aria-label="Search events" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: font.base, color: color.ink }} />
-        </div>
-        {canSearch && (
-          <button onClick={onSearch} disabled={searching} style={btn("outline")}>
-            {searching ? "Searching for events…" : "Search now"}
-          </button>
-        )}
+        <FilterField value={f.q} onChange={(q) => set({ q })} items="events" by="name, host or place" style={{ flex: "1 1 180px", minWidth: 160, height: 34 }} />
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", borderBottom: `1px solid ${color.border}`, flexWrap: "wrap", minHeight: 52 }}>
@@ -145,7 +135,7 @@ export function EventsBoard({ events, searching, canSearch, onSearch, onPatch, o
           </div>
           <div role="rowgroup">
             {/* With no events at all, the page above already says so; "No events match" is for a filter (#1662). */}
-            {rows.length === 0 && (events.length > 0 || f.view === "archived") && <div style={{ ...muted, padding: "18px" }}>{f.view === "archived" ? "Nothing archived." : "No events match. Try another filter, or Search now."}</div>}
+            {rows.length === 0 && (events.length > 0 || f.view === "archived") && <div style={{ ...muted, padding: "18px" }}>{f.view === "archived" ? "Nothing archived." : "No events match. Try another filter, or press Find new events."}</div>}
             {rows.map((e) => {
               const open = openId === e.id;
               return (

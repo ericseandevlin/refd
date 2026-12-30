@@ -107,11 +107,14 @@ export function Materials() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [kindMenu, setKindMenu] = useState<string | null>(null);
+  const [resumeErr, setResumeErr] = useState<string | null>(null);
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (f) m.uploadResume(f);
+    if (!f) return;
+    setResumeErr(null);
+    void m.uploadResume(f).catch((x) => setResumeErr(x instanceof Error ? x.message : "Couldn't upload that file"));
   };
   const add = () => {
     const u = draft.trim();
@@ -151,6 +154,8 @@ export function Materials() {
             </span>
           </label>
 
+          {resumeErr && <span role="alert" style={{ fontSize: font.base, color: color.brick }}>{resumeErr}</span>}
+
           {rs === "scanning" && resume && (
             <div style={{ padding: 14, borderRadius: 12, background: "#fff", border: `1.5px solid ${color.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Scanning {resume.name}…</div>
@@ -170,7 +175,7 @@ export function Materials() {
               <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                 <a href="/api/materials/resume" target="_blank" rel="noopener" className="h-link" style={{ fontSize: font.base, fontWeight: 600, color: color.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none" }}>{resume.name}</a>
                 <div style={{ fontSize: font.base, color: color.t2 }}>Uploaded {uploaded}</div>
-                <div style={{ fontSize: font.base, color: color.brick }}>{rs === "failed" ? `Couldn't read this file · ${resume.filled || "try a PDF or DOCX"}` : statusLine(resume.filled)}</div>
+                <div style={{ fontSize: font.base, color: rs === "failed" ? color.brick : color.t2 }}>{rs === "failed" ? resume.filled === "no readable text in this file" ? "This file has no text to read. It may be a scan. Export your resume from Word or Google Docs as a PDF and upload that." : "Couldn't read this file. Try a PDF or Word file." : statusLine(resume.filled)}</div>
               </div>
               <div style={{ display: "flex", gap: 6, flex: "none" }}>
                 <a href="/api/materials/resume" target="_blank" rel="noopener" className="h-ink-border" style={{ height: 32, padding: "0 12px", borderRadius: 8, border: `1.5px solid ${color.border}`, background: "#fff", fontSize: font.base, fontWeight: 600, color: color.ink, display: "flex", alignItems: "center", textDecoration: "none" }}>View</a>

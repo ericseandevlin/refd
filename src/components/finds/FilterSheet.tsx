@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFocusTrap } from "../useFocusTrap";
-import { chip, seg, type SortKey } from "./shared";
+import { chip, seg, showLabel, type SortKey } from "./shared";
 import { color, font } from "@/lib/tokens";
 
 export function FilterSheet(p: {
@@ -77,7 +77,7 @@ export function FilterSheet(p: {
             })}
           </div>
         </div>
-        <button onClick={p.close} style={{ height: 48, borderRadius: 12, border: 0, background: color.brick, color: "#fff", fontSize: font.md, fontWeight: 600, cursor: "pointer" }}>Show {p.shown} {p.hasComp ? "roles" : "finds"}</button>
+        <button onClick={p.close} style={{ height: 48, borderRadius: 12, border: 0, background: color.brick, color: "#fff", fontSize: font.md, fontWeight: 600, cursor: "pointer" }}>{showLabel(p.shown, !!p.hasComp)}</button>
       </div>
     </>
   );

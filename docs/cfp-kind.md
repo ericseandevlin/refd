@@ -65,6 +65,6 @@ The Events list (`src/lib/networking.ts`, `src/lib/agent/networking.ts`) already
 
 ## Not in scope
 
-- Submitting a CFP for the person. Lookout can draft an abstract later, the way auto-apply drafts a cover letter, but the person submits.
+- Submitting a CFP for the person. Refd can draft an abstract later, the way auto-apply drafts a cover letter, but the person submits.
 - Contacting organizers or podcast hosts.
 - Pay-to-speak slots. Filter them out, or mark them down as a dealbreaker.

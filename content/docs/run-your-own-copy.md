@@ -3,7 +3,7 @@ title: Run your own copy
 section: more
 order: 2
 description: "{brand} is open source. Run it on your own machine with Docker and your own AI key."
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 Your profile, resume and finds stay in your own database. The only things that leave are search queries and calls to the AI provider you pick.
@@ -42,7 +42,7 @@ docker compose logs app | grep auth/verify
 
 ## 5. First search
 
-Answer the five questions under **Search profile**, add your resume, then press **Search now** on **Finds**.
+Answer the five questions under **Search profile**, add your resume, then press **Find new jobs** on **Finds**.
 
 ## Good to know
 

@@ -44,7 +44,7 @@ try {
   page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && consoleErrors.push(m.text()));
   page.on("pageerror", (e) => consoleErrors.push(String(e?.message ?? e)));
   page.on("response", (r) => {
-    // Our own requests only: a third-party widget failing is not a Lookout bug.
+    // Our own requests only: a third-party widget failing is not a Refd bug.
     // The page's own document is not counted here; its status is checked as the page's.
     const doc = r.request().isNavigationRequest() && r.frame() === page.mainFrame();
     if (r.status() >= 400 && r.url().startsWith(base) && !doc) failedRequests.push({ url: r.url().slice(base.length), status: r.status() });
@@ -177,14 +177,15 @@ try {
     const firstFind = page.locator('[role="row"]').nth(1).getByRole("button", { name: /^(?!(?:Pin|Unpin|Archive|Restore): ).* at / }).first();
     if (await firstFind.count()) {
       await firstFind.click();
-      await page.getByRole("dialog").first().waitFor();
-      await snap("A find, opened", { status: 200, scope: '[role="dialog"]' });
+      // The detail is the slide-in dialog, or the pane docked beside the list on wide screens (#1331).
+      await page.locator('[role="dialog"], [data-find-pane]').first().waitFor();
+      await snap("A find, opened", { status: 200, scope: '[role="dialog"], [data-find-pane]' });
       await page.keyboard.press("Escape");
     } else findings.push({ kind: "dead-end", step: "Board", url: base + "/finds", detail: "The board has no find to open." });
 
     // Flow 2, the search profile, and the rest of the signed-in pages.
     await visit("Profile", "/profile");
-    await visit("What Lookout sees", "/profile/sees");
+    await visit("What Refd sees", "/profile/sees");
     await visit("Profile materials", "/profile/materials");
     await visit("Application answers", "/profile/application", { ifLinked: true });
     // Flow 5, auto-apply. A beta, so a person without it may see a "not on" page; that page should still say so.

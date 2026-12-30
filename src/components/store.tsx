@@ -25,6 +25,11 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
   return data as T;
 }
 
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+/** The error to keep showing after a good save: none if it is the one the save's earlier refusal showed (#2898). */
+export const clearIfShown = (shown: string | null, stale: string | null) => (stale !== null && shown === stale ? null : shown);
+
 type Store = ReturnType<typeof useStoreValue> & { readOnly: boolean };
 const Ctx = createContext<Store | null>(null);
 
@@ -46,7 +51,7 @@ function useStoreValue(initial: AppState) {
   const refresh = useMemo(() => latestOnly(() => api<AppState>("/api/state"), setState), []);
 
   const fail = useCallback((e: unknown) => {
-    setError(e instanceof Error ? e.message : "Something went wrong");
+    setError(errorMessage(e));
     setTimeout(() => setError(null), 4000);
   }, []);
 
@@ -110,6 +115,8 @@ function useStoreValue(initial: AppState) {
     [fail],
   );
 
+  // The error the last refused profile save showed, so the next good save can take it down (#2898).
+  const profileError = useRef<string | null>(null);
   const pendingAnswers = useRef<Answers>({});
   const pendingClear = useRef<string[]>([]);
   const answerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -124,8 +131,12 @@ function useStoreValue(initial: AppState) {
       try {
         const r = await api<{ savedAt: string | null }>("/api/profile", { method: "PUT", json: { answers, clearAuto, save } });
         if (save) setState((s) => ({ ...s, profile: { ...s.profile, savedAt: r.savedAt } }));
+        const stale = profileError.current;
+        profileError.current = null;
+        setError((cur) => clearIfShown(cur, stale));
         return true;
       } catch (e) {
+        profileError.current = errorMessage(e);
         fail(e);
         return false;
       }
@@ -153,6 +164,7 @@ function useStoreValue(initial: AppState) {
   const materials = useMemo(
     () => ({
       async uploadResume(file: File) {
+        const before = stateRef.current.materials.resume;
         const fd = new FormData();
         fd.append("file", file);
         setState((s) => ({
@@ -165,9 +177,12 @@ function useStoreValue(initial: AppState) {
         try {
           await api("/api/materials/resume", { method: "POST", body: fd });
         } catch (e) {
-          fail(e);
+          throw new Error(errorMessage(e));
+        } finally {
+          // A failed upload throws to the page, which keeps the reason in view: a message that left after 4 seconds
+          // looked as if nothing was uploaded (walkthrough 12-22).
+          await refresh().catch(() => setState((s) => ({ ...s, materials: { ...s.materials, resume: before } })));
         }
-        await refresh().catch(() => {});
       },
       async deleteResume() {
         setState((s) => ({ ...s, materials: { ...s.materials, resume: null } }));
@@ -221,7 +236,16 @@ function useStoreValue(initial: AppState) {
   }, []);
 
   const searchNow = useCallback(async () => {
-    await api("/api/runs", { method: "POST" });
+    try {
+      await api("/api/runs", { method: "POST" });
+    } catch (e) {
+      // The scheduler may have started this one (a first search starts by itself): show it instead of an error (#2349).
+      if ((e as { status?: number }).status !== 409) throw e;
+      const { run } = await api<{ run: RunInfo | null }>("/api/runs/latest");
+      if (run?.status !== "running" && run?.status !== "queued") throw e;
+      setState((s) => ({ ...s, running: run.trigger, run }));
+      return;
+    }
     setState((s) => ({ ...s, running: "manual", run: startedRun("manual") }));
   }, []);
 

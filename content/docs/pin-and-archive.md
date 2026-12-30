@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 4
 description: Pin the roles you care about to the top. Archive the ones that are done.
-updated: 2026-12-15
+updated: 2026-12-29
 ---
 
 Pinning keeps a role in sight. Archiving takes it off the main view without deleting it.
@@ -14,7 +14,7 @@ Pinning keeps a role in sight. Archiving takes it off the main view without dele
 Each role has a stage. In order:
 
 - **Not applied**
-- **Auto-applying** (only when auto-apply is on)
+- **Auto-applying** ({brand} is working on the application)
 - **Applied**
 - **Interview**
 - **Offer**

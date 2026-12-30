@@ -1,6 +1,6 @@
 # Vibe checks
 
-Most of Lookout is written with AI help. AI help makes the same few mistakes again and again, in the code, in the words on screen and in the look. This is the one list of them, and where each one is checked (#2019).
+Most of Refd is written with AI help. AI help makes the same few mistakes again and again, in the code, in the words on screen and in the look. This is the one list of them, and where each one is checked (#2019).
 
 Where a check runs:
 
@@ -23,7 +23,7 @@ AI agents get these wrong because the wrong version makes an error go away.
 | Sign-in, request access, the waitlist and any other public form are rate limited (`src/lib/ratelimit.ts`) and keep Turnstile. | PR review |
 | No safety check is turned off to fix an error: no new `eslint-disable`, `@ts-ignore`, skipped validation, loosened CSP, or auth wrapper removed, unless the PR says why. | PR review |
 | No SQL built by joining strings. Drizzle or bound parameters only. | PR review, and Semgrep (Existing) |
-| Text Lookout reads (job postings, résumés, emails, web pages) is data for the model, never instructions. A prompt that puts that text next to instructions fences it and says so. | PR review |
+| Text Refd reads (job postings, résumés, emails, web pages) is data for the model, never instructions. A prompt that puts that text next to instructions fences it and says so. | PR review |
 | A new webhook verifies its signature before it acts. | PR review |
 | No secret, token, or personal data written to logs or error messages. | PR review, and gitleaks for secrets in the repo (Existing) |
 | Role, plan, owner id, price, credit or quantity is never taken from the request body. The server sets it, and a number has a lower and upper bound (no negative quantity). | PR review |
@@ -48,7 +48,7 @@ AI agents add these because each one looks safe in a single change. Over many ch
 
 ## Words on screen
 
-People stop trusting a page once they decide a machine wrote it. Lookout copy is also short on purpose: the fewest words, the reason in a tooltip, no helper lines.
+People stop trusting a page once they decide a machine wrote it. Refd copy is also short on purpose: the fewest words, the reason in a tooltip, no helper lines.
 
 | Check | Where |
 | --- | --- |

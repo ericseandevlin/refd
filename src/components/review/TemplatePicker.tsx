@@ -10,7 +10,7 @@ export function TemplatePicker({ value, accent, onPick, onAccent }: { value: Tem
   const [custom, setCustom] = useState<string | null>(null);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div role="radiogroup" aria-label="Resume design" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      <div role="radiogroup" aria-label="Design" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ fontSize: font.base, color: color.t2, marginRight: 4 }}>Design</span>
         {TEMPLATES.map((t) => (
           <button key={t} role="radio" aria-checked={value === t} onClick={() => onPick(t)} style={{ height: 32, padding: "0 12px", borderRadius: 999, border: `1.5px solid ${value === t ? color.ink : color.border}`, background: value === t ? color.ink : "#fff", color: value === t ? "#fff" : color.ink, fontSize: font.base, fontWeight: 600, cursor: "pointer" }}>

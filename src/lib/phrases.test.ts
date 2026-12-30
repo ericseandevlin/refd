@@ -38,4 +38,9 @@ describe("toggleItem (2026-11-27 walkthrough)", () => {
     expect(toggleItem(["No private land development work", "no agencies"], "No agencies", common)).toBe("No private land development work");
     expect(toggleItem(["Amazon."], "No agencies", common)).toBe("Amazon, no agencies");
   });
+  it("keeps Nothing on its own (#2349)", () => {
+    expect(toggleItem(["No agencies", "Amazon"], "Nothing", common)).toBe("Nothing");
+    expect(toggleItem(["Nothing"], "No agencies", common)).toBe("No agencies");
+    expect(toggleItem(["nothing"], "Nothing", common)).toBe("");
+  });
 });

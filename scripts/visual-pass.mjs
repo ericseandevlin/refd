@@ -70,11 +70,11 @@ try {
       }
       await shot(name);
       if (name === "finds") {
-        // The drawer, opened from the first find: a table row on desktop, a card on a phone.
+        // The find's detail, opened from the first find: a slide-in drawer on a phone, the pane docked beside the list on a wide desktop (#1331).
         const first = page.getByRole("button", { name: /^(?!(?:Pin|Unpin|Archive|Restore): ).* at / }).filter({ visible: true }).first();
         if (await first.count()) {
           await first.click();
-          await page.getByRole("dialog").first().waitFor();
+          await page.locator('[role="dialog"], [data-find-pane]').first().waitFor();
           await shot("finds-drawer");
           await page.keyboard.press("Escape");
         }

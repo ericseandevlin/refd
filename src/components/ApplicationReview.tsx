@@ -189,7 +189,7 @@ export function ApplicationReview({ id }: { id: string }) {
       </div>
 
       {!working && d.items.length > 0 && (
-        <nav aria-label="Sections" style={{ position: "sticky", top: 0, zIndex: 5, margin: "0 -4px", padding: "8px 4px", background: color.page, borderBottom: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 4, overflowX: "auto" }}>
+        <nav className="tab-fade" aria-label="Sections" style={{ position: "sticky", top: 0, zIndex: 5, margin: "0 -4px", padding: "8px 4px", background: color.page, borderBottom: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 4, overflowX: "auto" }}>
           {[
             ...(open.length > 0 && !locked ? [{ id: "s-needs", label: "Needs you" }] : []),
             ...SECTIONS.filter((s) => sectionItems(d.items, s.kinds, locked).length > 0).map((s) => ({ id: `s-${slug(s.title)}`, label: s.title })),
@@ -264,7 +264,7 @@ export function ApplicationReview({ id }: { id: string }) {
                   {s.help && !locked && <div style={{ ...muted, marginTop: -4 }}>{s.help}</div>}
                   {s.title === "Resume" && d.keywordRows && <KeywordSection d={d} rows={d.keywordRows} reload={load} locked={locked} />}
                   {list.map((i) => (
-                    <ItemCard key={i.id} appId={d.id} item={i} locked={locked} act={act} interview={!!d.interviewKeywords} template={d.template} accent={d.accent} header={i.kind === "cover_letter" ? letterHeaderFrom(resumeText(d), "") : null} letter={i.kind === "cover_letter" && d.letter ? { ...(d.letter.items[i.id] ?? { strategy: d.letter.strategy, ready: [], writing: false }), suggested: d.letter.suggested, why: d.letter.why } : null} onTemplate={pickTemplate} onAccent={pickAccent} needsKeywords={!!d.keywordRows && !d.keywordsApproved} />
+                    <ItemCard key={i.id} appId={d.id} item={i} locked={locked} act={act} interview={!!d.interviewKeywords} template={d.template} accent={d.accent} header={i.kind === "cover_letter" ? letterHeaderFrom(resumeText(d), "") : null} letter={i.kind === "cover_letter" && d.letter ? { ...(d.letter.items[i.id] ?? { strategy: d.letter.strategy, ready: [], writing: false }), suggested: d.letter.suggested, why: d.letter.why } : null} highlights={i.kind === "resume" ? d.highlights : null} onTemplate={pickTemplate} onAccent={pickAccent} needsKeywords={!!d.keywordRows && !d.keywordsApproved} />
                   ))}
                 </section>
               );

@@ -57,6 +57,9 @@ export const TrashIcon = (p: P) => (
 export const PencilIcon = (p: P) => (
   <Svg size={14} {...p}><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></Svg>
 );
+export const FilterIcon = (p: P) => (
+  <Svg size={15} stroke="#A89F92" sw={2.2} {...p}><path d="M3 6h18" /><path d="M7 12h10" /><path d="M10 18h4" /></Svg>
+);
 export const SlidersIcon = (p: P) => (
   <Svg size={15} sw={2} {...p}><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></Svg>
 );

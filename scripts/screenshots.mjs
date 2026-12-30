@@ -1,4 +1,4 @@
-// Redraw the README images from the made-up demo account (#534): finds-board.png, find-detail.png and hero.gif.
+// Redraw the README images from the made-up demo account (#534): finds-board.png, find-detail.png and hero.gif, plus the landing page's two hero pictures.
 // Run by .github/workflows/screenshots.yml against a fresh compose.yaml stack seeded with `npm run seed:demo`.
 //   node scripts/screenshots.mjs <sign-in link from scripts/login-link.mjs> [out dir, default docs/screenshots]
 // Needs Chrome (CHROME_PATH, or the installed "chrome" channel) and ffmpeg on PATH for the GIF.
@@ -44,14 +44,30 @@ try {
   const rows = page.locator('[role="row"]');
   await rows.nth(8).waitFor(); // header + the eight demo finds
   const firstFind = page.getByRole("button", { name: "Director of Events at Harbor Hall", exact: true });
-  const drawer = page.getByRole("dialog", { name: "Director of Events at Harbor Hall" });
+  // The find opens in a side pane on wide windows (#1331) and in a drawer below 1280 px.
+  const opened = (p) => p.getByRole("region", { name: "Director of Events at Harbor Hall" }).or(p.getByRole("dialog", { name: "Director of Events at Harbor Hall" }));
+  const drawer = opened(page);
   await settle();
 
   // 1. The board, before anything is opened, so the New dots show.
   await page.screenshot({ path: join(out, "finds-board.png") });
   console.log("saved finds-board.png");
 
-  // 2. The GIF: board, open a find, close it. Frames are screenshots taken as fast as they come, then timed by ffmpeg.
+  // 2. The two hero pictures on the landing page: copy them into public/landing. The laptop is just under the split
+  // view's width, so the whole table shows.
+  for (const [name, w, h, scale] of [["board-desktop.jpg", 1200, 750, 4 / 3], ["board-mobile.jpg", 390, 844, 600 / 390]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, storageState: await context.storageState() });
+    const shot = await ctx.newPage();
+    await shot.goto(new URL("/finds", link).href);
+    await shot.getByText("Harbor Hall").filter({ visible: true }).first().waitFor();
+    await shot.evaluate(() => document.fonts.ready);
+    await shot.waitForTimeout(900);
+    await shot.screenshot({ path: join(out, name), type: "jpeg", quality: 85 });
+    await ctx.close();
+    console.log(`saved ${name}`);
+  }
+
+  // 3. The GIF: board, open a find, close it. Frames are screenshots taken as fast as they come, then timed by ffmpeg.
   await page.addInitScript(CURSOR);
   await page.reload();
   await rows.nth(8).waitFor();
@@ -105,12 +121,12 @@ try {
   rmSync(frames, { recursive: true, force: true });
   console.log(`saved hero.gif (${shots.length - 1} frames)`);
 
-  // 3. A find opened, without the cursor dot.
+  // 4. A find opened, without the cursor dot.
   await page.close();
   const still = await context.newPage();
   await still.goto(new URL("/finds", link).href);
   await still.getByRole("button", { name: "Director of Events at Harbor Hall", exact: true }).click();
-  await still.getByRole("dialog", { name: "Director of Events at Harbor Hall" }).waitFor();
+  await opened(still).waitFor();
   await still.mouse.move(WIDTH - 10, HEIGHT - 10);
   await still.evaluate(() => document.fonts.ready);
   await still.waitForTimeout(900);

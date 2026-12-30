@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askCurrency, askPer, asksBase, asksOnlyPay, asksThousands, isSalaryQuestion, rangeBasis, suggestSalary } from "./salary";
+import { askCurrency, askPer, asksBase, asksMinimum, asksOnlyPay, asksThousands, isSalaryQuestion, rangeBasis, suggestSalary } from "./salary";
 
 describe("suggestSalary", () => {
   it("leaves a non-USD range blank and asks, showing it in its own currency (#914)", () => {
@@ -280,6 +280,23 @@ describe("rangeBasis", () => {
   });
 });
 
+describe("asksMinimum (#2855)", () => {
+  it.each([
+    ["What is the minimum salary you would accept?", true],
+    ["What is your salary floor?", true],
+    ["Salary floor (USD)", true],
+    ["What is your walk-away number?", true],
+    ["Your bottom line on salary", true],
+    ["What is the least you would accept?", true],
+    ["Desired salary", false],
+    ["Desired salary for this on-site role (3rd floor, downtown office)", false],
+    ["Expected pay for a shop floor supervisor", false],
+    ["Salary expectations for the floor plan design role", false],
+  ])("%s", (prompt, want) => {
+    expect(asksMinimum(prompt)).toBe(want);
+  });
+});
+
 describe("asksBase", () => {
   it("is base only when the question doesn't add bonus or commission (#650)", () => {
     expect(asksBase("Expected base salary")).toBe(true);
@@ -344,6 +361,42 @@ describe("asksBase", () => {
 });
 
 describe("isSalaryQuestion", () => {
+  it.each([
+    "Desired annual income",
+    "Income expectations",
+    "Expected income",
+    "What are your income expectations?",
+    "Expected earnings",
+    "Desired earnings",
+    "Earnings expectations",
+    "What income are you looking for?",
+    "Expected yearly earnings (USD)",
+    "Target earnings",
+    "Desired monthly income",
+    "Expected total earnings including commission",
+  ])("reads %s as a salary ask (#3055)", (q) => expect(isSalaryQuestion(q)).toBe(true));
+  it.each(["What is your current income?", "Income history", "Do you have other sources of income?", "Fixed income expertise", "Years of fixed income experience"])(
+    "does not read %s as a salary ask (#3055)",
+    (q) => expect(isSalaryQuestion(q)).toBe(false),
+  );
+  it("reads the period of a monthly income ask (#3055)", () => expect(askPer("Desired monthly income")).toBe("month"));
+  it.each([
+    ["Desired biweekly pay", "biweek"],
+    ["Desired bi-weekly pay", "biweek"],
+    ["Expected biweekly pay", "biweek"],
+    ["Desired semimonthly pay", "semimonth"],
+    ["Desired semi-monthly pay", "semimonth"],
+    ["Desired fortnightly pay", "fortnight"],
+  ])("reads %s as a salary ask per %s (#3081)", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each(["Desired starting pay", "Expected starting pay", "Desired total pay", "Expected total pay"])("reads %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(true),
+  );
+  it.each(["What was your starting pay at your last job?", "Total pay history", "What was your total pay last year?"])("does not read %s as a salary ask (#3081)", (q) =>
+    expect(isSalaryQuestion(q)).toBe(false),
+  );
   it.each([
     "What pay range are you targeting?",
     "Pay range you're seeking",
@@ -425,6 +478,19 @@ describe("isSalaryQuestion", () => {
       "Do you agree the stated pay range meets your needs?",
     ])
       expect(isSalaryQuestion(q)).toBe(false);
+  });
+
+  it("leaves out yes/no checks that say match, within, fit or in line with (#2945)", () => {
+    for (const q of [
+      "Does the salary match your expectations?",
+      "Is the compensation within your expectations?",
+      "Does a salary of $140,000 - $160,000 fit your expectations?",
+      "Is this pay in line with your expectations?",
+    ]) {
+      expect(isSalaryQuestion(q)).toBe(false);
+      expect(asksOnlyPay(q)).toBe(false);
+    }
+    for (const q of ["What are your salary expectations?", "Would you share your salary expectations?", "Expected salary within the next year"]) expect(isSalaryQuestion(q)).toBe(true);
   });
 
   it("still sees asks phrased as a yes/no or with other words (#687)", () => {
@@ -521,6 +587,18 @@ describe("isSalaryQuestion (#1192)", () => {
     expect(askPer("What hourly rate would you accept?")).toBe("hour");
     expect(askPer("How much do you expect to be paid per month?")).toBe("month");
   });
+
+  it("reads a monthly ask that says how many salaries a year as monthly (#2946)", () => {
+    for (const q of [
+      "Expected monthly salary (paid 13 times a year)",
+      "Expected monthly gross salary (14 salaries per year)",
+      "Desired monthly pay, in 14 payments a year",
+      "Monthly salary expectation (fourteen salaries per annum)",
+    ])
+      expect(askPer(q)).toBe("month");
+    expect(askPer("Expected annual salary (paid in 14 instalments)")).toBeNull();
+    expect(askPer("Desired salary per year")).toBeNull();
+  });
 });
 
 describe("isSalaryQuestion (#718)", () => {
@@ -546,7 +624,7 @@ describe("salary note wording", () => {
     expect(r.amount).toBe("$245,000");
     expect(r.note).toBe(
       [
-        "How Lookout picked $245,000 (their range: $235,000 – $250,000)",
+        "How Refd picked $245,000 (their range: $235,000 – $250,000)",
         "• Top quarter of their range ($245,000). You start high, and they still have room to come down to a number you'd take.",
         "• Your target, if it's inside their range. It's your number, and they can afford it.",
         "• Never below your floor ($220,000) or above their max ($250,000). Your walk-away number isn't your ask, and asking over budget gets you screened out.",
@@ -591,6 +669,13 @@ describe("hourly and monthly salary questions (#949)", () => {
     const f = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "fortnight" });
     expect(f?.amount).toBe("$7,308");
     expect(f?.note).toContain("$190,000 a year divided by 26 fortnights: $7,308 per fortnight");
+    // #2830
+    const b = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "biweek" });
+    expect(b?.amount).toBe("$7,308");
+    expect(b?.note).toContain("$190,000 a year divided by 26 two-week pay periods: $7,308 per two weeks");
+    const h = suggestSalary({ floor: "150k", min: 160000, max: 200000, per: "semimonth" });
+    expect(h?.amount).toBe("$7,917");
+    expect(h?.note).toContain("$190,000 a year divided by 24 half-month pay periods: $7,917 per half month");
   });
 
   it("never rounds a rate under the floor or over their max (#2077)", () => {
@@ -631,6 +716,27 @@ describe("rate wording is a salary ask (#953)", () => {
   });
 });
 
+describe("rate with the unit after it is a salary ask (#2797)", () => {
+  it.each([
+    ["Rate per hour (CAD)", "hour"],
+    ["Rate per hour", "hour"],
+    ["Rate per day", "day"],
+    ["Rate / day (EUR)", "day"],
+    ["Rate/hour", "hour"],
+    ["Your rate (per hour)", "hour"],
+  ])("%s is a pay ask per %s", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it("rate of pay is a pay ask", () => {
+    expect(isSalaryQuestion("Rate of pay")).toBe(true);
+  });
+  it.each(["What was your response rate per month?", "How many hours per week can you work?", "Success rate per quarter"])(
+    "%s is not",
+    (q) => expect(isSalaryQuestion(q)).toBe(false),
+  );
+});
+
 describe("a negated period is not the ask's period (#974)", () => {
   it.each(["Desired salary (this role is salaried, not hourly)", "Expected compensation (non-hourly)", "Salary expectations, not per hour", "Desired pay (non-monthly)"])("%s is a year", (q) => {
     expect(askPer(q)).toBeNull();
@@ -662,8 +768,31 @@ describe("words about hours or contract length are not the pay period (#1002)", 
     ["Salary expectations for a 5 days a week, on-site role", null],
     ["What is your desired hourly rate? This contract is expected to last a year.", "hour"],
     ["Hourly rate for a contract lasting about a year", "hour"],
-    ["What is your expected semi-monthly salary?", null],
-    ["Expected semimonthly pay", null],
+    ["What is your expected semi-monthly salary?", "semimonth"],
+    ["Expected semimonthly pay", "semimonth"],
+    // #2830
+    ["Desired salary (bi-weekly)", "biweek"],
+    ["Expected biweekly pay", "biweek"],
+    ["Expected compensation per two weeks", "biweek"],
+    ["Desired pay ($/2 weeks)", "biweek"],
+    ["Desired salary? We pay bi-weekly.", null],
+    ["Salary expectations, paid every two weeks", null],
+    ["Desired salary? Paid semi-monthly.", null],
+    ["Desired hourly rate? We pay biweekly.", "hour"],
+    // #2854
+    ["Desired per-hour rate", "hour"],
+    ["Desired compensation, per-hour", "hour"],
+    ["Desired salary per-month", "month"],
+    ["Desired salary (per-week)", "week"],
+    ["Salary expectation (per-annum)", null],
+    ["Expected rate (per diem)", "day"],
+    ["Expected per diem rate (USD)", "day"],
+    ["Expected pay every month", "month"],
+    ["Desired pay (hr)", "hour"],
+    ["Desired salary (mo.)", "month"],
+    ["Desired salary? Travel per diem is provided.", null],
+    ["Expected annual salary (meal per diem paid separately)", null],
+    ["Desired salary for a role of 40 hours per-week", null],
     // #2564
     ["Desired salary? We pay twice a month.", null],
     ["Desired salary? Paid twice-monthly.", null],
@@ -1024,6 +1153,29 @@ describe("salary asks: OTE, on-target earnings and weekly or monthly rates (#172
   });
 });
 
+describe("'What is your hourly rate?' and 'What's your rate?' wording (#3043)", () => {
+  it.each([
+    ["What is your rate per hour?", "hour"],
+    ["What's your rate per hour?", "hour"],
+    ["What is your hourly rate?", "hour"],
+    ["What’s your hourly rate (USD)?", "hour"],
+    ["What is your day rate?", "day"],
+    ["What is your day-rate?", "day"],
+  ])("reads %s as a pay ask", (q, per) => {
+    expect(isSalaryQuestion(q)).toBe(true);
+    expect(askPer(q)).toBe(per);
+  });
+  it.each([
+    "What is your rate?",
+    "What is your current hourly rate?",
+    "What's your current salary?",
+    "What was your response rate per month?",
+    "What's your experience with compensation tools?",
+  ])("does not read %s as an ask", (q) => {
+    expect(isSalaryQuestion(q)).toBe(false);
+  });
+});
+
 describe("salary asks: remuneration and CTC (#1753)", () => {
   it.each([
     "Remuneration expectations",
@@ -1262,6 +1414,18 @@ describe("askCurrency: won, rupiah, riyals, shillings and other currencies named
     expect(r?.amount).toBeNull();
     expect(r?.question).toMatch(/KRW/);
   });
+});
+
+describe("askCurrency: a bare $ in an example beside another dollar is that dollar (#2947)", () => {
+  it.each([
+    ["What are your salary expectations (AUD)? e.g. $150,000 + super", "AUD"],
+    ["Salary expectations in CAD, e.g. $120,000", "CAD"],
+    ["Expected salary (NZD), e.g. $95,000", "NZD"],
+    ["Expected salary in Singapore dollars, e.g. $8,000 a month", "SGD"],
+    ["Expected salary (USD or CAD), e.g. $120,000", "USD"],
+    ["Expected salary in U.S. dollars? Our Canadian roles pay in CAD, e.g. $120,000", "USD"],
+    ["Expected salary, e.g. $120,000", "USD"],
+  ])("%s -> %s", (q, code) => expect(askCurrency(q)).toBe(code));
 });
 
 describe("askCurrency: a dollar sign after the country's name, NT$ and RM (#2570)", () => {

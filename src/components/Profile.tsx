@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BLANK_MAX, fillTemplate, parseTemplate, type Chunk } from "@/lib/blanks";
 import { BONUS_KEY, kindOf, payProblem, tidyPay } from "@/lib/kinds";
 import { WORK_MODE_LABEL } from "@/lib/onboarding";
@@ -40,11 +40,19 @@ export function ProfileTabs() {
     list[(to + n) % n].focus();
   };
   const anyOn = tabs.some(([href]) => href === path);
+  // On a phone the last tab starts off screen, so the open page's tab is brought into the row (walkthrough 12-22).
+  // Only the row scrolls: scrollIntoView would move the page too.
+  const row = useRef<HTMLDivElement>(null);
+  const count = tabs.length;
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (row.current && on) row.current.scrollLeft += on.getBoundingClientRect().left - row.current.getBoundingClientRect().left - (row.current.clientWidth - on.offsetWidth) / 2;
+  }, [path, count]);
   return (
     // Drawn as tabs, not pills: one baseline, the open page underlined (#277).
     // Phone only: on desktop the sidebar lists the same pages (#1531).
     <div className="mob-only">
-    <div role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
+    <div ref={row} className="tab-fade" role="tablist" aria-label="Profile sections" onKeyDown={onKey} style={{ display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", boxShadow: `inset 0 -1px 0 ${color.border}`, marginBottom: 22 }}>
       {tabs.map(([href, label]) => {
         const on = path === href;
         return (
@@ -251,8 +259,7 @@ export function Profile() {
     }
   };
 
-  // Next opens only once the profile has been saved, then goes to the next setup step.
-  const saved = !!state.profile.savedAt;
+  // Next saves first, then goes to the next setup step. It never waits for Save profile: answers save as they're typed.
   const rs = state.materials.resume?.status;
   const canSearch = !searchBlocker(answered, rs);
   const next =
@@ -298,11 +305,11 @@ export function Profile() {
         </PageHead>
 
         {cfg.questions.map((q, i) => (
-          <div key={q.key} style={{ padding: "18px 0", display: "grid", gridTemplateColumns: "44px minmax(0,1fr)", gap: "4px 12px" }}>
+          <div key={q.key} id={q.kind === "modes" ? `q-${q.key}` : undefined} style={{ padding: "18px 0", display: "grid", gridTemplateColumns: "44px minmax(0,1fr)", gap: "4px 12px" }}>
             <div style={{ fontSize: font["2xl"], fontWeight: 700, color: color.brick }}>{String(i + 1).padStart(2, "0")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <label htmlFor={`q-${q.key}`} style={{ fontSize: font.lg, fontWeight: 600 }}>{q.prompt}</label>
+                <label htmlFor={q.kind === "modes" ? `q-${q.key}-area` : `q-${q.key}`} style={{ fontSize: font.lg, fontWeight: 600 }}>{q.prompt}</label>
                 {q.kind === "text" && <AutoTag src={auto[q.key]} />}
                 {q.kind === "modes" && <AutoTag src={auto[q.areaKey] || auto[q.modesKey]} />}
               </div>
@@ -355,7 +362,7 @@ export function Profile() {
                   </div>
                   {/* Remote alone needs no place (#1531). */}
                   {!(arr(q.modesKey).length === 1 && arr(q.modesKey)[0] === "Remote") && (
-                    <input id={`q-${q.key}`} className="f-brick" value={str(q.areaKey)} onChange={set(q.areaKey)} placeholder="Neighborhoods or cities" aria-label="Areas" maxLength={300} style={{ ...inputBase, height: 42, padding: "0 13px" }} />
+                    <input id={`q-${q.key}-area`} className="f-brick" value={str(q.areaKey)} onChange={set(q.areaKey)} placeholder="Neighborhoods or cities" aria-label="Areas" maxLength={300} style={{ ...inputBase, height: 42, padding: "0 13px" }} />
                   )}
                 </>
               )}
@@ -374,7 +381,7 @@ export function Profile() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 4 }}>
           <button onClick={onSave} style={{ height: 46, padding: "0 28px", borderRadius: 12, border: 0, background: color.brick, color: "#fff", fontSize: font.base, fontWeight: 600, cursor: "pointer" }}>Save profile</button>
-          <button onClick={onNext} disabled={!saved || busy} title={saved ? undefined : "Save your profile first"} style={{ height: 46, padding: "0 22px", borderRadius: 12, border: "1.5px solid #1D1A0F", background: "#fff", color: color.ink, fontSize: font.base, fontWeight: 600, cursor: saved && !busy ? "pointer" : "default", opacity: saved && !busy ? 1 : 0.45 }}>
+          <button onClick={onNext} disabled={busy} style={{ height: 46, padding: "0 22px", borderRadius: 12, border: "1.5px solid #1D1A0F", background: "#fff", color: color.ink, fontSize: font.base, fontWeight: 600, cursor: busy ? "default" : "pointer", opacity: busy ? 0.45 : 1 }}>
             {busy ? "One moment…" : `${next.label} →`}
           </button>
           {savedAt && <div aria-live="polite" style={{ flexBasis: "100%", fontSize: font.base, color: color.t2 }}>Saved at {savedAt}. The next search will use it.</div>}

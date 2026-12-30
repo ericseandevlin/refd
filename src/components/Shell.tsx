@@ -66,6 +66,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         materials,
         { href: "/profile/sees", label: `What ${BRAND.name} sees`, on: path.startsWith("/profile/sees") },
       ];
+  // Phones get this as a tab in ProfileTabs; without a row here a computer had no way to the page (#2349).
+  if (state.user.autoApply) subpages.push({ href: "/profile/application", label: "Application answers", on: path.startsWith("/profile/application") });
   const profileTodo = subpages.some((p) => p.done === false);
   // Search profile is an accordion (#1449): open on its own pages, and a click toggles it until the next page.
   const inProfile = path.startsWith("/profile") || path.startsWith("/interview");

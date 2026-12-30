@@ -125,7 +125,7 @@ export function Settings() {
       <Row title="Email" help="You sign in with this address. The finds email goes here too.">
         <EmailChange current={state.user.email} />
       </Row>
-      <Row title="Finds email" help="A short list of new finds after each search.">
+      <Row title="Finds email" help="A short list of new finds after each scheduled search.">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <Switch on={st.digest} onClick={() => put({ digest: !st.digest })} tip="Finds email" />
           <span style={{ fontSize: font.base, color: color.t2 }}>{st.digest ? `On · sent to ${state.user.email}` : "Off"}</span>
@@ -136,6 +136,9 @@ export function Settings() {
       </Row>
       <Row title="Signed-in devices" help="You stay signed in for 30 days after your last visit on each device. Sign out anywhere you don't recognize.">
         <Devices onSignOutHere={signOut} />
+      </Row>
+      <Row title="Help" help={`How ${BRAND.name} works, page by page.`}>
+        <a href="/docs" target="_blank" rel="noopener" style={{ ...btn("outline"), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Open help</a>
       </Row>
       <Row title="Sign out" help="Sign out on this device. You'll need your password or a new sign-in link to come back.">
         <button onClick={signOut} style={btn("outline")}>Sign out</button>
@@ -198,13 +201,13 @@ export function Settings() {
       <Row title="Privacy" help={`What ${BRAND.name} keeps, who sees it, and the services it uses.`}>
         <a href="/privacy" target="_blank" rel="noopener" style={{ ...btn("outline"), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Read the privacy page</a>
       </Row>
-      <Row title="Export" help="Download your finds, profile, what Lookout knows, the interview and applications as a file.">
+      <Row title="Export" help={`Download your finds, profile${state.user.interview ? `, what ${BRAND.name} knows, the interview` : ""} and a list of your applications as a file.`}>
         <a href="/api/export" download style={{ ...btn("outline"), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Export data</a>
       </Row>
       <Row title="Reset board" help="Clears pins, archives, stages, notes and new-find dots. Your finds, profile and materials stay.">
         <button onClick={resetBoard} className="h-danger" style={btn("danger")}>Reset board</button>
       </Row>
-      <Row title="Delete everything" danger help={`Permanently removes your account, profile answers, resume, links, what ${BRAND.name} knows, applications, board activity and settings. This can’t be undone.`}>
+      <Row title="Delete everything" danger help={`Permanently removes your account, profile answers, resume, links${state.user.interview ? `, what ${BRAND.name} knows` : ""}, applications, board activity and settings. This can’t be undone.`}>
         <button onClick={() => setDelModal(true)} className="h-danger-solid" style={btn("solid")}>Delete everything</button>
       </Row>
 
@@ -417,7 +420,7 @@ function Devices({ onSignOutHere }: { onSignOutHere: () => void }) {
   };
   const others = (list ?? []).filter((d) => !d.current).length;
   const signOutOthers = async () => {
-    const ok = await ask({ eyebrow: "Sign out", title: "Sign out everywhere else?", body: `${others} other ${others === 1 ? "device" : "devices"} will need a new sign-in link. You stay signed in here.`, confirmLabel: "Sign out others", danger: true });
+    const ok = await ask({ eyebrow: "Sign out", title: "Sign out everywhere else?", body: `${others} other ${others === 1 ? "device" : "devices"} will need your password or a new sign-in link. You stay signed in here.`, confirmLabel: "Sign out others", danger: true });
     if (!ok) return;
     await api("/api/account/sessions/others", { method: "DELETE" }).catch(fail);
     load();

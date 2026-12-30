@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DONE_NOTE, factKey, factsBlock, isNothing, LOCK, lockReason, noteAction, showsStopNote, STOP_NOTE, topicKey, withPlace } from "./rules";
+import { DONE_NOTE, factKey, factsBlock, isNothing, LOCK, lockReason, noteAction, roleNotName, showsStopNote, STOP_NOTE, topicKey, withPlace } from "./rules";
 import { readSetupAnswer, setupFact } from "./setup";
 
 describe("lockReason", () => {
@@ -42,6 +42,29 @@ describe("lockReason", () => {
     expect(lockReason("x", "background", { ...all, complaint: false })).toBe(LOCK.person);
     expect(lockReason("x", "background", { confidential: true, personal: true })).toBe(LOCK.confidential);
     expect(lockReason("Dana was useless.", "background", { namesPerson: true })).toBe(LOCK.complaint);
+  });
+});
+
+describe("roleNotName (#2923)", () => {
+  it.each([
+    ["Work with my manager Dale is difficult, and he does not credit the team", "Work with my manager is difficult, and he does not credit the team"],
+    ["My boss Dana Ruiz was skeptical", "My boss was skeptical"],
+    ["Our regional sales director Siobhan O\u2019Brien signed off", "Our regional sales director signed off"],
+    ["Took over my supervisor Jos\u00e9's accounts", "Took over my supervisor's accounts"],
+    ["Trained my coworker Anne-Marie.", "Trained my coworker."],
+  ])("keeps the role and drops the name: %s", (said, stored) => {
+    expect(roleNotName(said)).toBe(stored);
+  });
+
+  it.each([
+    "My manager was skeptical",
+    "Met my manager Monday to plan the bid",
+    "At Brackwater Civil Group, lead 3 staff engineers on design",
+    "Built my manager SQL reports",
+    "Promoted to Marketing Director at Harbor Hall",
+    "Sold Civil 3D training to a client in Erie",
+  ])("leaves a fact with no name after a role alone: %s", (text) => {
+    expect(roleNotName(text)).toBe(text);
   });
 });
 
@@ -181,7 +204,7 @@ describe("noteAction", () => {
   it("is Keep going after a stop, nothing when every gap is asked, and Try again only after a failure", () => {
     expect(noteAction(STOP_NOTE)).toBe("keep");
     expect(noteAction(DONE_NOTE)).toBeNull();
-    expect(noteAction("Lookout couldn't pick the next question just now. Try again in a minute.")).toBe("retry");
+    expect(noteAction("Refd couldn't pick the next question just now. Try again in a minute.")).toBe("retry");
     expect(noteAction(null)).toBeNull();
   });
 });

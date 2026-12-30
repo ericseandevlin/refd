@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseDraft, sentences, SUMMARY_HEADING } from "./resumeLayout";
+import { blankNamedNumbers } from "./numberNames";
 
 /**
  * Recruiter Analysis (#152): a resume or cover letter read the way a recruiter does in the first 10
@@ -85,27 +86,12 @@ const FRACTION = String.raw`\b(?:in|by)\s+half\b(?!-)|\bby\s+a\s+(?:third|quarte
 // "Six-figure deals", "a seven figure budget" too (#2454), and "a seven-digit budget" (#2666).
 const SCALE_WORDS = String.raw`\b(?:double|triple)-digits?\b|\bmulti-?(?:million|billion)\b|\b(?:quintupl|sextupl)(?:ed|ing)\b|\b(?:dozen|hundred|thousand|million|billion)-plus\b|\b(?:five|six|seven|eight|nine|ten)[\s-](?:figures?|digits?)\b`;
 const HAS_NUMBER = new RegExp(`(?<![a-z])\\d|\\b(?:one(?!\\s+of\\b)|${COUNT_WORDS})\\b(?!-(?!(?:thirds?|quarters?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|halves|fold|one|two|three|four|five|six|seven|eight|nine|persons?|people|members?|days?|weeks?|months?|years?|plus)\\b))|${FRACTION}|${SCALE_WORDS}`, "i");
-// A meeting, not a scale: "1:1s", "1-on-1s", "one-on-one coaching" say nothing about size or result (#1445).
-const ONE_ON_ONE = /(?<![\w:])(?:1|one)(?:\s*:\s*|-on-|\s+on\s+)(?:1|one)(?:['’]?s)?(?![\w:])/gi;
-// A date or a version, not a scale either: "the 2023 rebrand", "WCAG 2.1", "React 18", "Section 508", "COVID-19" (#1653).
+// A year, not a scale either: "the 2023 rebrand" (#1653). Versions and other names are in numberNames.ts.
 // A year-shaped number with a unit or a plural count after it is still scale: "2000 users", "2,000 stores", "2020%".
 // A small word that only ends in s is no count: "in 2023 across web", "in 2022 as its only engineer" (#2381).
 const YEAR =
   /(?<![$£€\d.,])\b(?:19[89]\d|20[0-3]\d)(?:['’]?s)?\b(?![.,]\d|\s*[%+]|\s*[kmb]\b|\s+(?!(?:as|is|was|has|its|this|his|us|across|plus|thus|besides|towards|always|whereas|unless)\b)(?:[a-z]+s|people|staff)\b)/gi;
-const VERSION =
-  /\b(?:wcag|aria|section|react|angular|vue|next(?:\.js)?|node(?:\.js)?|ios|ipados|android|macos|windows|python|java|php|ruby|rails|swift|kotlin|html|css|es|ecmascript|http|oauth|web|industry|covid)[\s-]?v?\d+(?:\.\d+)*\b(?!\s*[%+x×]|\s*[kmb]\b)|\bv\d+(?:\.\d+)*\b/gi;
-// Stock phrases, not a scale: "0-to-1", "0→1", "zero to one", "24/7", "360-degree", "360 feedback" (#1999). "From 0 to 1M users"
-// and "360 accounts" still are.
-const STOCK =
-  /(?<![\w.])(?:0|zero)(?:\s*(?:-|–|→|->)\s*|\s*-?to-?\s*)(?:1|one)(?![\w%]|[.,]\d|-\w)|(?<![\w./])24\s*[/x×]\s*7(?:\s*\/\s*365)?(?![\w./])|\b360(?:\s*°|[\s-]?degrees?)(?!\w)|\b360[\s-]+(?:view|feedback|reviews?)\b/gi;
-// A name with a digit in it, not a scale either: "3D", "5G", "K-12", "Tier 1", "Phase 2", "Level 5", "the 2.0 relaunch" (#2667).
-// A percent, multiplier or unit right after it is still scale, and other numbers in the line still count: "Cut Tier 1 tickets
-// by 30%".
-// "3D" and "5G" only in capitals: "cut lead time to 2d" is two days.
-const NAMED_CAPS = /\b[1-9]D\b|\b[2-6]G\b/g;
-const NAMED =
-  /\bK-12\b|\b(?:tier|phase|level|stage|round|wave|grade|gen|generation|release|sprint|pillar)\s*[-#]?\d+\b(?!\s*[%+x×]|\s*[kmb]\b|[.,]\d)|(?<=\bthe\s)\d+\.0\b(?!\s*[%+x×]|\s*[kmb]\b)/gi;
-const hasNumber = (l: string) => HAS_NUMBER.test(l.replace(STOCK, " ").replace(ONE_ON_ONE, " ").replace(VERSION, " ").replace(NAMED_CAPS, " ").replace(NAMED, " ").replace(YEAR, " "));
+const hasNumber = (l: string) => HAS_NUMBER.test(blankNamedNumbers(l).replace(YEAR, " "));
 
 /** Checks on a resume draft's markdown. */
 function resumeChecks(md: string): Finding[] {
@@ -224,8 +210,9 @@ const GREETING =
   /^(?:(?:dear|hi|hey|hello|greetings|good (?:morning|afternoon|day)|to whom)\b[^,:!?\n]{0,60}|to the\b[^,:!?\n]{0,40}\b(?:team|manager|committee|recruiter|department|panel)s?)([,:!]\s*|$)/i;
 // A sign-off on its own line ("Best regards,", "Thanks,"), with the name and contact lines under it.
 // "Yours sincerely,", "Respectfully,", "Many thanks,", "With gratitude," and "Thank you for your consideration," too (#1846).
+// "Warm wishes,", "With best wishes,", "All best,", "Yours,", "Warmest," and "Take care," too (#2804).
 const SIGN_OFF =
-  /^(yours (sincerely|truly|faithfully|respectfully)|(sincerely|truly|faithfully|respectfully)( yours)?|best|thanks|many thanks|thank you( for your (time and consideration|consideration|time))?|regards|(with )?(kind(est)?|warm(est)?|best) regards|warmly|cheers|all the best|with (gratitude|appreciation|thanks)|gratefully)\b[\w ]{0,15},?$/i;
+  /^(yours (sincerely|truly|faithfully|respectfully)|(sincerely|truly|faithfully|respectfully)( yours)?|yours|best|thanks|many thanks|thank you( for your (time and consideration|consideration|time))?|regards|(with )?(kind(est)?|warm(est)?|best) (regards|wishes)|warm(est)?|warmly|cheers|all (the )?best|take care|with (gratitude|appreciation|thanks)|gratefully)\b[\w ]{0,15},?$/i;
 
 /**
  * The letter's paragraphs without the greeting and sign-off. Only those lines go, not the paragraph they sit in:

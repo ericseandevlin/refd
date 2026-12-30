@@ -42,3 +42,17 @@ describe("attachment (#1198)", () => {
     expect(h).toContain("filename*=UTF-8''Bo%20%22B%22%20O%27Neil%20%28Jr%29%0A.docx");
   });
 });
+
+describe("dashes (#2799)", () => {
+  it.each([
+    ["Ana – Studio Resume", "Ana - Studio Resume"],
+    ["Jean\u2010Luc", "Jean-Luc"],
+    ["Smith—Jones", "Smith-Jones"],
+    ["Ana - Studio Resume", "Ana - Studio Resume"],
+  ])("%s is %s", (s, out) => {
+    expect(fileSafe(s)).toBe(out);
+  });
+  it("the attachment header keeps the dash in the ASCII name", () => {
+    expect(attachment(fileSafe("Zoë – Nestlé Resume.docx"))).toContain('filename="Zoe - Nestle Resume.docx"');
+  });
+});

@@ -26,7 +26,19 @@ const NOT_A_FIT = ["Wrong level", "Wrong kind of role", "Wrong industry", "Locat
 
 type DrawerNav = { index: number; total: number; prev?: () => void; next?: () => void };
 
-export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: { f: Find; currentComp: number | null; close: () => void; toggle: (f: Find, k: "pinned" | "archived") => void; setStage: (f: Find, s: string) => void; enter: boolean; nav: DrawerNav }) {
+/**
+ * Where the detail renders (#1331): the phone and narrow-desktop overlay that slides in over the
+ * board, or the always-in-view right pane beside the list on wide desktops.
+ */
+type Surface = "overlay" | "pane";
+
+export function Drawer({
+  f, currentComp, close, toggle, setStage, enter, nav, surface = "overlay", style,
+}: {
+  f: Find; currentComp: number | null; close: () => void; toggle: (f: Find, k: "pinned" | "archived") => void; setStage: (f: Find, s: string) => void;
+  enter: boolean; nav: DrawerNav; surface?: Surface; style?: React.CSSProperties;
+}) {
+  const overlay = surface === "overlay";
   const { patchFind, state, refresh, readOnly } = useStore();
   const [applyMsg, setApplyMsg] = useState<string | null>(null);
   const applyWithLookout = async () => {
@@ -47,7 +59,8 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
   const timers = useRef<{ save?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout>; copy?: ReturnType<typeof setTimeout> }>({});
   const closeBtn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  useFocusTrap(panel);
+  // The pane sits beside the board, not over it: no focus trap, and typing in the list keeps its focus (#1331).
+  useFocusTrap(panel, overlay);
   // Notes stay local while typing; they save after a long pause or when the drawer closes, so typing never stalls.
   const pending = useRef<string | null>(null);
   const navRef = useRef(nav);
@@ -69,19 +82,36 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
 
   const animatedClose = useCallback(() => {
     flushNotes();
-    setLeaving(true);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(close, reduce ? 0 : DRAWER_MS);
-  }, [close, flushNotes]);
+    if (overlay) {
+      setLeaving(true);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setTimeout(close, reduce ? 0 : DRAWER_MS);
+    } else {
+      close();
+    }
+  }, [close, flushNotes, overlay]);
 
   useEffect(() => {
-    closeBtn.current?.focus();
+    // The pane is not a dialog: opening it keeps focus where the person clicked, so the list stays keyboard-first.
+    if (overlay) closeBtn.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return animatedClose();
       const typing = (e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowLeft" || e.key === "k") navRef.current.prev?.();
-      if (e.key === "ArrowRight" || e.key === "j") navRef.current.next?.();
+      if (overlay) {
+        if (e.key === "ArrowLeft" || e.key === "k") navRef.current.prev?.();
+        if (e.key === "ArrowRight" || e.key === "j") navRef.current.next?.();
+      } else {
+        // Up and down walk the list, matching the column the selection moves in (#1331).
+        if (e.key === "ArrowUp" || e.key === "k") {
+          e.preventDefault();
+          navRef.current.prev?.();
+        }
+        if (e.key === "ArrowDown" || e.key === "j") {
+          e.preventDefault();
+          navRef.current.next?.();
+        }
+      }
     };
     // Leaving the page with unsaved notes: send them with keepalive so the request outlives the tab.
     const onHide = () => {
@@ -103,7 +133,7 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
         pending.current = null;
       }
     };
-  }, [animatedClose, f.id, patchFind]);
+  }, [animatedClose, f.id, overlay, patchFind]);
 
   const onNotes = (v: string) => {
     setNotes(v);
@@ -130,11 +160,24 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
     { label: cfg.board.tail.label, text: cellText(f, cfg.board.tail.key), quiet: cellQuiet(f, cfg.board.tail.key) },
   ];
 
+  const navRow = nav.index >= 0 && nav.total > 1;
+  const paneNav = !overlay && navRow;
+
   return (
     <>
-      <div onClick={animatedClose} className={leaving ? "drawer-scrim out" : enter ? "drawer-scrim" : undefined} style={{ position: "fixed", inset: 0, background: "rgba(29,26,15,.28)", zIndex: 20 }} />
-      <aside ref={panel} role="dialog" aria-modal="true" aria-label={`${f.role} at ${f.company}`} className={leaving ? "drawer-panel out" : enter ? "drawer-panel" : undefined} style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 440, maxWidth: "100vw", background: "#fff", zIndex: 21, display: "flex", flexDirection: "column", boxShadow: "-12px 0 40px rgba(29,26,15,.18)" }}>
-        {nav.index >= 0 && nav.total > 1 && (
+      {overlay && <div onClick={animatedClose} className={leaving ? "drawer-scrim out" : enter ? "drawer-scrim" : undefined} style={{ position: "fixed", inset: 0, background: "rgba(29,26,15,.28)", zIndex: 20 }} />}
+      <aside
+        ref={panel}
+        role={overlay ? "dialog" : "region"}
+        aria-modal={overlay || undefined}
+        aria-label={`${f.role} at ${f.company}`}
+        data-find-pane={overlay ? undefined : ""}
+        className={overlay ? (leaving ? "drawer-panel out" : enter ? "drawer-panel" : undefined) : undefined}
+        style={overlay
+          ? { position: "fixed", top: 0, right: 0, bottom: 0, width: 440, maxWidth: "100vw", background: "#fff", zIndex: 21, display: "flex", flexDirection: "column", boxShadow: "-12px 0 40px rgba(29,26,15,.18)" }
+          : { position: "sticky", top: "var(--pane-top, 8px)", maxHeight: "calc(100dvh - var(--pane-top, 8px) - 16px)", overflowY: "auto", background: "#fff", display: "flex", flexDirection: "column", ...style }}
+      >
+        {overlay && navRow && (
           <div className="drawer-nav" role="group" aria-label="Move between finds">
             <button onClick={nav.prev} disabled={!nav.prev} aria-label="Previous find" data-tip="Previous (←)" className="drawer-nav-btn">‹</button>
             <span aria-live="polite" className="drawer-nav-count">{nav.index + 1}/{nav.total}</span>
@@ -145,6 +188,13 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div style={{ fontSize: font.base, color: color.orange, fontWeight: 600 }}>{f.company}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {paneNav && (
+                <div role="group" aria-label="Move between finds" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <button onClick={nav.prev} disabled={!nav.prev} aria-label="Previous find" data-tip="Previous (↑)" style={{ width: 30, height: 30, border: 0, borderRadius: "50%", background: "rgba(255,255,255,.1)", color: "#fff", cursor: "pointer", fontSize: font.lg, lineHeight: 1, padding: 0 }}>‹</button>
+                  <span aria-live="polite" style={{ fontSize: font.base, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{nav.index + 1}/{nav.total}</span>
+                  <button onClick={nav.next} disabled={!nav.next} aria-label="Next find" data-tip="Next (↓)" style={{ width: 30, height: 30, border: 0, borderRadius: "50%", background: "rgba(255,255,255,.1)", color: "#fff", cursor: "pointer", fontSize: font.lg, lineHeight: 1, padding: 0 }}>›</button>
+                </div>
+              )}
               <button ref={closeBtn} onClick={animatedClose} aria-label="Close" style={{ border: 0, background: "rgba(255,255,255,.1)", color: "#fff", width: 30, height: 30, borderRadius: "50%", cursor: "pointer", fontSize: font.lg, lineHeight: 1 }}>×</button>
             </div>
           </div>
@@ -198,11 +248,11 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
           </div>
           <div>
             <Label style={{ marginBottom: 8 }}>Stage</Label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
               {stageChoices(cfg.stages, state.user.autoApply, f.stage).stages.map((s) => {
                 const on = f.stage === s, ss = stageStyle(s);
                 return (
-                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: "0 4px" }}>
+                  <button key={s} onClick={() => setStage(f, s)} aria-pressed={on} data-tip={cfg.endedStages.includes(s) ? "Archives it" : undefined} style={{ height: 36, borderRadius: 9, border: `1.5px solid ${on ? ss.bg : color.border}`, background: on ? ss.bg : "#fff", color: on ? ss.ink : color.t2, fontSize: font.base, fontWeight: 600, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
                     {s}
                   </button>
                 );
@@ -223,7 +273,7 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
           </div>
         </div>
         {state.user.autoApply && !f.archived && (
-          <div style={{ padding: "14px 26px 0", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ padding: "14px 26px", borderTop: `1px solid ${color.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             {f.application ? (
               (() => {
                 const st = applicationLabel(f.application.status, f.application.queuedBy);
@@ -247,7 +297,7 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
           </div>
         )}
         {asking && !f.archived && (
-          <div className={nav.index >= 0 && nav.total > 1 ? "drawer-foot" : undefined} style={{ padding: "14px 26px 0", borderTop: `1px solid ${color.border}`, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className={overlay && navRow ? "drawer-foot" : undefined} style={{ padding: "14px 26px 0", borderTop: `1px solid ${color.border}`, display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ fontSize: font.base, fontWeight: 600 }}>What&apos;s off about it? {BRAND.name} uses this on your next searches.</div>
             <div role="group" aria-label="Why it's not a fit" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {NOT_A_FIT.map((r) => (
@@ -256,7 +306,7 @@ export function Drawer({ f, currentComp, close, toggle, setStage, enter, nav }: 
             </div>
           </div>
         )}
-        <div className={nav.index >= 0 && nav.total > 1 ? "drawer-foot" : undefined} style={{ padding: "16px 26px", borderTop: asking && !f.archived ? 0 : `1px solid ${color.border}`, display: "flex", gap: 8 }}>
+        <div className={overlay && navRow ? "drawer-foot" : undefined} style={{ padding: "16px 26px", borderTop: asking && !f.archived ? 0 : `1px solid ${color.border}`, display: "flex", gap: 8 }}>
           <button
             onClick={() => (f.archived ? patchFind(f.id, { archived: false, feedback: null }) : setAsking((v) => !v))}
             aria-expanded={f.archived ? undefined : asking}

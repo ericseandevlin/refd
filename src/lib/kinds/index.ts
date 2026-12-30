@@ -4,6 +4,8 @@
  * new configs. Jobs are the first kind; `rfp` is the second. A kind without
  * `discovery` is set up end to end but has no search sources yet.
  */
+import { NOTHING } from "@/lib/phrases";
+
 /** A kind's config, or the job kind when the id isn't one (the default). */
 export const kindOf = (id: string | null | undefined) => kinds[id ?? "job"] ?? kinds.job;
 export type Question =
@@ -26,6 +28,8 @@ export type Question =
 export type ColumnKey = "company" | "role" | "comp" | "listed" | "location" | "value" | "due" | "setAside";
 
 export type KindBoard = {
+  /** What the board's own controls call its rows: "Filter these jobs", "Find new jobs". */
+  items: string;
   /** Columns between Match and Stage. Exactly three today. */
   columns: { key: ColumnKey; label: string }[];
   /** The column right before Stage (job: Posted; rfp: Due). */
@@ -125,6 +129,7 @@ export const job: KindConfig = {
       starters: {
         mode: "toggle",
         options: [
+          { label: NOTHING, text: NOTHING },
           { label: "Relocating", text: "No relocation" },
           { label: "Lots of travel", text: "No more than 20% travel" },
           { label: "Fully on-site", text: "Not fully on-site" },
@@ -151,6 +156,7 @@ export const job: KindConfig = {
   endedStages: ["Closed", "Ghosted", "Not selected", "Nope"],
   defaultStage: "Not applied",
   board: {
+    items: "jobs",
     columns: [
       { key: "company", label: "Company" },
       { key: "role", label: "Role" },
@@ -243,6 +249,7 @@ export const rfp: KindConfig = {
   endedStages: ["Lost"],
   defaultStage: "Reviewing",
   board: {
+    items: "opportunities",
     columns: [
       { key: "company", label: "Agency" },
       { key: "role", label: "Opportunity" },

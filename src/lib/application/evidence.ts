@@ -84,19 +84,27 @@ export function cleanPostingText(posting: string) {
   ).replace(/\n\s*\n+/g, "\n");
 }
 
+// Two sentences run together with no space: a lowercase word, its dot, then a lowercase word ("position.vide", #2939).
+// Not a web address or file name ("acme.com", "vue.js", "jobs.lever.co/acme") and not "e.g." (one letter before the dot).
+const GLUED = /(?<![\w./@-])[a-z]{2,}\.(?!(?:com|org|net|io|co|ai|gov|edu|us|uk|js|ts|py|pdf|html?)\b)[a-z]{2,}(?![\w/@.-])/;
+
 /** The posting sentence a keyword came from. */
 export function postingSnippet(posting: string, term: string) {
   const text = cleanPostingText(posting);
   // The page's own title, without the site: "Nurse Educator - Critical Care at Billings Clinic in Billings, Montana" (#1662).
   const title = /^TITLE:\s*(.+)$/m.exec(text)?.[1].split(" | ")[0].trim();
-  const find = (t: string) =>
-    t
+  const find = (t: string) => {
+    const hits = t
       // "U.S. GAAP" and "e.g. NetSuite" are one sentence: a lone letter or a short abbreviation before the dot ends none (#1662).
       .split(/\n+|(?<=[.!?])(?<!(?:^|[^A-Za-z])[A-Za-z]\.)(?<!\b(?:e\.g|i\.e|etc|Inc|Co|Ltd|Jr|Sr|vs|approx|incl)\.)\s+/)
       .map((s) => s.trim().replace(/^[•·*-]\s*/, ""))
       // The page title line ("TITLE: Sales Manager at Path Robotics | Dreamwork") is Lookout's, not the posting's (#1662),
       // and so is the page's header that repeats it under TEXT ("... in Billings, Montana | Dreamwork Home · Billings Clinic").
-      .find((s) => s && !/^(TITLE|TEXT|Role|Company|Location|Work mode|Pay range on file):/.test(s) && !(title && title.length > 12 && s.startsWith(title)) && hasKeyword(s, term));
+      .filter((s) => s && !/^(TITLE|TEXT|Role|Company|Location|Work mode|Pay range on file):/.test(s) && !(title && title.length > 12 && s.startsWith(title)) && hasKeyword(s, term));
+    // A page that repeats a cut-off summary glues it to the next sentence ("this position.vide support"); the same
+    // sentence clean lower in the posting is the better quote (#2939). Only when every match is glued is the first one used.
+    return hits.find((s) => !GLUED.test(s)) ?? hits[0];
+  };
   // A posting wrapped at a fixed width breaks a term over two lines ("using change\nmanagement strategies"), so a term no
   // single line holds is looked for again with those breaks joined; a break before a bullet or a blank line still ends it (#1662).
   const hit = find(text) ?? find(text.replace(/[ \t]*\n(?![ \t]*(?:[•·*-]|\n))[ \t]*/g, " "));
@@ -124,16 +132,21 @@ const resumeLines = (resume: string) => {
 
 export type Support = { line: string; from: "notes" | "resume" };
 
+// Lowercase words whose other number is another word, or that name a tool: "sales" is not "point of sale", "excel" is not
+// "excels at", "teams" (the app) is not "team".
+const ONE_WORD_EXACT = new Set(["sales", "teams", "excel", "react", "spring", "spark", "slack", "swift"]);
+
 /**
- * The keyword with its last word in the other number: "cost estimates" for "cost estimate" and back (#1662). Only a
- * keyword of two words or more, so a tool's name stays exact ("Spring" is not "Colorado Springs", "React" is not
- * "reacts"), and only a plain lowercase last word of 5 letters or more, so "analysis", "business" and "Microsoft Teams" are left as they are.
+ * The keyword with its last word in the other number: "cost estimates" for "cost estimate" and back (#1662). One plain
+ * lowercase word counts too, "curriculums" for "curriculum" (Eric, 2026-12-20, ERI-3356); a capital starts a tool's name,
+ * which stays exact ("Spring" is not "Colorado Springs", "React" is not "reacts"). Only a plain lowercase last word of 5 letters or more, so "analysis", "business" and "Microsoft Teams" are left as they are.
  */
 export function otherNumber(term: string): string | null {
-  const m = /^(.*\s)([A-Za-z]{5,})$/.exec(term.trim());
+  const m = /^(.*\s|)([A-Za-z]{5,})$/.exec(term.trim());
   // A capital starts a name: "Microsoft Teams" is not "the Microsoft team" (#1988).
   if (!m || /[A-Z]/.test(m[2]) || /(ss|is|us)$/i.test(m[2])) return null;
   const [, head, w] = m;
+  if (!head && ONE_WORD_EXACT.has(w)) return null;
   if (/ies$/i.test(w)) return `${head}${w.slice(0, -3)}y`;
   // "processes", "pitches", "boxes" drop the "es" (#1988).
   if (/(?:ss|ch|sh|x|z)es$/i.test(w)) return `${head}${w.slice(0, -2)}`;
@@ -177,6 +190,16 @@ export function testForms(term: string): string[] {
 }
 
 /**
+ * "X certification" as "X certified", and "X certified" as "X certification" (#3064): "CPR certified" backs "CPR
+ * certification". Only the last word, after at least one other word, so "Certified" alone stays exact.
+ */
+export function certifiedForms(term: string): string[] {
+  const m = /^(.*\S\s+)(certified|certifications?)$/i.exec(term.trim());
+  if (!m) return [];
+  return /^certified$/i.test(m[2]) ? [`${m[1]}certification`, `${m[1]}certifications`] : [`${m[1]}certified`];
+}
+
+/**
  * An acronym of three capitals or more in the other number (#2535): "APIs" for "API", "KPI" for "KPIs", "REST APIs" for
  * "REST API". Only as the last word and only with a lowercase "s", so "AWS" and "SaaS" stay exact, and never two letters,
  * so "IT" is not "its". Null for any other keyword.
@@ -209,6 +232,8 @@ export function namesKeyword(line: string, term: string) {
   // The act and the thing: "ran usability tests" backs "usability testing", and "usability testing" backs "usability tests"
   // (#2528). Only the last word, and only after at least one other word, so "Testing" alone stays exact.
   if (testForms(term).some((t) => hasKeyword(line, t))) return true;
+  // The certification and the certified person: "CPR certified" backs "CPR certification" (#3064).
+  if (certifiedForms(term).some((t) => hasKeyword(line, t))) return true;
   // An acronym in the other number: "built REST APIs" backs "REST API", and "an API" backs "APIs" (#2535).
   const acronym = acronymNumber(term);
   if (acronym && hasKeyword(line, acronym)) return true;
@@ -254,13 +279,27 @@ export type KeywordRow = {
 /** Older drafts have no plan; their keyword report stands in for one. */
 export const planOf = (r: ApplicationReport): PlanEntry[] => r.keywordPlan ?? (r.keywords ?? []).map((k) => ({ term: k.term }));
 
+/**
+ * A keyword the posting spells out in brackets, "the Adobe Creative Suite (Photoshop, Illustrator, InDesign)", is backed
+ * when every part is: a resume listing all three stayed Missing on "Adobe Creative Suite" (2026-12-21 walkthrough).
+ * Two parts at least, and all of them, so one tool never backs a whole suite.
+ */
+export function partsSupport(term: string, posting: string, resume: string, notes: SkillNote[], facts: string[] = []): Support | null {
+  const m = new RegExp(`\\b${escape(term.trim())}\\s*\\(([^()]{3,160})\\)`, "i").exec(posting);
+  if (!m) return null;
+  const parts = m[1].split(/\s*(?:,|;|\/|\band\b|\bor\b|&)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 2);
+  if (parts.length < 2 || parts.some((x) => x.split(/\s+/).length > 4)) return null;
+  const backs = parts.map((x) => supportFor(x, undefined, resume, notes, facts));
+  return backs.every(Boolean) ? backs[0] : null;
+}
+
 export function keywordRows(r: ApplicationReport, posting: string, resume: string, notes: SkillNote[], facts: string[] = []): KeywordRow[] {
   const c = r.keywordChoices ?? { include: [], exclude: [] };
   const has = (xs: string[], t: string) => xs.some((x) => x.toLowerCase() === t.toLowerCase());
   const plan = planOf(r);
   const mine = c.include.filter((t) => !plan.some((p) => p.term.toLowerCase() === t.toLowerCase())).map((term) => ({ term }));
   return [...plan.map((p) => ({ ...p, mine: false })), ...mine.map((p) => ({ ...p, cite: undefined, mine: true }))].map((p) => {
-    const support = supportFor(p.term, p.cite, resume, notes, facts);
+    const support = supportFor(p.term, p.cite, resume, notes, facts) ?? partsSupport(p.term, posting, resume, notes, facts);
     const removed = has(c.exclude, p.term);
     return { term: p.term, snippet: postingSnippet(posting, p.term), support, mine: p.mine, removed, used: !removed && !!support };
   });

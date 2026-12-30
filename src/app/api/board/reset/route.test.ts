@@ -93,15 +93,15 @@ describe("POST /api/board/reset (#8)", () => {
     expect(await res.json()).toMatchObject({ error: "Create a search first." });
   });
 
-  it("puts each find back to its own kind's first stage, unpinned, unarchived, notes and seen time cleared", async () => {
+  it("puts each find back to its own kind's first stage, unpinned, unarchived, notes cleared, green dot off", async () => {
     const s = await search(alice);
     const job = await find(s, "job", "Offer");
     const rfp = await find(s, "rfp", "Submitted");
     const res = await reset();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(await row(job)).toMatchObject({ stage: "Not applied", pinned: false, archived: false, notes: "", seenAt: null });
-    expect(await row(rfp)).toMatchObject({ stage: "Reviewing", pinned: false, archived: false, notes: "", seenAt: null });
+    expect(await row(job)).toMatchObject({ stage: "Not applied", pinned: false, archived: false, notes: "", seenAt: expect.any(Date) });
+    expect(await row(rfp)).toMatchObject({ stage: "Reviewing", pinned: false, archived: false, notes: "", seenAt: expect.any(Date) });
   });
 
   it("clears the link check's close, so a find closed later by the person is not read as a repost (#2100)", async () => {

@@ -43,7 +43,7 @@ describe("assertBudget", () => {
   it("stops everyone once the last 24 hours reach the daily cap", async () => {
     await spend(other, 6);
     await spend(other, 4);
-    await expect(assertBudget(me)).rejects.toThrow("Lookout hit its daily spend cap");
+    await expect(assertBudget(me)).rejects.toThrow("Refd hit its daily spend cap");
     await expect(assertBudget(me)).rejects.toBeInstanceOf(BudgetError);
   });
 

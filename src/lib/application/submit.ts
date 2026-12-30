@@ -5,7 +5,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { draftToDocx } from "./docx";
-import { answersBox, checksBox, CONFIRMATION, pickOne, pickOptions, pickRadio, placeName, planFill, uploadLabels, type FillStep } from "./fillPlan";
+import { answersBox, checksBox, CONFIRMATION, pickChecks, pickOne, pickRadio, placeName, planFill, uploadLabels, type FillStep } from "./fillPlan";
 import { letterHeaderFrom, type Template } from "./resumeLayout";
 import { getAutoApplySettings } from "@/lib/apply";
 import { resolve } from "./eeo";
@@ -450,8 +450,9 @@ async function fillOne(page: Page, s: FillStep): Promise<{ ok: boolean; how: str
           : page.locator("fieldset, [role=group], [role=radiogroup]").filter({ hasText: s.prompt.slice(0, 60) }).filter({ has: boxes }).last();
       if (s.kind !== "choice" || !(await group.count())) return { ok: false, how: "field not found" };
       // Radios take one answer: the first line pickOne lands on, so the other-words rules count as on a select (#2727).
+      // Checkboxes take every line pickOne lands on, so they count there too (#2772).
       const radio = (await group.locator("input[type=radio]").count()) > 0;
-      const picks = radio ? pickRadio(s.content, s.options) : pickOptions(s.content, s.options);
+      const picks = radio ? pickRadio(s.content, s.options) : pickChecks(s.content, s.options);
       if (!picks.length) return { ok: false, how: "answer matches no option" };
       for (const label of picks) {
         const box = group.getByLabel(label, { exact: true }).first();
@@ -503,7 +504,7 @@ async function fillOne(page: Page, s: FillStep): Promise<{ ok: boolean; how: str
         let own = 0;
         for (const o of s.options) own += await optionBox(o).count();
         if (own) {
-          const picks = pickOptions(s.content, s.options);
+          const picks = pickChecks(s.content, s.options);
           if (!picks.length) return { ok: false, how: "answer matches no option" };
           for (const label of picks) {
             const box = optionBox(label);
@@ -631,7 +632,12 @@ const numberWords = (t: string) =>
 // words, so "two" is already 2; "half a million" becomes "0.5 million", which the unit reads as 500000.
 const halves = (t: string) =>
   t
-    .replace(/\bhalf an? dozen\b/gi, "6")
+    // A half of a decade or dozen before the decade itself: "half a decade" is 5, "a decade and a half" 15, "one and a half
+    // decades" 15, "a dozen and a half" 18 (#3034). Read after it, "a decade" was already 10 and the half went to 10.
+    .replace(/\b(?:one[\s-])?half (?:an?|of an?) decade\b/gi, "5")
+    .replace(/\b(?:an?|1) (decade|dozen) and an? half\b/gi, (_, u: string) => (/^dec/i.test(u) ? "15" : "18"))
+    .replace(/(?<![\d.,])(\d{1,2})(?:\.5|\s+and\s+an?\s+half|\s?½) (decade|dozen)s?\b/gi, (_, n: string, u: string) => String((+n + 0.5) * (/^dec/i.test(u) ? 10 : 12)))
+    .replace(/\bhalf (?:an?|of an?) dozen\b/gi, "6")
     .replace(/\b(?:an?|1) dozen\b/gi, "12")
     .replace(/\b(?:an?|1) decade\b/gi, "10")
     .replace(/(?<![\d.,])(\d{1,2}) decades\b/gi, (_, n: string) => String(+n * 10))
@@ -678,7 +684,12 @@ export function numberIn(t: string, prompt: string, now = new Date()) {
   // No notice is 0 (#2718): "Immediately", "ASAP" or "No notice" on "Notice period (days)" filled nothing, though a date field
   // reads them as today. Only a notice or start question, and only when that is the whole answer.
   if (NOTICE_ASK.test(prompt) && NO_NOTICE.test(String(t || ""))) return "0";
-  if (!numberAnswer(t)) t = String(t || "").replace(A_YEAR, (_, u: string, half: string | undefined) => `${half ? "1.5" : "1"} ${u}`);
+  // No experience is 0 on a question that asks how long they have worked with something (#2973): "None" or "No
+  // experience" on "Years of experience with Go" filled nothing, though "Zero" filled 0. Only when that is the whole answer.
+  if (EXPERIENCE_ASK.test(prompt) && !CALENDAR_YEAR.test(prompt) && NO_EXPERIENCE.test(String(t || ""))) return "0";
+  // "Half an hour" is 0.5 hours, before "an hour" reads as 1 (#3077).
+  t = String(t || "").replace(HALF_HOUR, "0.5 hours");
+  if (!numberAnswer(t)) t = t.replace(A_YEAR, (_, u: string, half: string | undefined) => `${half ? "1.5" : "1"} ${u}`);
   const n = numberAnswer(t);
   const unitOf = (s: string) => {
     const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(years?|yrs?|months?|mos?|weeks?|wks?|days?)\b/i);
@@ -693,13 +704,22 @@ export function numberIn(t: string, prompt: string, now = new Date()) {
   // A closed range is end minus start (#2319): "From 2016 to 2020" is 4 and "Started in 2016, left in 2019" 3, not 10.
   // A calendar year beside another count ("Since 2016, with a 2 year break") is no count either, so the field stays blank.
   if (asked && n && !/[$€£¥₹]/.test(t)) {
-    const since = given ? null : t.match(SINCE);
+    // A year to now, "2016 - present" or "Jan 2016 to today", is the same as "Since 2016" (#2972).
+    const since = given ? null : (t.match(SINCE) ?? t.match(TO_NOW));
     const until = since ? t.slice(since.index! + since[0].length).match(UNTIL) : null;
     const month = (m?: string) => (m ? MONTHS.indexOf(m.slice(0, 3).toLowerCase()) : -1);
     const from = month(since?.[1]), to = until ? month(until[1]) : now.getMonth();
     const years = since ? (until ? +until[2] : now.getFullYear()) - +since[2] + (from >= 0 && to >= 0 ? (to - from) / 12 : 0) : -1;
     if (years >= 0 && years < 80) return String(Math.round(years * perYear[asked] * 10) / 10);
     if (/^(?:19|20)\d\d$/.test(n) && !COUNT_FIRST.test(t)) return "";
+  }
+  // Hours and minutes convert between themselves (#3077): "1 hour" on "Maximum commute (minutes)" is 60, "1 hour 30 minutes"
+  // 90, and "90 minutes" on a question in hours 1.5. Never to or from a calendar unit, so "40 hours" on a days question stays 40.
+  const clock = clockOf(prompt), said = clockOf(t);
+  if (n && clock && said && clock !== said && !given && !/[$€£¥₹]/.test(t) && Number(n) < 1000) {
+    const hm = said === "h" ? t.match(HOURS_MINUTES) : null;
+    const mins = hm && Number(hm[1]) === Number(n) ? Number(hm[2]) : 0;
+    return String(said === "h" ? Math.round(Number(n) * 60 + mins) : Math.round((Number(n) / 60) * 10) / 10);
   }
   if (!n || !given || /[$€£¥₹]/.test(t) || Number(n) >= 1000) return n;
   // Months after the years count: "8 years and 6 months" is 8.5, not 8 (#2314).
@@ -716,13 +736,24 @@ const DAYS_PER: Record<string, number> = { y: 365, m: 365 / 12, w: 7, d: 1 };
 const NOTICE_ASK = /\bnotice\b|\bhow soon\b|\bwhen (?:can|could) you (?:start|join|begin)\b/i;
 const NO_NOTICE =
   /^\W*(?:immediate(?:ly)?(?: available| start)?|asap|a\.s\.a\.p\.?|as soon as possible|right away|now|none|zero|no notice(?: period| required| needed)?|available (?:immediately|now|right away)|(?:i )?(?:can )?start (?:immediately|now|right away))\W*$/i;
+const EXPERIENCE_ASK = /\b(?:years?|yrs?|months?)\b.*\b(?:experience|worked|working|used|using)\b|\bexperience\b.*\b(?:years?|yrs?|months?)\b/i;
+const NO_EXPERIENCE =
+  /^\W*(?:none(?: yet| so far)?|no(?: professional| direct| prior| hands[- ]on| relevant| formal| real| work)? experience(?: yet| so far)?|no years|not any|not yet|never|i (?:do not|don't|have not|haven't) (?:have )?any(?: experience)?(?: yet)?)\W*$/i;
 const UNDER_ONE = /^\W*(?:less than|under|fewer than|below)\s+(?:1|one|an?)\s+(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i;
-const A_YEAR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week)( and an? half)?\b/i;
+const A_YEAR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\ban? (year|month|week|hour)( and an? half)?\b/i;
+const HALF_HOUR = /(?<!\b(?:less|fewer|under|than|per|each|every)\s+)\bhalf an? hour\b/i;
+const HOURS_MINUTES = /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b[\s,]*(?:and\s+)?(\d{1,2})\s*(?:minutes?|mins?)\b/i;
+/** A clock unit in the text, "h" or "min", not after "per", "a" or "/": "Maximum commute (minutes)" is min, "40 hours a week" h. */
+const clockOf = (s: string) => {
+  const m = String(s || "").match(/(?<!\b(?:per|a|an|each|every)\s+|\/\s*)\b(hours?|hrs?|minutes?|mins?)\b/i);
+  return m ? (/^h/i.test(m[1]) ? "h" : "min") : null;
+};
 const YEARS_MONTHS = /^(.*?(?:years?|yrs?))\b[\s,]*(?:and\s+)?([^\s,]+(?:[\s-][a-z]+)?)\s*(?:months?|mos?)\b/i;
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MON = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?`;
 const SINCE = new RegExp(String.raw`\b(?:since|from|start(?:ed|ing)(?: in)?|began(?: in)?|beginning(?: in)?)\s+(?:${MON}\s+)?((?:19|20)\d\d)\b`, "i");
+const TO_NOW = new RegExp(String.raw`\b(?:${MON}\s+)?((?:19|20)\d\d)\s*(?:[-–—]|\b(?:to|until|till|through|thru)\b)\s*(?:the\s+)?(?:present|now|today|current(?:ly)?|date)\b`, "i");
 const UNTIL = new RegExp(String.raw`(?:^\s*[-–—]\s*|\b(?:to|until|till|through|thru|left(?: in)?|end(?:ed|ing)?(?: in)?|stopped(?: in)?)\s+)(?:${MON}\s+)?((?:19|20)\d\d)\b`, "i");
 const COUNT_FIRST = /^\D*\d+\s*(?:years?|yrs?|months?|mos?|weeks?|wks?)\b/i;
 const MONTH_WORD = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;

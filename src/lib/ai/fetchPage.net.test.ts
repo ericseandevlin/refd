@@ -78,7 +78,7 @@ describe("fetchPage", () => {
     expect(opts.redirect).toBe("manual");
     expect(opts.dispatcher).toBeDefined();
     expect(opts.signal).toBeInstanceOf(AbortSignal);
-    expect(opts.headers["user-agent"]).toMatch(/LookoutBot/);
+    expect(opts.headers["user-agent"]).toMatch(/RefdBot/);
   });
 
   it("follows relative and absolute redirects and reports the final URL and each hop (#1925)", async () => {
@@ -302,5 +302,45 @@ describe("fetchPage on a company ?gh_jid= link whose job closed (#2242)", () => 
     const job = JSON.stringify({ title: "AI Engineer", location: { name: "SF" }, content: "&lt;p&gt;Build it.&lt;/p&gt;", questions: [] });
     serve({ [LINK]: () => page(ROLES), [`${API}/stripe/jobs/5000001`]: () => json(job) });
     expect((await fetchPage(LINK)).html).toContain("<title>AI Engineer</title>");
+  });
+});
+
+describe("fetchPage on a Greenhouse job link that goes on to the company's own page (2026-12-21 walkthrough)", () => {
+  const LINK = "https://job-boards.greenhouse.io/squarespace/jobs/8356156";
+  const CAREERS = "https://www.squarespace.com/about/careers?gh_jid=8356156";
+  const API = "https://boards-api.greenhouse.io/v1/boards/squarespace/jobs/8356156";
+  const json = (body: string, status = 200) => page(body, { status, type: "application/json" });
+  const job = JSON.stringify({ title: "Senior Brand Designer", location: { name: "New York City" }, content: "&lt;p&gt;Shape the brand.&lt;/p&gt;", questions: [] });
+  function serve(routes: Record<string, () => Response>) {
+    http.fetch.mockReset();
+    http.fetch.mockImplementation(async (u: URL | string) => {
+      const s = String(u);
+      const key = Object.keys(routes).find((k) => s === k || s.startsWith(`${k}?`));
+      return key ? routes[key]() : json("{}", 404);
+    });
+  }
+
+  it("reads the job from the board's API", async () => {
+    serve({ [LINK]: () => redirect(CAREERS), [CAREERS]: () => page("<title>Careers — Squarespace</title>"), [API]: () => json(job) });
+    const r = await fetchPage(LINK);
+    expect(r.html).toContain("<title>Senior Brand Designer</title>");
+    expect(r.html).toContain(`<link rel="alternate" href="${API}">`);
+    expect(r.url).toBe(CAREERS);
+  });
+
+  it("keeps the page when the API has no such job", async () => {
+    serve({ [LINK]: () => redirect(CAREERS), [CAREERS]: () => page("<title>Careers — Squarespace</title>") });
+    expect((await fetchPage(LINK)).html).toBe("<title>Careers — Squarespace</title>");
+  });
+
+  it("leaves a closed job's ?error=true hop alone", async () => {
+    const board = "https://job-boards.greenhouse.io/squarespace?error=true";
+    serve({ [LINK]: () => redirect(board), [board]: () => redirect(CAREERS), [CAREERS]: () => page("<title>Careers</title>"), [API]: () => json(job) });
+    expect((await fetchPage(LINK)).html).toBe("<title>Careers</title>");
+  });
+
+  it("reads a job page that stays on Greenhouse as it is", async () => {
+    serve({ [LINK]: () => page("<title>Job</title>"), [API]: () => json(job) });
+    expect((await fetchPage(LINK)).html).toBe("<title>Job</title>");
   });
 });

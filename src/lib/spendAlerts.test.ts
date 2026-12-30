@@ -60,7 +60,7 @@ describe("spend alerts (#990)", () => {
     expect(sendMail).not.toHaveBeenCalled();
     await checkKeyLimit(new Date((t += HOUR)));
     expect(sendMail).toHaveBeenCalledOnce();
-    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: "admin@example.com", subject: "Lookout has used 73% of its AI key limit" });
+    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: "admin@example.com", subject: "Refd has used 73% of its AI key limit" });
     await checkKeyLimit(new Date((t += HOUR)));
     expect(sendMail).toHaveBeenCalledOnce();
     await checkKeyLimit(new Date("2026-12-02T12:00:00Z"));
@@ -71,7 +71,7 @@ describe("spend alerts (#990)", () => {
     await alertDailyCap(15.2, new Date("2026-11-13T15:00:00Z"));
     await alertDailyCap(15.4, new Date("2026-11-13T20:00:00Z"));
     expect(sendMail).toHaveBeenCalledOnce();
-    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: "admin@example.com", subject: "Lookout's daily AI cap stopped searches" });
+    expect(sendMail.mock.calls[0][0]).toMatchObject({ to: "admin@example.com", subject: "Refd's daily AI cap stopped searches" });
     await alertDailyCap(15.4, new Date("2026-11-14T15:00:00Z"));
     expect(sendMail).toHaveBeenCalledTimes(2);
   });
