@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 5
 description: Find a role on your board by name, show only strong matches, and sort by any column.
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 The bar above the table narrows the board down. The board starts sorted by **Match**, strongest first.
@@ -13,8 +13,8 @@ The bar above the table narrows the board down. The board starts sorted by **Mat
 
 - **Filter by words.** Type in **Filter these jobs**. The table narrows as you type, by company, role, location and your notes. It only looks at roles already on your board. To look for new ones, press **Find new jobs** at the top of the page.
 - **Filter by score.** **Match · Any** opens **Any match**, **5 only**, **4 and up** and **3 and up**, each with a count.
-- **Only roles with pay posted.** Turn on the small switch in the **Comp** header.
-- **Sort.** Click any column header: **Match**, **Company**, **Role**, **Comp**, **Posted**, **Stage** or **Location**. Click it again to flip the order.
+- **Only roles with pay posted.** Turn on the small switch in the **Comp** header. On a wide screen it's above the table, marked **Comp posted only**.
+- **Sort.** Click a column header: **Match**, **Company**, **Role** or **Stage**. On a narrower screen you can also sort by **Comp**, **Posted** and **Location**. Click it again to flip the order.
 
 ## On a phone
 

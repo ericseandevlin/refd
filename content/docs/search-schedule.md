@@ -4,7 +4,7 @@ section: app
 group: Settings
 order: 1
 description: Choose how often {brand} searches, and on which days. Or press Search now.
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 {brand} searches on a schedule you set, so new roles come to you without asking. Change it in **Settings**, under **Search**.
@@ -23,8 +23,8 @@ updated: 2026-12-26
 
 ## Good to know
 
-- **Searches start in the morning.** A scheduled search starts around 7 AM, New York time on the hosted version. It runs once on each of your days. When many people share a morning, yours may start a little later.
+- **Searches start in the morning.** A scheduled search starts around 7 AM, New York time on the hosted version. It runs once on each of your days. When many people share a morning, yours may start a little later. Your very first search doesn't wait for the morning. It starts soon after your setup is done.
 - **A search needs your setup.** It waits until all five profile questions are answered and your resume is read. See [Get set up](/docs/get-set-up).
 - **You can leave while it runs.** It keeps going, and new roles show up on your board when it's done.
-- **After each search** you get the finds email, if it's on. See [The finds email](/docs/finds-email).
-- **Searches paused for today** means the day's spending limit was reached. Searches pick up again the next day.
+- **After each scheduled search** that adds new roles, you get the finds email, if it's on. See [The finds email](/docs/finds-email).
+- **Searches paused for today** means the daily spending limit was reached. Searches start again on their own within 24 hours.

@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 2
 description: Open a role to see why it matched, set its stage, pin it, write notes, or open the posting.
-updated: 2026-12-15
+updated: 2026-12-29
 ---
 
 Click any row on the board and a panel opens with everything about that role.
@@ -21,11 +21,11 @@ Click any row on the board and a panel opens with everything about that role.
 
 ## What you can do
 
-- **Go to the next or previous role** with the arrows at the top, or the ← and → keys (or j and k). They follow your current filter and sort.
+- **Go to the next or previous role** with the arrow buttons at the top, or the j and k keys. On a wide screen the ↑ and ↓ keys work too. On a narrower one, use ← and →. They follow your current filter and sort.
 - **Close the panel** with Escape.
 - **Copy link** copies a link straight to this role on your board.
 - **View posting** opens the original posting. If there's no link, it searches Google for the company and role.
-- **Apply with {brand}** queues the role for auto-apply, when auto-apply is on. See [Auto-apply](/docs/auto-apply).
+- **Apply with {brand}** queues the role for auto-apply. See [Auto-apply](/docs/auto-apply).
 
 ## Good to know
 

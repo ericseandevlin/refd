@@ -14,6 +14,7 @@ function applicationStage(status: ApplicationStatus | null): string | null {
   return status === "submitted" ? "Applied" : "Auto-applying";
 }
 
+// seenAt is set, not cleared: an unseen find gets a green dot, and a reset takes the dots off (#2349).
 /** Reset the active search's board (#8): each find back to its own kind's first stage, or the stage its application says. */
 export const POST = authed(async (_req, { user }) => {
   const search = await getActiveSearch(user.id);
@@ -28,7 +29,7 @@ export const POST = authed(async (_req, { user }) => {
     for (const r of rows) {
       await tx
         .update(schema.userOpportunities)
-        .set({ pinned: false, archived: false, stage: applicationStage(r.app) ?? kindOf(r.type).defaultStage, notes: "", seenAt: null, closedFrom: null })
+        .set({ pinned: false, archived: false, stage: applicationStage(r.app) ?? kindOf(r.type).defaultStage, notes: "", seenAt: new Date(), closedFrom: null })
         .where(
           and(
             eq(schema.userOpportunities.searchId, search.id),

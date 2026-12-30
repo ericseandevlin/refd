@@ -3,11 +3,11 @@ title: The finds email
 section: app
 group: Email
 order: 1
-description: After a search adds new roles, {brand} emails you a short list. Turn it off, or unsubscribe in one click.
-updated: 2026-12-15
+description: After a scheduled search adds new roles, {brand} emails you a short list. Turn it off, or unsubscribe in one click.
+updated: 2026-12-29
 ---
 
-The finds email is a short list of the new roles a search added, sent to the address you sign in with.
+The finds email is a short list of the new roles a scheduled search added, sent to the address you sign in with.
 
 ## What is on it
 
@@ -24,6 +24,6 @@ The finds email is a short list of the new roles a search added, sent to the add
 
 ## Good to know
 
-- **No new roles, no email.** It only comes when a search added something, or a pinned role is due soon.
+- **No new roles, no email.** It comes after a scheduled search that added something, or when a pinned role is due soon. A search you start yourself doesn't send one.
 - **Sign-in links still arrive** after you unsubscribe, when you ask for one.
 - **Links in the email go through {brand} first**, so it can tell which roles are useful. It doesn't track whether you open the email.

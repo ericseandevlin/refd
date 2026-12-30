@@ -77,7 +77,12 @@ export function SearchProfileView() {
       {data && !p && (
         <div style={{ ...card, fontSize: font.base, lineHeight: 1.5, color: "#3B362C" }}>
           {data.sources.answers || data.sources.resume || data.sources.linkedin ? (
-            data.canBuild ? `${BRAND.name} couldn't build your profile just now. Try Rebuild in a minute.` : `${BRAND.name} builds this with its AI model, which isn't set up yet. Your answers and materials are still used on every search.`
+            data.canBuild ? (
+              <>
+                {BRAND.name} couldn&apos;t build your profile just now. Try again in a minute.{" "}
+                <button onClick={rebuild} disabled={busy} style={{ ...btn("text"), height: 28, fontSize: font.base }}>{busy ? "Rebuilding…" : "Rebuild"}</button>
+              </>
+            ) : `${BRAND.name} builds this with its AI model, which isn't set up yet. Your answers and materials are still used on every search.`
           ) : (
             <>
               Nothing to work from yet. <Link href="/profile" style={{ color: color.brick }}>Answer the five questions</Link> or{" "}
