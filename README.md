@@ -17,7 +17,6 @@ Two ways to use it:
 - [Run your own copy](#run-it-yourself) with Docker and an AI key
 - Ask for an invite at https://refd.ericdevlin.co
 
-
 ![The Finds board: eight roles scored 1 to 5 against the profile, with pay, stage and location.](docs/screenshots/finds-board.png)
 
 ![A find opened: why it's a match, the stage picker and notes.](docs/screenshots/find-detail.png)

@@ -64,7 +64,8 @@ PY
   echo "2 of 5  The new web server settings are valid (not in use yet)"
   /root/bin/lookout-deploy-staging >$w/staging.log 2>&1 || { tail -5 $w/staging.log; stop "the test site didn't build. Production didn't change."; }
   dep=$(docker image inspect -f '{{index .Config.Labels "co.ericdevlin.commit"}}' lookout:staging); case "$want" in "$dep"*) ;; *) stop "the test site is on '$dep', not on ${want:0:7}. Production didn't change.";; esac
-  case "$(health 3201)" in *'"ok":true'*) ;; *) stop "the test site isn't healthy. Production didn't change.";; esac
+  ok=0; for _ in $(seq 1 12); do case "$(health 3201)" in *'"ok":true'*) ok=1; break;; esac; sleep 5; done
+  [ $ok = 1 ] || stop "the test site isn't healthy. Production didn't change."
   echo "3 of 5  The test site runs ${want:0:7}"
   (cd $d && docker compose exec -T db pg_dump -U lookout -d lookout -Fc) > $w/before.dump
   n=$( (cd $d && docker compose exec -T db pg_restore -l) < $w/before.dump | wc -l); [ "$n" -gt 20 ] || stop "the database backup looks empty. Production didn't change."
