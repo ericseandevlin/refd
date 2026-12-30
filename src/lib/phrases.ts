@@ -16,6 +16,9 @@ export function togglePhrase(value: string, phrase: string) {
   return /Step up:/i.test(v) ? `${v.replace(/[.;,\s]+$/, "")}; ${phrase}` : `${v.replace(/[.\s]+$/, "")}. Step up: ${phrase}`;
 }
 
+/** The "What's off the table?" choice for someone who rules nothing out. */
+export const NOTHING = "Nothing";
+
 /**
  * Add a common answer to a comma list, or take it out (2026-11-27 walkthrough). Common answers start with a capital
  * ("No agencies"), so one after the first is lowercased: "No agencies, no contract roles", not "No agencies, No
@@ -23,6 +26,9 @@ export function togglePhrase(value: string, phrase: string) {
  * ("Amazon") stay as written.
  */
 export function toggleItem(items: string[], item: string, common: string[]) {
+  // "Nothing" stands alone (#2349): picking it clears the list, and picking anything else takes it off.
+  if (item === NOTHING && !items.some((x) => x.toLowerCase() === NOTHING.toLowerCase())) return NOTHING;
+  if (item !== NOTHING) items = items.filter((x) => x.toLowerCase() !== NOTHING.toLowerCase());
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const next = items.some((x) => same(x, item)) ? items.filter((x) => !same(x, item)) : [...items, item];
   return next

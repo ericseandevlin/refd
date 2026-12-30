@@ -227,9 +227,9 @@ describe("what the model is given (#581)", () => {
     expect(prompt()).toContain("Their note: I have 5 years in banking.");
   });
 
-  it("uses the resume text when the summary step never ran, and counts only answers with something in them", async () => {
+  it("uses the resume text when the summary step never ran, and counts answered questions, not fields (#2349)", async () => {
     await db.insert(schema.materials).values({ userId, kind: "resume", extracted: { text: "Ten years leading design." } });
-    await db.update(schema.searches).set({ answers: { q1: "A step up", q2: ["Remote", "Hybrid"], q3: [], q4: "  " } }).where(eq(schema.searches.id, searchId));
+    await db.update(schema.searches).set({ answers: { q1: "A step up", floor: "$150,000", target: "$190,000", modes: [], area: "", q4: "  " } }).where(eq(schema.searches.id, searchId));
     const { raw } = await ensure();
     expect(raw.resume).toBe("Ten years leading design.");
     expect(raw.sources.answers).toBe(2);
