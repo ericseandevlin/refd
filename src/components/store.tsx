@@ -236,7 +236,16 @@ function useStoreValue(initial: AppState) {
   }, []);
 
   const searchNow = useCallback(async () => {
-    await api("/api/runs", { method: "POST" });
+    try {
+      await api("/api/runs", { method: "POST" });
+    } catch (e) {
+      // The scheduler may have started this one (a first search starts by itself): show it instead of an error (#2349).
+      if ((e as { status?: number }).status !== 409) throw e;
+      const { run } = await api<{ run: RunInfo | null }>("/api/runs/latest");
+      if (run?.status !== "running" && run?.status !== "queued") throw e;
+      setState((s) => ({ ...s, running: run.trigger, run }));
+      return;
+    }
     setState((s) => ({ ...s, running: "manual", run: startedRun("manual") }));
   }, []);
 

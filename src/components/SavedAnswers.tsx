@@ -103,7 +103,7 @@ function ExperienceNotes() {
       {err && <div role="alert" style={{ fontSize: font.base, color: color.brick }}>{err}</div>}
       {notes && notes.length === 0 && (
         <div style={{ padding: 20, borderRadius: 14, background: "#fff", border: `1.5px solid ${color.border}`, fontSize: font.base, lineHeight: 1.55, color: "#3B362C" }}>
-          None yet. On an application&apos;s keyword list, click a struck-through keyword you do have and tell {BRAND.name} where it comes from.
+          None yet. On an application&apos;s keyword list, click a missing keyword you do have and tell {BRAND.name} where it comes from.
         </div>
       )}
       {notes && notes.length > 0 && (

@@ -259,8 +259,7 @@ export function Profile() {
     }
   };
 
-  // Next opens only once the profile has been saved, then goes to the next setup step.
-  const saved = !!state.profile.savedAt;
+  // Next saves first, then goes to the next setup step. It never waits for Save profile: answers save as they're typed.
   const rs = state.materials.resume?.status;
   const canSearch = !searchBlocker(answered, rs);
   const next =
@@ -306,11 +305,11 @@ export function Profile() {
         </PageHead>
 
         {cfg.questions.map((q, i) => (
-          <div key={q.key} style={{ padding: "18px 0", display: "grid", gridTemplateColumns: "44px minmax(0,1fr)", gap: "4px 12px" }}>
+          <div key={q.key} id={q.kind === "modes" ? `q-${q.key}` : undefined} style={{ padding: "18px 0", display: "grid", gridTemplateColumns: "44px minmax(0,1fr)", gap: "4px 12px" }}>
             <div style={{ fontSize: font["2xl"], fontWeight: 700, color: color.brick }}>{String(i + 1).padStart(2, "0")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <label htmlFor={`q-${q.key}`} style={{ fontSize: font.lg, fontWeight: 600 }}>{q.prompt}</label>
+                <label htmlFor={q.kind === "modes" ? `q-${q.key}-area` : `q-${q.key}`} style={{ fontSize: font.lg, fontWeight: 600 }}>{q.prompt}</label>
                 {q.kind === "text" && <AutoTag src={auto[q.key]} />}
                 {q.kind === "modes" && <AutoTag src={auto[q.areaKey] || auto[q.modesKey]} />}
               </div>
@@ -363,7 +362,7 @@ export function Profile() {
                   </div>
                   {/* Remote alone needs no place (#1531). */}
                   {!(arr(q.modesKey).length === 1 && arr(q.modesKey)[0] === "Remote") && (
-                    <input id={`q-${q.key}`} className="f-brick" value={str(q.areaKey)} onChange={set(q.areaKey)} placeholder="Neighborhoods or cities" aria-label="Areas" maxLength={300} style={{ ...inputBase, height: 42, padding: "0 13px" }} />
+                    <input id={`q-${q.key}-area`} className="f-brick" value={str(q.areaKey)} onChange={set(q.areaKey)} placeholder="Neighborhoods or cities" aria-label="Areas" maxLength={300} style={{ ...inputBase, height: 42, padding: "0 13px" }} />
                   )}
                 </>
               )}
@@ -382,7 +381,7 @@ export function Profile() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 4 }}>
           <button onClick={onSave} style={{ height: 46, padding: "0 28px", borderRadius: 12, border: 0, background: color.brick, color: "#fff", fontSize: font.base, fontWeight: 600, cursor: "pointer" }}>Save profile</button>
-          <button onClick={onNext} disabled={!saved || busy} title={saved ? undefined : "Save your profile first"} style={{ height: 46, padding: "0 22px", borderRadius: 12, border: "1.5px solid #1D1A0F", background: "#fff", color: color.ink, fontSize: font.base, fontWeight: 600, cursor: saved && !busy ? "pointer" : "default", opacity: saved && !busy ? 1 : 0.45 }}>
+          <button onClick={onNext} disabled={busy} style={{ height: 46, padding: "0 22px", borderRadius: 12, border: "1.5px solid #1D1A0F", background: "#fff", color: color.ink, fontSize: font.base, fontWeight: 600, cursor: busy ? "default" : "pointer", opacity: busy ? 0.45 : 1 }}>
             {busy ? "One moment…" : `${next.label} →`}
           </button>
           {savedAt && <div aria-live="polite" style={{ flexBasis: "100%", fontSize: font.base, color: color.t2 }}>Saved at {savedAt}. The next search will use it.</div>}

@@ -57,7 +57,7 @@ export function FirstWeek({ ready }: { ready: boolean }) {
     {
       id: "email",
       title: "Finds email",
-      body: st.digest ? `New finds are emailed to ${state.user.email} after each search.` : "The finds email is off.",
+      body: st.digest ? `New finds from your scheduled searches are emailed to ${state.user.email}.` : "The finds email is off.",
       href: "/settings",
       cta: st.digest ? "Turn off in Settings" : "Turn on in Settings",
     },

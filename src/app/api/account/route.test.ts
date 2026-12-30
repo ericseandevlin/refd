@@ -159,6 +159,16 @@ describe("DELETE /api/account (#467)", () => {
     expect(await rowsOf(bob)).toEqual(bobBefore);
   });
 
+  it("also removes the invite and access request kept under their email, and no one else's (#2349)", async () => {
+    for (const email of ["alice@example.com", "bob@example.com"]) {
+      await db.insert(schema.invites).values({ email });
+      await db.insert(schema.accessRequests).values({ email });
+    }
+    expect((await del({ confirm: "DELETE" })).status).toBe(200);
+    expect((await db.select().from(schema.invites)).map((r) => r.email)).toEqual(["bob@example.com"]);
+    expect((await db.select().from(schema.accessRequests)).map((r) => r.email)).toEqual(["bob@example.com"]);
+  });
+
   it("keeps the account when its files can't be removed, so the person can try again (#2140)", async () => {
     const uploads = path.join(dir, "uploads");
     await chmod(uploads, 0o555);

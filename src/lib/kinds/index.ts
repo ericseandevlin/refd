@@ -127,6 +127,7 @@ export const job: KindConfig = {
       starters: {
         mode: "toggle",
         options: [
+          { label: "Nothing", text: "Nothing" },
           { label: "Relocating", text: "No relocation" },
           { label: "Lots of travel", text: "No more than 20% travel" },
           { label: "Fully on-site", text: "Not fully on-site" },

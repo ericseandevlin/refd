@@ -51,7 +51,7 @@ export function JoinForm({ code, label: group, closed, emailEnabled }: { code: s
       <Eyebrow>You&apos;re invited{group ? ` · ${group}` : ""}</Eyebrow>
       <h1 style={h1}>Make your {BRAND.name} account</h1>
       <p style={p}>
-        {BRAND.name} is invite only while it&apos;s in testing, and this link gets you in. Answer five questions and it starts looking for roles that fit, twice a week. No
+        {BRAND.name} is invite only while it&apos;s in testing, and this link gets you in. Answer five questions and it starts looking for roles that fit, every week. No
         password: we email you a link.
       </p>
       {emailEnabled ? (

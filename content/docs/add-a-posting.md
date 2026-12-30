@@ -4,7 +4,7 @@ section: app
 group: Finds
 order: 7
 description: Found a role yourself? Paste its link and {brand} reads it, scores it and adds it to your board.
-updated: 2026-12-19
+updated: 2026-12-29
 ---
 
 You can add any posting you find, and {brand} treats it like one it found.
@@ -25,7 +25,7 @@ A panel shows **Adding your link** while {brand} opens the page and scores it. W
 
 ## Good to know
 
-- **Your own links skip the hard rules.** A role you add is kept even if the pay is under your floor or it breaks a dealbreaker. Its score is capped at 3 instead.
+- **Your own links skip the hard rules.** A role you add is kept even if it pays under your floor or breaks a dealbreaker. If the pay is under your floor, its score is capped at 3.
 - **Up to 20 links a day.**
 - **One thing at a time.** You can't add a link while a search is running. Wait a minute and try again.
 - A posting that's already closed is still added, so you can keep a record of it.

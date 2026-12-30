@@ -27,6 +27,9 @@ Lookout is now Refd. About 175 changes since 0.7.3, most of them to reading clos
 - Form filling: more wordings for degrees, yes and no, shifts, hours, countries and cities.
 - Pay: more period and currency wordings, in more languages.
 - The same job posted under different spellings of the company or title shows once.
+- Pressing search while one is already running shows its progress instead of an error (#2349).
+- Reset board takes the green dots off, and deleting an account also removes its invite and access request (#2349).
+- Help pages match the app on phones and wide screens, and Settings links to them (#2349).
 - Resume drafts keep "Present" on a current job in more date styles.
 - Auto-apply's browser goes only to public addresses (#2891).
 - Packages updated.

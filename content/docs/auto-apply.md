@@ -4,10 +4,10 @@ section: app
 group: Auto-apply
 order: 1
 description: "{brand} drafts the application for a role: resume, cover letter and every answer. Nothing goes out until you approve it."
-updated: 2026-12-15
+updated: 2026-12-29
 ---
 
-Auto-apply is in beta. It's off until you turn it on, on the **Auto-apply** page. Every application ends with you pressing Submit.
+Auto-apply is in beta. You can use it on any role, one at a time. It won't queue roles by itself until you turn that on, on the **Auto-apply** page. Every application ends with you pressing Submit.
 
 ## How it works
 
@@ -29,13 +29,13 @@ The **Auto-apply** page lists your applications in three groups:
 
 - **Apply to one role.** Open it on your board and press **Apply with {brand}**.
 - **Queue strong matches for you.** Open the settings on the Auto-apply page and turn on **Queue strong matches automatically**. Pick **Level 5 only** or **Levels 4 and 5**, and **How many a day**: 1, 3 or 5.
-- **Review a draft.** Press **Review** on its row.
-- **Set up the Firefox extension.** On the Auto-apply page, press **Install the extension**, then **Connect the extension** and paste the token into it. The token is shown once.
+- **Review a draft.** Press **Review** on its row. Once you've approved it, the button says **Send it**.
+- **Set up the Firefox extension.** On the Auto-apply page, press the gear to open the settings. Press **Install the extension**, then **Connect the extension**, and paste the token into it. The token is shown once.
 - **Stop an application.** Press **Cancel** on its row. Its drafts are deleted and the role stays on your board.
 
 ## Good to know
 
 - **Nothing is sent without you.** {brand} never presses Submit and never sends the messages it drafts to people.
 - **It never makes things up.** If it doesn't know an answer, it asks you.
-- **Saved answers carry over.** Answers, stories and voluntary EEO answers are kept under **Search profile**, on the **Application answers** tab, for the next form. EEO answers are encrypted and never sent to an AI.
+- **Saved answers carry over.** Answers, stories and voluntary EEO answers are kept under **Search profile**, **Application answers**, for the next form. EEO answers are encrypted and never sent to an AI.
 - **The role moves to Applied** when the extension sees the thank-you page.
