@@ -17,7 +17,6 @@ Two ways to use it:
 - [Run your own copy](#run-it-yourself) with Docker and an AI key
 - Ask for an invite at https://refd.ericdevlin.co
 
-Refd used to be called Lookout. Its web address still says Lookout for now.
 
 ![The Finds board: eight roles scored 1 to 5 against the profile, with pay, stage and location.](docs/screenshots/finds-board.png)
 
