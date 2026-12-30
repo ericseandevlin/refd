@@ -5,6 +5,7 @@ import { emptyUsage } from "@/lib/ai/llm";
 import { assertBudget } from "@/lib/ai/runs";
 import { buildMaster, confirmMaster, discardMaster, getMaster } from "@/lib/application/master";
 import { confirmedMaster, unplacedLines } from "@/lib/application/masterCheck";
+import { currentName } from "@/lib/application/masterDates";
 import type { SessionUser as User } from "@/lib/auth/session";
 import type { MasterResume } from "@/lib/db/schema";
 
@@ -22,7 +23,7 @@ async function view(user: User, m: MasterResume | null, stale = false) {
     hasConfirmed: !!c,
     stale,
     at: m?.at ?? null,
-    uncertain: m?.uncertain ?? [],
+    uncertain: (m?.uncertain ?? []).map(currentName),
     unplaced: m?.md ? unplacedLines(m.md) : [],
     template: s.template ?? "modern",
     accent: s.accent ?? null,

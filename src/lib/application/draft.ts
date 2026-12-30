@@ -183,7 +183,7 @@ Rules:
 - You may reorder, cut, merge and reword bullets, and reword the summary, to carry the posting's own terms where the experience truly supports them.
 - Keep every employer, title and date exactly as written.
 - Keep the field and specialty each line states (#1662). "10 years in water and stormwater design" never becomes "10 years in wastewater treatment design" because the posting asks for that; a keyword is never a reason to say the person worked on something else. This holds for the headline and the summary too.
-- Never swap what a line says the person did for a posting keyword (#1662). "Trained 30 servers a year on steps of service and wine pairing" never becomes "...on steps of service and responsible alcohol service": wine pairing is what they taught. Add a keyword to a line only beside what it already says, and only when the materials back it. A keyword never goes on the end of a line as a tag ("..., using POS systems"); if it doesn't fit in what was done, leave it for Skills or leave it out. Never list keywords in brackets after a line ("... (Adaptability, Time Management)"), and never paste a keyword in Title Case into a sentence ("applying Instructional Skills"): write it in the line's own words, in lower case unless it is a name.
+- Never swap what a line says the person did for a posting keyword (#1662). "Trained 30 servers a year on steps of service and wine pairing" never becomes "...on steps of service and responsible alcohol service": wine pairing is what they taught. Add a keyword to a line only beside what it already says, and only when the materials back it. A keyword never goes on the end of a line as a tag ("..., using POS systems"); if it doesn't fit in what was done, leave it for Skills or leave it out. A line that is already complete never gets a clause that only carries a keyword ("..., using data-driven decisions to guide the rollout", "..., applying analytics to client decisions", "... through roadmapping and product strategy"). Never list keywords in brackets after a line ("... (Adaptability, Time Management)"), and never paste a keyword in Title Case into a sentence ("applying Instructional Skills"): write it in the line's own words, in lower case unless it is a name.
 - Keep the person's level of ownership exactly. "Helped build", "worked on", "contributed to" or "part of" never become "built", "led", "owned" or "designed"; team work stays team work. Recruiters check this in interviews.
 - A recruiter decides in about 10 seconds from the top third of page one. Write for that scan:
   - Line 2 is a headline of 12 words or fewer that positions the person for this role: their real title or function, plus the strengths this role wants. Never present the posting's title (or any title they haven't held) as theirs; a recruiter reads that as overclaiming. No year counts unless the master resume states that exact figure.
@@ -563,6 +563,32 @@ export function dropPastedKeywords(md: string, master: string, terms: string[]):
       const rest = [...lines.slice(0, i), bare, ...lines.slice(i + 1)].join("\n");
       if (hasKeyword(rest, term)) lines[i] = bare;
     }
+  }
+  return lines.join("\n");
+}
+
+/**
+ * A whole clause hung on the end of a finished master bullet to carry a keyword, cut again: "Built a customer analytics
+ * dashboard used by 40 account teams, applying analytics to client decisions" (#2349). Only when the words before it are
+ * the master's own bullet, word for word, when the clause holds an approved keyword and no number, and when every keyword
+ * in it is still somewhere else in the resume. A keyword the experience notes speak to stays: that clause can be theirs.
+ */
+export function dropTackedClauses(md: string, master: string, terms: string[], notes = ""): string {
+  const bullet = /^\s*[-*•]\s+/;
+  const own = new Set(master.split("\n").filter((l) => bullet.test(l)).map(tagKey).filter((k) => k.split(" ").length >= 5));
+  const approved = terms.filter((t) => t.trim());
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!bullet.test(line) || own.has(tagKey(line))) continue;
+    const cut = [...line.matchAll(/[,;]?\s+/g)].map((m) => m.index).reverse().find((at) => own.has(tagKey(line.slice(0, at))));
+    if (cut === undefined) continue;
+    const tail = line.slice(cut);
+    const held = approved.filter((t) => hasKeyword(tail, t));
+    if (!held.length || /\d/.test(tail) || held.some((t) => hasKeyword(notes, t))) continue;
+    const bare = line.slice(0, cut) + (/\.\s*$/.test(line) ? "." : "");
+    const rest = [...lines.slice(0, i), bare, ...lines.slice(i + 1)].join("\n");
+    if (held.every((t) => hasKeyword(rest, t))) lines[i] = bare;
   }
   return lines.join("\n");
 }

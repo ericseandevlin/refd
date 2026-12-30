@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags, dropPastedKeywords, phoneFromResume } from "./draft";
+import { ANSWERS_SYSTEM, RESUME_SYSTEM, answersPrompt, resumePrompt, resumeSystem, todayLine, linkedinUrl, withLinkedin, checkAnswer, fillField, middleNameAsk, hasKeyword, shortWordAt, keywordReport, newNumbers, resumeNote, type DraftInputs, dropKeywordTags, dropPastedKeywords, dropTackedClauses, phoneFromResume } from "./draft";
 
 const inp: DraftInputs = {
   name: "Maya Ortiz Reyes",
@@ -718,5 +718,27 @@ describe("dropPastedKeywords (walkthrough 12-22)", () => {
   });
   it("keeps a keyword that is in the master, or in a line written another way", () => {
     for (const md of ["Reconciliations.\n- Reconciled 60 balance sheet accounts each month with account reconciliations in Sage", master]) expect(dropPastedKeywords(md, master, ["account reconciliations", "single audit"])).toBe(md);
+  });
+});
+
+describe("dropTackedClauses (#2349)", () => {
+  const master = "- Built a customer analytics dashboard used by 40 account teams.\n- Set the product roadmap with sales, risk and engineering leaders each quarter.\n- Led a team of 6 product managers across lending, underwriting and servicing products.\nSkills\nSQL";
+  const terms = ["Analytics", "Roadmapping", "Stakeholder Management", "Data-driven"];
+  const skills = "\n## Skills\nroadmapping, stakeholder management, analytics, data-driven decision making";
+  it("cuts a clause that only carries a keyword off a finished bullet", () => {
+    const md = `- Built a customer analytics dashboard used by 40 account teams, applying analytics to client decisions.\n- Set the product roadmap with sales, risk and engineering leaders each quarter through roadmapping and product strategy.\n- Led a team of 6 product managers across lending, underwriting and servicing products, running stakeholder management across sales and risk.${skills}`;
+    expect(dropTackedClauses(md, master, terms)).toBe(`${master.split("\n").slice(0, 3).join("\n")}${skills}`);
+  });
+  it("keeps a clause that holds the keyword's only place, a number, no keyword, or a skill from their notes", () => {
+    const line = "- Built a customer analytics dashboard used by 40 account teams";
+    const only = `${line}, a data-driven tool for client calls.`;
+    expect(dropTackedClauses(only, master, terms)).toBe(only);
+    for (const md of [`${line}, driving data-driven calls at 12 clients.${skills}`, `${line}, and trained each team on it.${skills}`]) expect(dropTackedClauses(md, master, terms)).toBe(md);
+    const noted = `${line}, moving client reviews to data-driven decisions.${skills}`;
+    expect(dropTackedClauses(noted, master, terms, "Data-driven: moved client reviews to it at Fabrikam")).toBe(noted);
+  });
+  it("leaves the master's own lines and rewritten lines alone", () => {
+    const md = `${master}\n- Built an analytics dashboard for account teams, applying analytics to client decisions.${skills}`;
+    expect(dropTackedClauses(md, master, terms)).toBe(md);
   });
 });

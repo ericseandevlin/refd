@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepPresent, looseDates } from "./masterDates";
+import { currentName, keepPresent, looseDates } from "./masterDates";
 
 // A source file where each job's dates sit on its title line, the way a one-column PDF reads.
 const source = `Jane Doe
@@ -303,3 +303,10 @@ describe("keepPresent reads a month and short year with a slash (#3029)", () => 
   });
 });
 
+describe("currentName (#2349)", () => {
+  it("puts the new name in our own saved notes and leaves the person's jobs alone", () => {
+    expect(currentName('The dates 2015 – 2019 weren\'t next to "Analyst, Lookout" in your file, so Lookout matched them by guess. Check them.')).toBe('The dates 2015 – 2019 weren\'t next to "Analyst, Lookout" in your file, so Refd matched them by guess. Check them.');
+    expect(currentName('Lookout moved "Ran it" under Acme: in your file it sits with that job\'s lines, not Globex. Check it.')).toMatch(/^Refd moved/);
+    expect(currentName("I left Lookout undated.")).toBe("I left Lookout undated.");
+  });
+});

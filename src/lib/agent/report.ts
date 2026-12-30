@@ -17,6 +17,8 @@ const clip = (s: string, n: number) => {
  * The roles a tip is about, named after a colon (#3073): ": Night Shift Manager at Acme and Driver at Beta", or the first
  * three and "and 2 more". Empty for a report from before names were kept.
  */
+/** A full stop, unless the text already ends in one or in "…": "Underwriting & Credit…." had both (#2349). */
+const stop = (s: string) => (/[.…!?]$/.test(s) ? s : `${s}.`);
 const namedRoles = (roles: string[] | undefined, count: number) => {
   const names = (roles ?? []).map((r) => clip(r.trim(), 60)).filter(Boolean).slice(0, 3);
   if (!names.length) return "";
@@ -56,7 +58,7 @@ export function buildTips(
     );
   }
   if (job && t.dealbreaker > 0 && a("q5")) {
-    tips.push({ text: `${plural(t.dealbreaker, "role")} hit your dealbreakers and ${t.dealbreaker === 1 ? "was" : "were"} left off${namedRoles(t.dealbreakerRoles, t.dealbreaker)}. If “${clip(a("q5").replace(/[.;,]?[ \t]*\n+\s*/g, "; "), 60)}” is stricter than you mean, loosen it.`, href: "/profile#q-q5", label: "Edit dealbreakers" });
+    tips.push({ text: `${plural(t.dealbreaker, "role")} hit your dealbreakers and ${t.dealbreaker === 1 ? "was" : "were"} left off${stop(namedRoles(t.dealbreakerRoles, t.dealbreaker))} If “${clip(a("q5").replace(/[.;,]?[ \t]*\n+\s*/g, "; "), 60)}” is stricter than you mean, loosen it.`, href: "/profile#q-q5", label: "Edit dealbreakers" });
   }
   if (t.belowFloor > 0) {
     tips.push(

@@ -57,6 +57,8 @@ describe("buildTips", () => {
     expect(tip({ dealbreaker: 2, dealbreakerRoles: ["Night Shift Manager at Acme", "Driver at Beta"] })).toContain("left off: Night Shift Manager at Acme and Driver at Beta. If");
     expect(tip({ dealbreaker: 3, dealbreakerRoles: ["A at X", "B at Y", "C at Z"] })).toContain("left off: A at X, B at Y and C at Z. If");
     expect(tip({ dealbreaker: 6, dealbreakerRoles: ["A at X", "B at Y", "C at Z", "D at W", "E at V"] })).toContain("left off: A at X, B at Y, C at Z and 3 more. If");
+    // A clipped name ends in "…" and gets no second stop (#2349).
+    expect(tip({ dealbreaker: 1, dealbreakerRoles: ["Principal Product Manager, Underwriting & Credit Risk Platforms at Acme"] })).toMatch(/[^.]… If “/);
     // A report from before names were kept reads as it did.
     expect(tip({ dealbreaker: 2 })).toContain("were left off. If");
   });
