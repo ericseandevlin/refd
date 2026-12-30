@@ -4,7 +4,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import type { SearchProfile } from "@/lib/db/schema";
-import { kinds } from "@/lib/kinds";
+import { answeredCount, kinds } from "@/lib/kinds";
 import { AiConfigError, completeJSON, type Usage } from "@/lib/ai/llm";
 import { getAiConfig } from "@/lib/config";
 import { LOOKOUT_NOTES_SQL, ownNotes } from "./linkState";
@@ -92,7 +92,8 @@ export async function loadRawInputs(searchId: string): Promise<RawInputs & { sto
     );
   const brief = kind.brief(answers);
   const hash = hashProfileInputs({ brief, resume: resumeText, linkedin, links, notes });
-  const answered = Object.values(answers).filter((v) => (Array.isArray(v) ? v.length : String(v ?? "").trim())).length;
+  // Questions, not fields: pay and place are two fields each, so five answered questions read "7 answers" (#2349).
+  const answered = answeredCount(kind, answers);
   return {
     answers,
     brief,

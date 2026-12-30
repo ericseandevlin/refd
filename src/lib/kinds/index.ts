@@ -4,6 +4,8 @@
  * new configs. Jobs are the first kind; `rfp` is the second. A kind without
  * `discovery` is set up end to end but has no search sources yet.
  */
+import { NOTHING } from "@/lib/phrases";
+
 /** A kind's config, or the job kind when the id isn't one (the default). */
 export const kindOf = (id: string | null | undefined) => kinds[id ?? "job"] ?? kinds.job;
 export type Question =
@@ -127,7 +129,7 @@ export const job: KindConfig = {
       starters: {
         mode: "toggle",
         options: [
-          { label: "Nothing", text: "Nothing" },
+          { label: NOTHING, text: NOTHING },
           { label: "Relocating", text: "No relocation" },
           { label: "Lots of travel", text: "No more than 20% travel" },
           { label: "Fully on-site", text: "Not fully on-site" },
