@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "refd": {
-      "url": "https://lookout.ericdevlin.co/api/mcp",
+      "url": "https://refd.ericdevlin.co/api/mcp",
       "headers": {
         "Authorization": "Bearer ${env:REFD_TOKEN}"
       }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the image for the VPS (linux/amd64), ship it over SSH, restart the stack.
-# Usage: deploy/deploy.sh            production (lookout.ericdevlin.co, /opt/lookout, port 3200), from branch `prod`
+# Usage: deploy/deploy.sh            production (refd.ericdevlin.co, /opt/lookout, port 3200), from branch `prod`
 #        deploy/deploy.sh staging    staging (staging.lookout.ericdevlin.co, /opt/lookout-staging, port 3201), from branch `main`
 # Flow: local dev (npm run dev, feature branches) -> main -> staging -> reviewed at the weekly release meeting ->
 # fast-forward `prod` to the approved commit -> production. Each deploy builds exactly a pushed, clean commit.

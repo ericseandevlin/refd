@@ -2,7 +2,7 @@
   "mcpServers": {
     "refd": {
       "type": "http",
-      "url": "${REFD_URL:-https://lookout.ericdevlin.co}/api/mcp",
+      "url": "${REFD_URL:-https://refd.ericdevlin.co}/api/mcp",
       "headers": {
         "Authorization": "Bearer ${REFD_TOKEN}"
       }
