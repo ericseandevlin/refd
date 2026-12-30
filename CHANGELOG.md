@@ -31,6 +31,7 @@ Lookout is now Refd. About 175 changes since 0.7.3, most of them to reading clos
 - "What Refd sees" counts the questions you answered, and "Nothing" stands alone under "What's off the table?" (#2349).
 - Reset board takes the green dots off, and deleting an account also removes its invite and access request (#2349).
 - Help pages match the app on phones and wide screens, and Settings links to them (#2349).
+- A tailored resume no longer ends a finished line with a clause that only carries a keyword, What Refd knows shows your pay as private and skips unfinished answers, and older resume notes use the new name (#2349).
 - Resume drafts keep "Present" on a current job in more date styles.
 - Auto-apply's browser goes only to public addresses (#2891).
 - Packages updated.

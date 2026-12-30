@@ -70,3 +70,13 @@ export function fillTemplate(chunks: Chunk[], fills: string[]): string {
   return /[.!?]$/.test(out) ? out : `${out}.`;
 }
 
+/**
+ * An answer without its unfinished lines. Starters saved before #254 wrote a bare "__" where the person had not filled
+ * the blank ("Built and led a team of __ that"); such a line is no fact about them (#2349).
+ */
+export const finishedLines = (text: string) =>
+  text
+    .split("\n")
+    .filter((l) => !/(?<!\w)__+(?!\w)/.test(l))
+    .join("\n")
+    .trim();

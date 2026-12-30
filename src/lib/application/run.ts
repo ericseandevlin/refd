@@ -32,6 +32,7 @@ import {
   ResumeDraft,
   dropKeywordTags,
   dropPastedKeywords,
+  dropTackedClauses,
   phoneFromResume,
   answersPrompt,
   askedAs,
@@ -355,7 +356,7 @@ const untailored = (inp: DraftInputs): Drafted => ({
 /** The ATS resume and its keyword report, from the person's master resume, the cleaned posting and their approved keywords. */
 async function draftResume(inp: DraftInputs, usage: Usage, rows: KeywordRow[], layout: ResumeLayout = "summary") {
   const raw = await completeJSON({ name: "apply-resume", schema: ResumeDraft, system: resumeSystem(layout), user: resumePrompt(inp) + approvedBlock(rows), maxTokens: 8000, usage });
-  const d = { ...raw, resume: dropPastedKeywords(dropKeywordTags(raw.resume, finalTerms(rows)), inp.resume, finalTerms(rows)) };
+  const d = { ...raw, resume: dropTackedClauses(dropPastedKeywords(dropKeywordTags(raw.resume, finalTerms(rows)), inp.resume, finalTerms(rows)), inp.resume, finalTerms(rows), inp.notes ?? "") };
   // The report covers exactly the approved list; the model's own keyword picks don't count here.
   const keywords = keywordReport(inp.resume, d.resume, { ...d, keywords: [] }, undefined, { include: finalTerms(rows), exclude: [] });
   const stray = unapprovedIn(d.resume, inp.resume, rows);

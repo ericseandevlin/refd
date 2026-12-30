@@ -78,6 +78,10 @@ export function looseDates(md: string, source: string): string[] {
   return out;
 }
 
+/** A note saved before 0.8.0 says "Lookout matched them by guess". Only our own words change, never a job or company called Lookout (#2349). */
+export const currentName = (note: string) =>
+  note.replace(/, so Lookout matched them by guess\. Check them\.$/, `, so ${BRAND.name} matched them by guess. Check them.`).replace(/^Lookout moved "/, `${BRAND.name} moved "`);
+
 // "2021 - Date" is open too, as WHEN reads it (#1844), so the draft gets "Date" back (#2430).
 const OPEN_END = /\b(present|current|now|today|ongoing|(?:to|till|til|until)\s+(?:date|now|present)|(?<=[-–—]\s*)date)\b/i;
 // A short year with its apostrophe counts as a year, as WHEN reads it: "Jan '21 - Present" (#3022), and so does one after
