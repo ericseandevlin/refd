@@ -35,7 +35,7 @@ The **Auto-apply** page lists your applications in three groups:
 
 ## Good to know
 
-- **Nothing is sent without you.** On some sites {brand} can send an application, but only after you approve all of it and press **Send it**. Everywhere else you press Submit on the site yourself. It never sends the messages it drafts to people.
+- **Nothing is sent without you.** On some sites {brand} can send an application, but only after you approve all of it and press **Submit for me**. Everywhere else you press Submit on the site yourself. It never sends the messages it drafts to people.
 - **It never makes things up.** If it doesn't know an answer, it asks you.
 - **Saved answers carry over.** Answers, stories and voluntary EEO answers are kept under **Search profile**, **Application answers**, for the next form. EEO answers are encrypted and never sent to an AI.
 - **The role moves to Applied** when the extension sees the thank-you page.
