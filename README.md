@@ -15,7 +15,7 @@ What you get:
 Two ways to use it:
 
 - [Run your own copy](#run-it-yourself) with Docker and an AI key
-- Ask for an invite at https://lookout.ericdevlin.co
+- Ask for an invite at https://refd.ericdevlin.co
 
 Refd used to be called Lookout. Its web address still says Lookout for now.
 

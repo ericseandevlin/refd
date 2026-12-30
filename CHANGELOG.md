@@ -17,7 +17,8 @@ Lookout is now Refd. About 175 changes since 0.7.3, most of them to reading clos
 - License notice for the icons (#598).
 
 ### Changed
-- The app, emails, help pages and docs say Refd. The web address, sign-ins, saved settings and tokens stay as they were (#30).
+- The app, emails, help pages and docs say Refd (#30).
+- Refd lives at refd.ericdevlin.co. The old address sends you there, and the browser extension and assistant tokens keep working. You sign in once more (#30).
 - The filter field and the 'Find new' button no longer sit side by side on Finds and Events.
 - Search prefers the employer's own page over a reposting board, and skips more list, review and salary pages (#2961, #2828).
 - The landing page says in plainer words why the app exists (#477).

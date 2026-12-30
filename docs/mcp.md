@@ -9,7 +9,7 @@ It's behind the `FEATURE_MCP` switch (#2351). With it on, Settings has an AI ass
 1. In Refd, open **Settings**, then **AI assistants**.
 2. Name the token after the assistant it's for and pick **Read only** or **Read and change**. Make one token per assistant, so you can revoke one without the others.
 3. Copy the token. It's shown once. Refd keeps only a hash of it.
-4. Add the server to your assistant. The address is your Refd's address plus `/api/mcp`, for example `https://lookout.ericdevlin.co/api/mcp`.
+4. Add the server to your assistant. The address is your Refd's address plus `/api/mcp`, for example `https://refd.ericdevlin.co/api/mcp`.
 
 | Assistant | How | Status |
 | --- | --- | --- |

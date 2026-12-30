@@ -1,4 +1,4 @@
 # Add to ~/.codex/config.toml. Set REFD_TOKEN in your shell to a token from Refd's Settings.
 [mcp_servers.refd]
-url = "https://lookout.ericdevlin.co/api/mcp"
+url = "https://refd.ericdevlin.co/api/mcp"
 bearer_token_env_var = "REFD_TOKEN"

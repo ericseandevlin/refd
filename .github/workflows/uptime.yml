@@ -28,7 +28,7 @@ jobs:
       matrix:
         include:
           - name: prod
-            url: https://lookout.ericdevlin.co/api/health
+            url: https://refd.ericdevlin.co/api/health
           - name: staging
             url: https://staging.lookout.ericdevlin.co/api/health
     env:
@@ -39,7 +39,7 @@ jobs:
         with:
           sparse-checkout: scripts/uptime-check.sh
           sparse-checkout-cone-mode: false
-      - run: gh label create outage --color B60205 --description "Lookout site down (uptime check)" --force
+      - run: gh label create outage --color B60205 --description "Refd site down (uptime check)" --force
       - run: bash scripts/uptime-check.sh "${{ matrix.name }}" "${{ matrix.url }}"
       # Marker for the morning report when a site was down during quiet hours.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

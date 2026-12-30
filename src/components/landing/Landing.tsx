@@ -36,7 +36,7 @@ export function Landing({ inviteOnly, channel, pages = false }: { inviteOnly: bo
               <div className={s.laptop}>
                 <div className={s.chrome}>
                   <i /><i /><i />
-                  <span>lookout.ericdevlin.co</span>
+                  <span>refd.ericdevlin.co</span>
                 </div>
                 <Image src="/landing/board-desktop.jpg" alt="" width={1600} height={1000} priority sizes="(max-width: 960px) 100vw, 620px" />
               </div>

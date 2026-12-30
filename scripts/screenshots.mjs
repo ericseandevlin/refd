@@ -1,4 +1,4 @@
-// Redraw the README images from the made-up demo account (#534): finds-board.png, find-detail.png and hero.gif.
+// Redraw the README images from the made-up demo account (#534): finds-board.png, find-detail.png and hero.gif, plus the landing page's two hero pictures.
 // Run by .github/workflows/screenshots.yml against a fresh compose.yaml stack seeded with `npm run seed:demo`.
 //   node scripts/screenshots.mjs <sign-in link from scripts/login-link.mjs> [out dir, default docs/screenshots]
 // Needs Chrome (CHROME_PATH, or the installed "chrome" channel) and ffmpeg on PATH for the GIF.
@@ -116,6 +116,19 @@ try {
   await still.waitForTimeout(900);
   await still.screenshot({ path: join(out, "find-detail.png") });
   console.log("saved find-detail.png");
+
+  // 4. The two hero pictures on the landing page: copy them into public/landing.
+  for (const [name, w, h, scale] of [["board-desktop.jpg", 1280, 800, 1.25], ["board-mobile.jpg", 390, 844, 600 / 390]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, storageState: await context.storageState() });
+    const shot = await ctx.newPage();
+    await shot.goto(new URL("/finds", link).href);
+    await shot.getByText("Harbor Hall").first().waitFor();
+    await shot.evaluate(() => document.fonts.ready);
+    await shot.waitForTimeout(900);
+    await shot.screenshot({ path: join(out, name), type: "jpeg", quality: 85 });
+    await ctx.close();
+    console.log(`saved ${name}`);
+  }
 } finally {
   await browser.close();
 }
